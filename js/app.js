@@ -100,6 +100,9 @@ import {
   teilenAblehnen, teilenAktiv, teilenAusCode, teilenAusLink, teilenBeenden, teilenMelden, teilenWartet, teilenWartetCode, teilenZustimmen,
 } from './teilen.js';
 import {
+  ERINNERN_NAMEN, erinnernAus, erinnernEin, erinnernHindernis, erinnernProbe, erinnernStand, erinnernZeiten, erinnernZustand,
+} from './erinnern.js';
+import {
   KUECHEN_ARTEN, widersprechendeFunde, widerspruchsSatz,
 } from './kueche.js';
 import { BEFUNDE, BEFUND_VON, geklaert, kriterienVorbehalt } from './befunde.js';
@@ -6118,6 +6121,28 @@ function teilenFrageKarte() {
   </div>`;
 }
 
+/*
+ * Erinnerungen zu den Mahlzeiten (Fassung 36, js/erinnern.js). Aus, bis jemand
+ * hier einschaltet; dann fragt das Gerät um Erlaubnis.
+ */
+function erinnernKarte() {
+  const z = erinnernZustand();
+  const h = erinnernHindernis({ ios: istApfel() });
+  const zeiten = z.zeiten.map((u, i) => `<label class="erinnern-zeit">${esc(ERINNERN_NAMEN[i])}
+      <input type="time" id="erinnernZeit${i}" value="${esc(u)}" aria-label="Erinnerung ${esc(ERINNERN_NAMEN[i])}"></label>`).join('');
+  return `<div class="karte erinnern-karte">
+    <h3>Erinnerungen</h3>
+    <p class="klein">${z.an ? 'Eingeschaltet.' : 'Aus.'} Body Check erinnert dich zu den Mahlzeiten mit einer
+    Mitteilung – aber nur, wenn die Mahlzeit noch nicht eingetragen ist. Dafür geht an den Server nur,
+    welche Mahlzeiten heute schon eingetragen sind (morgens, mittags, abends), nicht was.</p>
+    ${h && !z.an ? `<p class="klein warnend">${esc(h)}</p>` : ''}
+    <div class="erinnern-zeiten">${zeiten}</div>
+    <div class="reihe">${z.an
+    ? `${knopf('erinnern-zeiten', 'Uhrzeiten übernehmen')}${knopf('erinnern-probe', 'Probe schicken')}${knopf('erinnern-aus', 'Ausschalten', 'btn-ghost')}`
+    : knopf('erinnern-ein', 'Einschalten', 'btn-primary')}</div>
+  </div>`;
+}
+
 function teilenKarte() {
   const kp = teilenAktiv();
   if (!kp) {
@@ -6163,6 +6188,7 @@ function mehrAnsicht(s) {
   ${istApfel() ? anleitungKarte() : ''}
   ${installKarte()}
   ${fassungKarte()}
+  ${erinnernKarte()}
   ${teilenKarte()}
 
   <div class="karte">
@@ -10000,6 +10026,22 @@ const AKTION = {
     }
     zeichne();
   },
+  'erinnern-ein': () => {
+    const zeiten = [0, 1, 2].map((i) => (document.getElementById(`erinnernZeit${i}`) || {}).value);
+    erinnernEin(zeiten, store.zustandLesen().eintraege, heuteISO(), { ios: istApfel() })
+      .then(() => melden('Erinnerungen sind an.'), (e) => melden(e && e.message ? e.message : 'Ging nicht.'))
+      .then(() => zeichne());
+  },
+  'erinnern-aus': () => {
+    erinnernAus().then(() => { melden('Erinnerungen sind aus.'); zeichne(); });
+  },
+  'erinnern-zeiten': () => {
+    const zeiten = [0, 1, 2].map((i) => (document.getElementById(`erinnernZeit${i}`) || {}).value);
+    erinnernZeiten(zeiten, store.zustandLesen().eintraege, heuteISO())
+      .then((ok) => melden(ok ? 'Uhrzeiten übernommen.' : 'Das ging nicht – bitte gültige Uhrzeiten wählen.'), () => melden('Kein Netz – später noch einmal.'))
+      .then(() => zeichne());
+  },
+  'erinnern-probe': () => { erinnernProbe().then((t) => melden(t)); },
   'teilen-kopieren': () => {
     const code = teilenWartetCode();
     try {
@@ -10496,6 +10538,15 @@ function teilenSenden(sofort = false) {
   if (sofort) los(); else teilenUhr = setTimeout(los, 4000);
 }
 store.horche(() => teilenSenden());
+// Erinnerungen: welche Mahlzeiten heute schon eingetragen sind (nur wenn eingeschaltet).
+let erinnernUhr = 0;
+function erinnernMelden() {
+  clearTimeout(erinnernUhr);
+  erinnernUhr = setTimeout(() => { erinnernStand(store.zustandLesen().eintraege, heuteISO()); }, 3000);
+}
+store.horche(erinnernMelden);
+window.addEventListener('online', erinnernMelden);
+erinnernMelden();
 window.addEventListener('online', () => teilenSenden(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') teilenSenden(true); });
 teilenSenden(true);

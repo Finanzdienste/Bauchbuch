@@ -30,8 +30,8 @@
  * dem Startbildschirm.
  */
 
-const VERSION = 'v35';
-const STAND = 'ebc454ff2d5b';
+const VERSION = 'v36';
+const STAND = '947994e26add';
 const CACHE = `bauchbuch-${VERSION}-${STAND}`;
 
 const SHELL = [
@@ -67,6 +67,7 @@ const SHELL = [
   './js/tresor.js',
   './js/briefkasten.js',
   './js/teilen.js',
+  './js/erinnern.js',
   './js/kueche.js',
   './js/befunde.js',
   './js/unterleib.js',
@@ -248,4 +249,32 @@ self.addEventListener('fetch', (event) => {
       return treffer || erneuern;
     }),
   );
+});
+
+/*
+ * Erinnerungen zu den Mahlzeiten (Fassung 36, js/erinnern.js): Die Edge
+ * Function bodycheck-erinnerung schickt einen allgemeinen Satz, hier wird er
+ * angezeigt. Ein Tipp darauf öffnet die App.
+ */
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { d = { text: event.data ? event.data.text() : '' }; }
+  if (!d || typeof d !== 'object') d = {};
+  event.waitUntil(self.registration.showNotification(typeof d.titel === 'string' && d.titel ? d.titel : 'Body Check', {
+    body: typeof d.text === 'string' && d.text ? d.text : 'Schon alles eingetragen?',
+    tag: typeof d.tag === 'string' && d.tag ? d.tag : 'bodycheck',
+    renotify: true,
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    data: { url: './' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const basis = new URL('./', self.location.href).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenster) => {
+    const offen = fenster.find((f) => f.url.startsWith(basis));
+    return offen ? offen.focus() : self.clients.openWindow(basis);
+  }));
 });

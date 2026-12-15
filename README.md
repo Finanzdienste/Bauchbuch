@@ -1708,6 +1708,21 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 36
+
+**Erinnerungen zu den Mahlzeiten.** Unter „Mehr“ › „Erinnerungen“ lassen sich
+Mitteilungen einschalten, vorgegeben um 8:30, 12:30 und 18:30 Uhr (änderbar).
+Erinnert wird nur, wenn die Mahlzeit zu der Tageszeit noch nicht eingetragen
+ist. Dafür legt die App beim Push-Dienst ein Abo an und schickt es mit den
+Uhrzeiten, der Zeitzone und – sonst nichts – welche Mahlzeiten heute schon
+eingetragen sind („morgens“, „mittags“, „abends“) an die Datenbankfunktion
+bodycheck_erinnerung_melden. Die Edge Function bodycheck-erinnerung schickt
+alle 15 Minuten fällige Mitteilungen mit einem allgemeinen Satz. Aus, bis
+jemand einschaltet; „Ausschalten“ meldet ab und gibt das Abo auf. Auf dem
+iPhone nur in der App vom Home-Bildschirm. js/erinnern.js ist die dritte
+Stelle nach draußen (tools/pruefung/keine-leitung.py); geprüft in
+tests/test-erinnern.mjs.
+
 ### Neu in der Fassung 35
 
 **Periodenkrämpfe gehen nicht mehr als Bauchbeschwerde durch.** Im
@@ -3253,6 +3268,7 @@ den Rückgabewert.
 | `test-aktivitaet.mjs` | als iPhone mit 320 Pixeln: Bogen mit eigenen Aktivitäten, „Zuletzt gemacht" mit einem Tipp, Ändern, Löschen, „Als Mahlzeit eintragen" mit „Auswärts gegessen"; dasselbe Tagebuch mit und ohne Aktivitäten ergibt in achtundzwanzig Rechnungen und im Bericht dasselbe; Gym an jedem dritten Tag mit Beschwerden danach fällt auf, drei Feiern, Lücken, laufende Fenster und ungeklärte Reihenfolgen nicht, und Zufall auch nicht – und alte Stände laden weiter |
 | `test-umstand-muster.mjs` | als iPhone mit 320 Pixeln: große Portion, spät und auswärts als stärkster Fund – „Muster" zeichnet ohne Fehler, „Was Sache ist" nennt den Umstand ohne Mengensatz; bei einer Zutat steht die Menge weiter da |
 | `test-loeschen-schmal.mjs` | als iPhone mit 320 Pixeln und dem Finger: „Löschen?" verschiebt die Zeile nicht, der zweite Tipp an derselben Stelle löscht – auch im oberen Drittel des ×; danach steht der Fokus auf „Rückgängig" und nach dem Zurückholen auf der Zeile |
+| `test-erinnern.mjs` | Erinnerungen: aus ohne Anfrage; Einschalten legt Abo und drei Uhrzeiten ab; danach nur, welche Mahlzeiten erledigt sind, nie was; Ausschalten meldet ab |
 | `test-periode.mjs` | Periodenkrämpfe aus dem Beschwerdebogen landen als Regelschmerz am Tag, nicht als Bauchbeschwerde; Erinnerung an die Periode nur, wenn sie fehlt |
 | `test-provokation.mjs` | derselbe Schmerz an den Test- *und* an den Leermorgen darf nicht der Milch angelastet werden – und wer im Fenster frühstückt, hat keinen Durchgang gemacht |
 | `test-kopf.mjs` | Kopfschmerz zählt in keine Bauchrechnung; die Zahlen der Kopfschmerzklassifikation in drei Fenstern, Kombinationsmittel mit Koffein und ihre Grenze, Koffein als Tablette kein Akutmittel, zwölf Merkmale ohne und fünfzehn mit „Kiefer, Nacken, Schiene“ |

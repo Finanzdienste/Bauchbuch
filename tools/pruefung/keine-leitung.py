@@ -62,6 +62,9 @@ ZIEL = 'https://briefkasten.tobias-kruse-184.workers.dev/idee'
 # Die zweite Tuer (Fassung 31): Teilen mit einer Vertrauensperson. Sie hat
 # keine feste Adresse - nur diese eine Vorlage, deren Projekt erst ein
 # Kopplungslink liefert und die erst nach ausdruecklichem Ja benutzt wird.
+TUER3 = 'js/erinnern.js'
+ZIELE3 = ('https://vjyohppohmvhhxgwouti.supabase.co/functions/v1/bodycheck-erinnerung',
+          'https://vjyohppohmvhhxgwouti.supabase.co/rest/v1/rpc/bodycheck_erinnerung_melden')
 TUER2 = 'js/teilen.js'
 ZIEL2 = 'https://${kp.r}.supabase.co/rest/v1/rpc/${fn}'
 
@@ -95,6 +98,8 @@ for datei in DATEIEN:
             if rel == TUER and treffer.rstrip("',;.") == ZIEL:
                 continue
             if rel == TUER2 and treffer.rstrip("',;.`") == ZIEL2:
+                continue
+            if rel == TUER3 and treffer.rstrip("',;.`") in ZIELE3:
                 continue
             fehler.append(f'{rel}:{nr}: eine Adresse - {treffer[:90]}')
 
@@ -144,6 +149,23 @@ else:
         m = re.search(rf'export async function {fn}\(.*?\n\}}', q2, re.S)
         if not m or 'const kp = teilenAktiv();' not in m.group(0):
             fehler.append(f'{TUER2}: {fn}() fragt nicht zuerst teilenAktiv() - ohne Zustimmung darf nichts gehen')
+
+# Die dritte Tuer (Fassung 36): Erinnerungen. Kennt den Speicher nicht und
+# schickt nur nach dem Einschalten (erinnernLesen().an) bzw. nach einem Tipp.
+tuer3 = ROOT / TUER3
+if not tuer3.exists():
+    fehler.append(f'{TUER3} fehlt')
+else:
+    q3 = tuer3.read_text(encoding='utf-8')
+    for nr, zeile in enumerate(q3.splitlines(), 1):
+        nackt = zeile.strip()
+        if nackt.startswith(('*', '//', '/*')):
+            continue
+        if re.search(r'\bstore\.js\b', zeile):
+            fehler.append(f'{TUER3}:{nr}: fasst store.js an')
+    m = re.search(r'export async function erinnernStand\(.*?\n\}', q3, re.S)
+    if not m or 'if (!z.an' not in m.group(0):
+        fehler.append(f'{TUER3}: erinnernStand() fragt nicht zuerst, ob eingeschaltet ist')
 
 # Auch das Blatt: eingebundene Schriften waeren ein Aufruf bei jedem Start.
 css = (ROOT / 'css' / 'styles.css').read_text(encoding='utf-8')
