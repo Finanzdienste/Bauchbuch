@@ -1708,6 +1708,15 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 35
+
+**Periodenkrämpfe gehen nicht mehr als Bauchbeschwerde durch.** Im
+Beschwerdebogen steht „Sind es Periodenkrämpfe?“. Ein Tipp auf die Stärke
+trägt sie als „Regelschmerz“ am Tag ein (dieselbe Tagesfrage wie unter den
+Unterleibsfragen) und schließt den Bogen ohne Beschwerde-Eintrag – so werden
+sie keinem Essen zugerechnet. Ist für den Tag noch keine Periode eingetragen,
+erinnert die Meldung daran. Geprüft in tests/test-periode.mjs.
+
 ### Neu in der Fassung 33
 
 **Warnzeichen und Wissenstexte noch einmal gegen die Quellen geprüft.** Jedes
@@ -3244,6 +3253,7 @@ den Rückgabewert.
 | `test-aktivitaet.mjs` | als iPhone mit 320 Pixeln: Bogen mit eigenen Aktivitäten, „Zuletzt gemacht" mit einem Tipp, Ändern, Löschen, „Als Mahlzeit eintragen" mit „Auswärts gegessen"; dasselbe Tagebuch mit und ohne Aktivitäten ergibt in achtundzwanzig Rechnungen und im Bericht dasselbe; Gym an jedem dritten Tag mit Beschwerden danach fällt auf, drei Feiern, Lücken, laufende Fenster und ungeklärte Reihenfolgen nicht, und Zufall auch nicht – und alte Stände laden weiter |
 | `test-umstand-muster.mjs` | als iPhone mit 320 Pixeln: große Portion, spät und auswärts als stärkster Fund – „Muster" zeichnet ohne Fehler, „Was Sache ist" nennt den Umstand ohne Mengensatz; bei einer Zutat steht die Menge weiter da |
 | `test-loeschen-schmal.mjs` | als iPhone mit 320 Pixeln und dem Finger: „Löschen?" verschiebt die Zeile nicht, der zweite Tipp an derselben Stelle löscht – auch im oberen Drittel des ×; danach steht der Fokus auf „Rückgängig" und nach dem Zurückholen auf der Zeile |
+| `test-periode.mjs` | Periodenkrämpfe aus dem Beschwerdebogen landen als Regelschmerz am Tag, nicht als Bauchbeschwerde; Erinnerung an die Periode nur, wenn sie fehlt |
 | `test-provokation.mjs` | derselbe Schmerz an den Test- *und* an den Leermorgen darf nicht der Milch angelastet werden – und wer im Fenster frühstückt, hat keinen Durchgang gemacht |
 | `test-kopf.mjs` | Kopfschmerz zählt in keine Bauchrechnung; die Zahlen der Kopfschmerzklassifikation in drei Fenstern, Kombinationsmittel mit Koffein und ihre Grenze, Koffein als Tablette kein Akutmittel, zwölf Merkmale ohne und fünfzehn mit „Kiefer, Nacken, Schiene“ |
 | `test-befunde.mjs` | was schon feststeht, ändert die Lesart der Kriterien, nicht ihre Zahlen – und die Warnzeichen bleiben |

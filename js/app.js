@@ -987,6 +987,28 @@ function tagesFrage(frage, wert) {
     ${frage.hinweis ? `<p class="klein frage-hinweis">${esc(frage.hinweis)}</p>` : ''}`;
 }
 
+/*
+ * Periodenkrämpfe (Fassung 35). Als Bauchbeschwerde eingetragen, zählten sie
+ * wie jede andere – und machten, was an dem Tag gegessen wurde, verdächtiger,
+ * als es ist. Hier gehen sie als „Regelschmerz“ an den Tag (Tagesfrage aus
+ * js/daten.js, ausgewertet in js/unterleib.js und im Zyklus), und der Bogen
+ * schließt ohne Beschwerde-Eintrag. Wer zusätzlich Bauchbeschwerden hat,
+ * trägt die wie gewohnt ein.
+ */
+function periodeKrampfTeil(b) {
+  const frage = TAGESFRAGEN.find((f) => f.id === 'regelschmerz');
+  if (!frage) return '';
+  const wert = store.tagLesen(b.entwurf.am).regelschmerz;
+  return `<details class="periode-bogen">
+    <summary>Sind es Periodenkrämpfe?</summary>
+    <p class="klein">Dann tipp hier, wie stark. Body Check trägt das als Regelschmerz
+    am Tag ein und nicht als Bauchbeschwerde – so wird es keinem Essen zugerechnet.</p>
+    <div class="vier">${frage.worte.map((w, i) => `
+      <button type="button" class="vier-btn${wert === i ? ' an' : ''}"
+              data-act="periode-krampf" data-n="${i}" aria-pressed="${wert === i}">${esc(w)}</button>`).join('')}</div>
+  </details>`;
+}
+
 /* ==================== Reiter: Tag ==================== */
 
 // „Kopfschmerz" ist eine eigene Art und keine Beschwerdeart – siehe js/kopf.js,
@@ -7475,6 +7497,7 @@ function bogenHTML(s) {
       ${skala(e.staerke)}
       <p class="feld-name">Wie fühlt es sich an?</p>
       ${marken(BESCHWERDEN, e.arten || [], 'beschwerdeart')}
+      ${periodeKrampfTeil(b)}
       <p class="feld-name">Und nach dem Stuhlgang?</p>
       <div class="wahl wahl-vier">${STUHLBEZUG.map((x) => `
         <button type="button" class="wahl-btn${e.stuhlbezug === x.id ? ' an' : ''}"
@@ -8535,6 +8558,20 @@ const AKTION = {
     }, 0);
   },
   'bogen-zu': () => { ui.bogen = null; frageEnde(); zeichne(); },
+  'periode-krampf': (el) => {
+    const b = ui.bogen;
+    if (!b) return;
+    const am = b.entwurf.am;
+    const n = Number(el.dataset.n);
+    store.tagSetzen(am, { regelschmerz: n });
+    const frage = TAGESFRAGEN.find((f) => f.id === 'regelschmerz');
+    const blutung = store.tagLesen(am).blutung;
+    ui.bogen = null;
+    frageEnde();
+    melden(`Regelschmerz „${frage.worte[n]}“ eingetragen – nicht als Bauchbeschwerde.`
+      + (blutung == null ? ' Trag auf „Tag“ auch die Periode ein.' : ''));
+    zeichne();
+  },
   /*
    * Ein eigenes Mittel im Bogen wählen: Name und Dosis, und die übliche Zeit
    * nur, wenn noch keine gewählt ist. Wer schon „abends" getippt hat und dann
