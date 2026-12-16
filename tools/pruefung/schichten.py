@@ -73,7 +73,7 @@ for d in dateien:
 # Die Anzeige darf rechnen lassen, aber nicht umgekehrt.
 for rechner in ('auswertung.js', 'bericht.js', 'store.js', 'daten.js', 'datum.js',
                 'text.js', 'mittel.js', 'zyklus.js', 'bild.js', 'rat.js',
-                'atem.js', 'klang.js', 'stuhl.js', 'kriterien.js', 'versuch.js',
+                'atem.js', 'ruhe.js', 'klang.js', 'stuhl.js', 'kriterien.js', 'versuch.js',
                 'ansprechen.js', 'luecken.js', 'tresor.js', 'briefkasten.js', 'teilen.js', 'erinnern.js', 'unterleib.js', 'schichten.js',
                 'zeitprofil.js', 'wechselwirkung.js', 'lage.js', 'zufall.js', 'dosis.js', 'gewicht.js',
                 'provokation.js', 'stufenplan.js', 'anfang.js', 'kalender.js', 'wach.js',

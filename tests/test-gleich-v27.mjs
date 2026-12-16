@@ -520,6 +520,13 @@ const WORTLAUT_30 = [
     neu: ' Für den Reizdarm-Kasten unter „Muster“ rechnet Body Check mit einem Beginn vor mindestens sechs Monaten;',
     alt: ' Die Rom-Kriterien unter „Muster" verlangen einen Beginn vor mindestens einem halben Jahr;',
   },
+
+  /* ----- „Mehr": die Karte „Ton" – seit der Fassung 37 gibt es unter „Ruhe" mehr als die Atemübung ----- */
+  {
+    tab: 'mehr',
+    neu: 'Nur für die Übungen unter „Ruhe". Sonst gibt diese App keinen Laut von sich.',
+    alt: 'Nur für die Atemübung unter „Ruhe". Sonst gibt diese App keinen Laut von sich.',
+  },
 ];
 
 /** Eine Zeile gegen ein Stück von `neu`: der Treffer oder null. */

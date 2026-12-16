@@ -30,8 +30,8 @@
  * dem Startbildschirm.
  */
 
-const VERSION = 'v36';
-const STAND = '947994e26add';
+const VERSION = 'v37';
+const STAND = '08131981dd18';
 const CACHE = `bauchbuch-${VERSION}-${STAND}`;
 
 const SHELL = [
@@ -53,6 +53,7 @@ const SHELL = [
   './js/zusammen.js',
   './js/klang.js',
   './js/atem.js',
+  './js/ruhe.js',
   './js/zyklus.js',
   './js/kopf.js',
   './js/bild.js',

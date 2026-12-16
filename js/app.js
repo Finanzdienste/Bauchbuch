@@ -93,6 +93,9 @@ import {
 } from './stufenplan.js';
 import { BEREICH_ICON, BEREICH_NAME, raete } from './rat.js';
 import { UEBUNGEN, ablauf, dauerText, gesamtDauer, uebungVon } from './atem.js';
+import {
+  RUHE, WAERME_MINUTEN, restText, ruheAblauf, ruheDauer, ruheVon, waermeMinuten,
+} from './ruhe.js';
 import { KLAENGE, ruettel, weckKlang } from './klang.js';
 import { wachHalten, wachLoslassen } from './wach.js';
 import { schicken } from './briefkasten.js';
@@ -174,6 +177,10 @@ const ui = {
   // Die laufende Atemübung: { schritte, i, bisMs, uhr, wecker }. Nicht im
   // Speicher – eine Übung, die beim nächsten Öffnen weiterliefe, wäre keine.
   atem: null,
+  // Die laufende Übung unter „Ruhe" außer dem Atmen (js/ruhe.js):
+  // { id, schritte, i, bisMs, gesamt, ton, wecker, uhr, wach }. Aus demselben
+  // Grund nicht im Speicher.
+  ruhe: null,
   // Was im Ideenfeld steht, solange es noch nicht eingetragen ist.
   ideeEntwurf: '',
   // Das Ergebnis eines Umzugs aus Safari, solange die Karte dazu offen ist:
@@ -4974,7 +4981,22 @@ function kopfTeil(s, d) {
 
 /* ==================== Reiter: Ruhe ==================== */
 
+/*
+ * Oben die Wahl der Übung: Atmen (die Atemübungen aus js/atem.js, wie bisher)
+ * oder eine der vier aus js/ruhe.js. Läuft eine Übung, steht die Wahl nicht
+ * da – wer die Augen zumacht, braucht keine Auswahl.
+ */
 function ruheAnsicht(s) {
+  if (ui.ruhe) return ruheLaufAnsicht();
+  const art = ruheVon(s.ruheArt) ? s.ruheArt : 'atmen';
+  const auswahl = ui.atem ? '' : `<div class="wahl ruhe-wahl">${[{ id: 'atmen', name: 'Atmen' }, ...RUHE].map((x) => `
+      <button type="button" class="wahl-btn${x.id === art ? ' an' : ''}"
+              data-act="ruhe-art" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>`;
+  if (art === 'atmen') return atemAnsicht(s, auswahl);
+  return ruheUebungAnsicht(s, ruheVon(art), auswahl);
+}
+
+function atemAnsicht(s, auswahl) {
   const u = uebungVon(s.atemUebung);
   const runden = s.atemRunden || u.runden;
   const laeuft = !!ui.atem;
@@ -5035,6 +5057,7 @@ function ruheAnsicht(s) {
 
   return `
   <h2>Ruhe</h2>
+  ${auswahl}
   <p class="klein">Atemübungen mit Ton. Tiefes Ein- und Ausatmen kann laut
   gesund.bund.de die Entspannung fördern. Bei Schlafproblemen zählt die Seite
   Atemübungen zu den Methoden, deren Wirksamkeit nicht hinreichend untersucht
@@ -5154,11 +5177,165 @@ function atemStopp() {
  * verloren – die App hielte sich für wach und wäre es nicht.
  */
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !ui.atem) return;
+  if (document.visibilityState !== 'visible') return;
+  if (ui.ruhe) {
+    wachHalten().then((ok) => { if (ui.ruhe) ui.ruhe.wach = ok; });
+    return;
+  }
+  if (!ui.atem) return;
   wachHalten().then((ok) => {
     if (ui.atem && ui.atem.wach !== ok) { ui.atem.wach = ok; zeichne(); }
   });
 });
+
+/* ---------- Die vier Übungen außer dem Atmen (js/ruhe.js) ---------- */
+
+/** Vor dem Start: was die Übung ist, wie lange sie dauert, und „Anfangen". */
+function ruheUebungAnsicht(s, u, auswahl) {
+  const minuten = waermeMinuten(s.waermeMinuten);
+  const dauer = ruheDauer(u, minuten);
+  const wahlMinuten = u.minuten ? `
+    <p class="feld-name">Wie lange die Wärme liegen bleibt</p>
+    <div class="wahl">${WAERME_MINUTEN.map((n) => `
+      <button type="button" class="wahl-btn${n === minuten ? ' an' : ''}"
+              data-act="waerme-minuten" data-n="${n}">${n} Minuten</button>`).join('')}</div>` : '';
+  const hinweise = u.hinweise ? `
+    <p class="feld-name">Bevor du anfängst</p>
+    <ul class="ruhe-hinweise">${u.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : '';
+  return `
+  <h2>Ruhe</h2>
+  ${auswahl}
+
+  <div class="karte">
+    <h3>${esc(u.name)}</h3>
+    <p class="feld-name">${esc(u.zweck)}</p>
+    <p class="klein">${esc(u.beschreibung)}</p>
+    ${u.quelle ? `<p class="klein">${esc(u.quelle)}</p>` : ''}
+    ${wahlMinuten}
+    ${hinweise}
+    <p class="feld-name" id="ruheDauer">Etwa ${dauerText(dauer)}</p>
+    <div class="reihe">${knopf('ruhe-start', 'Anfangen', 'btn-primary btn-block')}</div>
+    <p class="klein" style="margin-top:10px">Bei jedem neuen Schritt kommt ein leiser Ton.
+    ${s.ton !== false ? '' : '<b>Der Ton ist gerade aus – unter „Mehr" wieder an. Die Übung läuft dann still.</b>'}</p>
+  </div>`;
+}
+
+/*
+ * Während die Übung läuft: nur der Schritt in großer Schrift, die Zeit, die
+ * er noch dauert, der Fortschritt und „Beenden". Die Werte kommen aus
+ * ui.ruhe, damit ein Neuzeichnen mitten in der Übung nichts zurücksetzt.
+ */
+function ruheLaufAnsicht() {
+  const r = ui.ruhe;
+  const schritt = r.schritte[Math.min(r.i, r.schritte.length - 1)];
+  const rest = r.bisMs ? (r.bisMs - Date.now()) / 1000 : schritt.sek;
+  return `
+  <div class="ruhe-lauf" data-uebung="${r.id}">
+    <p class="ruhe-wort" id="ruheWort">${esc(schritt.wort)}</p>
+    <p class="ruhe-zeit" id="ruheZeit">${restText(rest)}</p>
+    <div class="ruhe-balken"><div id="ruheBalken" style="width:${ruheAnteil(r, schritt, rest)}%"></div></div>
+    <p class="klein" id="ruheSchritt">Schritt ${schritt.nr} von ${schritt.von}</p>
+    <div class="reihe">${knopf('ruhe-stopp', 'Beenden', 'btn-block')}</div>
+  </div>`;
+}
+
+/** Wie viel der ganzen Übung schon vorbei ist, in Prozent. */
+function ruheAnteil(r, schritt, rest) {
+  const vorbei = schritt.vorher + Math.max(0, schritt.sek - Math.max(0, rest));
+  return Math.min(100, Math.round((vorbei / r.gesamt) * 1000) / 10);
+}
+
+function ruheZeigen() {
+  const r = ui.ruhe;
+  if (!r || r.i >= r.schritte.length) return;
+  const wort = document.getElementById('ruheWort');
+  if (!wort) return;
+  const schritt = r.schritte[r.i];
+  const rest = (r.bisMs - Date.now()) / 1000;
+  if (wort.textContent !== schritt.wort) wort.textContent = schritt.wort;
+  document.getElementById('ruheZeit').textContent = restText(rest);
+  document.getElementById('ruheBalken').style.width = `${ruheAnteil(r, schritt, rest)}%`;
+  document.getElementById('ruheSchritt').textContent = `Schritt ${schritt.nr} von ${schritt.von}`;
+}
+
+function ruheSchritt() {
+  const r = ui.ruhe;
+  if (!r) return;
+  clearTimeout(r.wecker);
+  if (r.i >= r.schritte.length) { ruheFertig(); return; }
+  const schritt = r.schritte[r.i];
+  r.bisMs = Date.now() + schritt.sek * 1000;
+  // Derselbe leise Ton wie beim Atmen: aufwärts beim Anspannen, abwärts beim
+  // Loslassen, sonst der kurze gleichbleibende.
+  if (r.ton) {
+    if (schritt.art === 'an') KLAENGE.ein();
+    else if (schritt.art === 'los') KLAENGE.aus();
+    else KLAENGE.halten();
+  }
+  ruettel(40);
+  ruheZeigen();
+  r.wecker = setTimeout(() => { r.i += 1; ruheSchritt(); }, schritt.sek * 1000);
+}
+
+/*
+ * Der Takt der Anzeige – und das Netz unter dem Wecker: Hat das Telefon die
+ * Zeitgeber eingefroren (Bildschirm doch aus), holt der nächste Takt den
+ * fälligen Schritt nach, statt auf einen Wecker zu warten, der zu spät kommt.
+ */
+function ruheTakt() {
+  const r = ui.ruhe;
+  if (!r || r.i >= r.schritte.length) return;
+  if (Date.now() >= r.bisMs) { r.i += 1; ruheSchritt(); return; }
+  ruheZeigen();
+}
+
+function ruheFertig() {
+  const r = ui.ruhe;
+  if (r && r.ton) KLAENGE.fertig();
+  ruettel([60, 80, 60]);
+  ruheStopp();
+  melden('Fertig.');
+}
+
+function ruheStart(s) {
+  const u = ruheVon(s.ruheArt);
+  if (!u) return;
+  atemStopp();
+  // Wie beim Atmen: Der Tonkontext entsteht erst mit dem Tipp auf
+  // „Anfangen". Ist der Ton aus oder gesperrt, läuft die Übung still.
+  const ton = s.ton !== false && weckKlang();
+  const schritte = ruheAblauf(u, s.waermeMinuten);
+  ui.ruhe = {
+    id: u.id,
+    schritte,
+    i: 0,
+    bisMs: 0,
+    gesamt: schritte.reduce((n, x) => n + x.sek, 0),
+    ton,
+    wecker: null,
+    uhr: null,
+    wach: false,
+  };
+  // Den Bildschirm anlassen (js/wach.js) – sonst friert das Telefon die
+  // Zeitgeber ein, und der nächste Schritt käme nicht.
+  wachHalten().then((ok) => { if (ui.ruhe) ui.ruhe.wach = ok; });
+  zeichne();
+  queueMicrotask(() => {
+    if (!ui.ruhe) return;
+    ui.ruhe.uhr = setInterval(ruheTakt, 200);
+    ruheSchritt();
+  });
+}
+
+function ruheStopp() {
+  if (!ui.ruhe) return;
+  clearTimeout(ui.ruhe.wecker);
+  clearInterval(ui.ruhe.uhr);
+  ui.ruhe = null;
+  // An jedem Ende, auch beim Beenden mittendrin – siehe atemStopp().
+  wachLoslassen();
+  zeichne();
+}
 
 /* ==================== Reiter: Ideen ==================== */
 
@@ -6329,7 +6506,7 @@ function mehrAnsicht(s) {
 
   <div class="karte">
     <h3>Ton</h3>
-    <p class="klein">Nur für die Atemübung unter „Ruhe". Sonst gibt diese App
+    <p class="klein">Nur für die Übungen unter „Ruhe". Sonst gibt diese App
     keinen Laut von sich.</p>
     <div class="wahl">
       <button type="button" class="wahl-btn${s.ton !== false ? ' an' : ''}" data-act="ton">
@@ -8527,6 +8704,7 @@ const AKTION = {
     // weiterpiepsen zu lassen, während jemand im Tagebuch blättert, wäre
     // das Gegenteil dessen, wozu sie da ist.
     atemStopp();
+    ruheStopp();
     store.einstellen('tab', el.dataset.tab);
     ui.bericht = null;
     ui.sicherung = null;
@@ -9605,6 +9783,10 @@ const AKTION = {
   'atem-runden': (el) => { store.einstellen('atemRunden', Number(el.dataset.n)); zeichne(); },
   'atem-start': () => atemStart(store.zustandLesen()),
   'atem-stopp': atemStopp,
+  'ruhe-art': (el) => { store.einstellen('ruheArt', el.dataset.id); zeichne(); },
+  'waerme-minuten': (el) => { store.einstellen('waermeMinuten', Number(el.dataset.n)); zeichne(); },
+  'ruhe-start': () => ruheStart(store.zustandLesen()),
+  'ruhe-stopp': ruheStopp,
 
   fenster: (el) => { store.einstellen('fenster', Number(el.dataset.n)); zeichne(); },
   mindest: (el) => { store.einstellen('mindestFaelle', Number(el.dataset.n)); zeichne(); },

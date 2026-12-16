@@ -313,7 +313,9 @@ const VORGABE = {
   unterleibGefragt: false,
   atemUebung: '478',     // zuletzt gewählte Atemübung
   atemRunden: null,      // eigene Rundenzahl; null = Vorschlag der Übung
-  ton: true,             // Ton bei der Atemübung – der einzige der App
+  ton: true,             // Ton bei den Übungen unter „Ruhe" – der einzige der App
+  ruheArt: 'atmen',      // gewählte Übung unter „Ruhe": 'atmen' oder eine aus js/ruhe.js
+  waermeMinuten: 20,     // Timer der Übung „Wärme bei Krämpfen": 10, 20 oder 30
   theme: 'rosa',
   begruesst: false,
   tab: 'heute',
@@ -360,7 +362,7 @@ const VORGABE = {
  */
 const EINSTELLUNGEN = [
   'fenster', 'mindestFaelle', 'tagesfragen', 'theme', 'atemUebung', 'atemRunden',
-  'ton', 'abnehmenGewollt', 'unterleibGefragt', 'beschwerdenSeit',
+  'ruheArt', 'waermeMinuten', 'ton', 'abnehmenGewollt', 'unterleibGefragt', 'beschwerdenSeit',
   'wasserZeigen', 'wasserGlas', 'adhsAn', 'spannungAn', 'v28Gesagt', 'v29Gesagt',
 ];
 

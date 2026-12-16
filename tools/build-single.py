@@ -91,7 +91,7 @@ def stand_schreiben(wurzel):
 # zuerst: Im Buendel gibt es keine Importe, die eine Reihenfolge erzwingen.
 MODULES = ['js/datum.js', 'js/text.js', 'js/mittel.js', 'js/zusammen.js', 'js/wasser.js', 'js/daten.js',
            'js/kueche.js', 'js/befunde.js',
-           'js/klang.js', 'js/atem.js', 'js/zyklus.js', 'js/kopf.js', 'js/chart.js',
+           'js/klang.js', 'js/atem.js', 'js/ruhe.js', 'js/zyklus.js', 'js/kopf.js', 'js/chart.js',
            'js/store.js', 'js/zufall.js', 'js/auswertung.js', 'js/vergleich.js', 'js/aktivitaet.js', 'js/stuhl.js',
            'js/adhs.js', 'js/spannung.js',
            'js/kriterien.js',

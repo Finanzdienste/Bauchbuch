@@ -780,6 +780,26 @@ p { margin: 0 0 8px; }
   .atem-kreis { transition-duration: 0s !important; }
 }
 
+/* ---------- Die übrigen Übungen unter „Ruhe" (js/ruhe.js) ---------- */
+.ruhe-wahl { margin: 4px 0 14px; }
+.ruhe-hinweise { margin: 4px 0 10px; padding-left: 20px; font-size: 14px; }
+.ruhe-hinweise li { margin-bottom: 4px; }
+.ruhe-lauf {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: center;
+  gap: 14px;
+  min-height: 60vh;
+  padding: 18px 0 22px;
+  text-align: center;
+}
+.ruhe-wort { font-size: 26px; line-height: 1.35; margin: 0; }
+.ruhe-zeit { font-size: 40px; font-weight: 300; margin: 0; font-variant-numeric: tabular-nums; }
+.ruhe-balken {
+  height: 6px; border-radius: 3px; overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.ruhe-balken > div { height: 100%; background: var(--accent); transition: width .2s linear; }
+.ruhe-lauf .klein { margin: 0; }
+
 /* ---------- Ideen ---------- */
 .ideen { list-style: none; margin: 0 0 12px; padding: 0; }
 .idee {
@@ -5041,6 +5061,310 @@ function ablauf(uebung, runden) {
   return schritte;
 }
 
+/* ===== js/ruhe.js ===== */
+/*
+ * Geführte Übungen unter „Ruhe“ außer dem Atmen – die Daten dazu, nicht der
+ * Ablauf.
+ *
+ * Vier Übungen: Muskelentspannung, 5-4-3-2-1 Sinne, Körperreise und Wärme bei
+ * Krämpfen. Jede ist eine Folge von Schritten mit Text und Dauer; js/app.js
+ * zeigt sie nacheinander an und gibt bei jedem Wechsel einen leisen Ton
+ * (js/klang.js), so wie bei der Atemübung (js/atem.js).
+ *
+ * Die Texte beschreiben, was man tut – sie versprechen keine Wirkung. Wo ein
+ * Satz eine medizinische Aussage macht, steht die Quelle direkt daneben.
+ * gesund.bund.de war beim Schreiben (16.12.2026) nicht erreichbar (503);
+ * die Belege stammen deshalb von gesundheitsinformation.de (IQWiG) und aus
+ * PubMed.
+ *
+ * Zur Muskelentspannung, die einzige der vier, zu der ein Satz über den
+ * Nutzen dasteht (in RUHE unten, Feld `quelle`):
+ *   gesundheitsinformation.de, Schlafstörungen (aktualisiert am 03.07.2024),
+ *   Abschnitt Behandlung: „Zur Frage, was bei Schlafproblemen hilft, gibt es
+ *   bislang kaum aussagekräftige Studien. Zu den häufig eingesetzten
+ *   Maßnahmen und Hausmitteln gehören zum Beispiel: […] Entspannungstechniken
+ *   wie progressive Muskelentspannung und autogenes Training."
+ *
+ * 5-4-3-2-1 und die Körperreise stehen ohne einen solchen Satz da: Für keine
+ * der beiden wurde eine Quelle im Volltext gelesen, also beschreiben sie nur,
+ * was man tut.
+ *
+ * Reine Daten und reine Funktionen, keine Abhängigkeiten.
+ */
+
+/** Wie lange die Wärme liegen bleiben kann – zur Wahl, in Minuten. */
+const WAERME_MINUTEN = [10, 20, 30];
+const WAERME_VORGABE = 20;
+
+/*
+ * Die Muskelgruppen der Muskelentspannung, in der Reihenfolge von den Händen
+ * über das Gesicht zu den Füßen. Je Gruppe drei Schritte: ankündigen (7 s),
+ * anspannen (6 s), lösen und nachspüren (25 s). Die Zeiten folgen dem Wunsch
+ * „ungefähr 5–7 s anspannen, 20–30 s lösen".
+ */
+const MUSKELN = [
+  { teil: 'die Hände', an: 'Mach beide Hände zu Fäusten … fest, aber so, dass es nicht wehtut … halten …' },
+  { teil: 'die Oberarme', an: 'Beug die Arme und drück die Ellenbogen an den Körper … halten …' },
+  { teil: 'die Stirn', an: 'Zieh die Augenbrauen hoch, so weit es geht … halten …' },
+  { teil: 'Augen und Nase', an: 'Kneif die Augen zu und rümpf die Nase … halten …' },
+  { teil: 'die Schultern', an: 'Zieh die Schultern hoch zu den Ohren … halten …' },
+  { teil: 'der Rücken', an: 'Zieh die Schulterblätter sanft zueinander … halten …' },
+  { teil: 'der Bauch', an: 'Mach den Bauch fest, als wolltest du ihn hart machen … halten …' },
+  { teil: 'Po und Oberschenkel', an: 'Spann Po und Oberschenkel an … halten …' },
+  { teil: 'die Unterschenkel', an: 'Zieh die Zehenspitzen zu dir heran … halten …' },
+  { teil: 'die Füße', an: 'Krall die Zehen sanft ein … halten …' },
+];
+
+function muskelSchritte() {
+  const s = [{
+    art: 'hin',
+    sek: 20,
+    wort: 'Setz oder leg dich bequem hin … Du spannst gleich nacheinander Muskeln an '
+      + 'und lässt sie wieder los. Spann nur so fest an, dass es nicht wehtut.',
+  }];
+  MUSKELN.forEach((m, i) => {
+    s.push({ art: 'hin', sek: 7, wort: `${i ? 'Als Nächstes' : 'Zuerst'}: ${m.teil} …` });
+    s.push({ art: 'an', sek: 6, wort: m.an });
+    s.push({
+      art: 'los',
+      sek: 25,
+      wort: 'Und loslassen … Spür nach, wie es sich dort jetzt anfühlt …',
+    });
+  });
+  s.push({
+    art: 'hin',
+    sek: 30,
+    wort: 'Bleib noch einen Moment so liegen oder sitzen … Spür den ganzen Körper … '
+      + 'Dann reck dich langsam und öffne die Augen.',
+  });
+  return s;
+}
+
+function sinneSchritte() {
+  return [
+    {
+      art: 'hin',
+      sek: 15,
+      wort: 'Setz oder stell dich bequem hin … Du gehst gleich der Reihe nach deine Sinne durch. '
+        + 'Es gibt kein Richtig oder Falsch.',
+    },
+    { art: 'hin', sek: 40, wort: 'Schau dich um … Finde fünf Dinge, die du sehen kannst … Nenn sie leise für dich.' },
+    { art: 'hin', sek: 35, wort: 'Hör hin … Finde vier Dinge, die du hören kannst … nah oder fern, laut oder leise.' },
+    {
+      art: 'hin',
+      sek: 30,
+      wort: 'Finde drei Dinge, die du spüren kannst … den Boden unter den Füßen, die Kleidung, die Luft auf der Haut …',
+    },
+    {
+      art: 'hin',
+      sek: 25,
+      wort: 'Finde zwei Dinge, die du riechen kannst … Riechst du gerade nichts, denk an zwei Gerüche, die du magst.',
+    },
+    {
+      art: 'hin',
+      sek: 20,
+      wort: 'Finde eine Sache, die du schmecken kannst … oder denk an einen Geschmack, den du magst.',
+    },
+    { art: 'hin', sek: 15, wort: 'Atme einmal ruhig aus … und komm mit deiner Aufmerksamkeit zurück in den Raum.' },
+  ];
+}
+
+function koerperSchritte() {
+  const teil = (sek, wort) => ({ art: 'hin', sek, wort });
+  return [
+    teil(25, 'Leg oder setz dich bequem hin … Schließ die Augen, wenn du magst. Du musst nichts verändern, '
+      + 'nur wahrnehmen.'),
+    teil(25, 'Spür, wie dein Atem kommt und geht … ganz von allein …'),
+    teil(35, 'Geh mit der Aufmerksamkeit zu deinen Füßen … zu den Zehen, den Sohlen, den Fersen … '
+      + 'Was spürst du dort? Wärme, Kühle, Kribbeln, oder auch gar nichts …'),
+    teil(30, 'Wandere weiter zu den Unterschenkeln … zu den Waden und Schienbeinen …'),
+    teil(20, 'Weiter zu den Knien …'),
+    teil(30, 'Zu den Oberschenkeln … Spür, wo sie aufliegen …'),
+    teil(30, 'Zum Becken und zum Po … zum Gewicht, das du an die Unterlage abgibst …'),
+    teil(35, 'Zum Bauch … Spür, wie er sich beim Atmen hebt und senkt … Du musst nichts daran ändern …'),
+    teil(30, 'Zur Brust … zum Brustkorb, der sich beim Atmen bewegt …'),
+    teil(30, 'Zum Rücken … vom unteren Rücken bis hinauf zwischen die Schulterblätter …'),
+    teil(30, 'Zu den Händen … zu den Fingern, den Handflächen, den Handrücken …'),
+    teil(25, 'Zu den Armen … Unterarme, Ellenbogen, Oberarme …'),
+    teil(35, 'Zu den Schultern und zum Nacken … Wandern die Gedanken, ist das in Ordnung … '
+      + 'komm einfach wieder zurück …'),
+    teil(35, 'Zum Gesicht … zu Kiefer, Mund, Wangen, Augen und Stirn …'),
+    teil(25, 'Zum Kopf … bis ganz oben zum Scheitel …'),
+    teil(35, 'Und jetzt der ganze Körper auf einmal … von den Füßen bis zum Kopf …'),
+    teil(20, 'Beweg langsam Finger und Zehen … reck dich, wenn du magst … und öffne die Augen.'),
+  ];
+}
+
+function waermeSchritte(minuten) {
+  return [
+    {
+      art: 'hin',
+      sek: 25,
+      wort: 'Nimm die Wärmflasche oder das Wärmekissen … Fühl, ob es angenehm warm ist und nicht heiß … '
+        + 'Leg ein Tuch zwischen Haut und Wärme.',
+    },
+    {
+      art: 'hin',
+      sek: 20,
+      wort: 'Leg die Wärme auf den Unterbauch … mach es dir bequem und lass die Schultern sinken …',
+    },
+    {
+      art: 'timer',
+      sek: minuten * 60,
+      wort: 'Die Wärme liegt … Wird es zu heiß, nimm sie gleich weg.',
+    },
+    {
+      art: 'hin',
+      sek: 20,
+      wort: 'Die Zeit ist um … Nimm die Wärme weg und schau dir die Haut kurz an.',
+    },
+  ];
+}
+
+/*
+ * Die Übungen. `minuten: true` heißt: Die Dauer wird gewählt (nur Wärme).
+ * `hinweise` stehen vor dem Start da, nicht während der Übung – während sie
+ * läuft, steht nur der Schritt auf dem Bildschirm.
+ */
+const RUHE = [
+  {
+    id: 'muskel',
+    name: 'Muskelentspannung',
+    zweck: 'Anspannen und loslassen, Muskelgruppe für Muskelgruppe',
+    beschreibung: 'Zehn Muskelgruppen nacheinander, von den Händen bis zu den Füßen: '
+      + 'jeweils etwa sechs Sekunden anspannen, dann loslassen und nachspüren. '
+      + 'Spann nur so fest an, dass es nicht wehtut. Tut eine Stelle weh oder ist verletzt, '
+      + 'lass sie aus und bleib dort einfach ruhig.',
+    // Beleg im Kopf dieser Datei: gesundheitsinformation.de, Schlafstörungen,
+    // Stand 03.07.2024, Abschnitt Behandlung.
+    quelle: 'Progressive Muskelentspannung zählt gesundheitsinformation.de zu den häufig eingesetzten '
+      + 'Entspannungstechniken bei Schlafproblemen; aussagekräftige Studien dazu, was bei '
+      + 'Schlafproblemen hilft, gibt es laut der Seite bislang kaum.',
+    schritte: muskelSchritte,
+  },
+  {
+    id: 'sinne',
+    name: '5-4-3-2-1 Sinne',
+    zweck: 'Die Sinne der Reihe nach durchgehen',
+    beschreibung: 'Fünf Dinge sehen, vier hören, drei spüren, zwei riechen, eins schmecken. '
+      + 'Geht im Sitzen, im Stehen und unterwegs, mit offenen Augen.',
+    schritte: sinneSchritte,
+  },
+  {
+    id: 'koerper',
+    name: 'Körperreise',
+    zweck: 'Die Aufmerksamkeit von den Füßen bis zum Kopf wandern lassen',
+    beschreibung: 'Im Liegen oder Sitzen, Stück für Stück vom Fuß bis zum Scheitel. '
+      + 'Du musst nichts verändern, nur wahrnehmen, was gerade da ist.',
+    schritte: koerperSchritte,
+  },
+  {
+    id: 'waerme',
+    name: 'Wärme bei Krämpfen',
+    zweck: 'Wärmflasche oder Wärmekissen auf den Unterbauch, mit Timer',
+    beschreibung: 'Eine kurze Anleitung zum Auflegen, dann läuft der Timer. '
+      + 'Ist die Zeit um, kommt ein Ton, damit die Wärme nicht unbemerkt liegen bleibt.',
+    /*
+     * Belege, Satz für Satz:
+     *
+     * „als wohltuend empfunden": gesundheitsinformation.de, Regelschmerzen
+     * (aktualisiert am 22.03.2023), Leben und Alltag: „Warme Bäder,
+     * Wärmflaschen und Saunagänge können als wohltuend empfunden werden."
+     * Bewusst nicht übernommen: „Es gibt Hinweise aus Studien, dass
+     * Wärmepflaster und Wärmegürtel Schmerzen während der Menstruation
+     * lindern können" – das wäre eine Wirkaussage, und die Übung beschreibt
+     * nur, was man tut.
+     */
+    quelle: 'Bei Regelschmerzen können Wärmflaschen und warme Bäder laut gesundheitsinformation.de '
+      + 'als wohltuend empfunden werden.',
+    hinweise: [
+      /*
+       * Begum et al., Burns 2019;45(4):974-982, PMID 30765161 (Abstract):
+       * Wärmflaschen verursachen Verbrennungen „either by contact for
+       * prolonged periods with the skin, or through the HWB leaking or
+       * bursting". Chu et al., Burns 2024;50(9):107275, PMID 39343630
+       * (Abstract): „scalds sustained when filling the bottle or scalds from
+       * leaking or rupture". Milewski et al., Innov Surg Sci 2025,
+       * PMID 42305647 (Abstract): 88 Fälle in Hannover 2014–2024, meist
+       * zweitgradig, „most common on the lower trunk, thighs, and forearms".
+       * Das Tuch dazwischen ist Anleitung, keine Aussage aus diesen Quellen.
+       */
+      'Nicht zu heiß, und immer ein Tuch zwischen Haut und Wärme. Verbrennungen durch Wärmflaschen '
+        + 'kommen vor – durch langen Kontakt mit der Haut, beim Befüllen oder wenn sie ausläuft.',
+      /*
+       * Syras et al., Ann Burns Fire Disasters 2024;37(2):101-105,
+       * PMID 38974786 (Abstract): „Loss of sensitivity in the operated area
+       * is common after some plastic surgery procedures and promotes
+       * accidental trauma" – drei drittgradige Verbrennungen unterhalb des
+       * Nabels durch eine Wärmflasche bei herabgesetztem Gefühl.
+       */
+      'Nicht auf Stellen, an denen du wenig oder anders spürst als sonst, etwa nach einer Operation: '
+        + 'Dort merkst du nicht rechtzeitig, wenn es zu heiß wird.',
+      // Allgemeine Vorsicht, ohne Quelle – deshalb als „Zur Vorsicht".
+      'Zur Vorsicht nicht auf entzündete, gereizte oder verletzte Haut.',
+      /*
+       * gesundheitsinformation.de, Regelschmerzen (22.03.2023), Einleitung:
+       * „Sind die Schmerzen sehr stark, ist eine ärztliche Abklärung der
+       * Ursache wichtig." und „Wenn die Schmerzen sehr stark sind oder mit
+       * der Zeit immer stärker werden, ist es gut, mit der Frauenärztin
+       * oder dem Frauenarzt zu sprechen." Der Halbsatz zu ungewohnten
+       * Schmerzen ist allgemeine Vorsicht.
+       */
+      'Sind die Schmerzen sehr stark, werden sie mit der Zeit immer stärker oder sind sie anders als '
+        + 'sonst, warte nicht ab, sondern lass die Ursache ärztlich abklären.',
+    ],
+    minuten: true,
+    schritte: waermeSchritte,
+  },
+];
+
+const RUHE_MAP = Object.fromEntries(RUHE.map((u) => [u.id, u]));
+
+/** Die Übung zur Kennung – oder null, wenn es keine dieser vier ist (Atmen). */
+function ruheVon(id) {
+  return RUHE_MAP[id] || null;
+}
+
+/** Nur die gültigen Minuten für die Wärme; alles andere wird die Vorgabe. */
+function waermeMinuten(n) {
+  return WAERME_MINUTEN.includes(Number(n)) ? Number(n) : WAERME_VORGABE;
+}
+
+/**
+ * Der Ablauf als flache Liste, ausgerollt wie in js/atem.js: jeder Schritt
+ * mit seiner Nummer, der Gesamtzahl und der Zeit, die bis zu ihm vergangen
+ * ist – damit sich der Fortschritt ohne Schleife anzeigen lässt.
+ */
+function ruheAblauf(uebung, minuten) {
+  const roh = uebung.schritte(waermeMinuten(minuten));
+  let vorher = 0;
+  return roh.map((s, i) => {
+    const schritt = {
+      nr: i + 1,
+      von: roh.length,
+      art: s.art,
+      wort: s.wort,
+      sek: s.sek,
+      vorher,
+      letzte: i === roh.length - 1,
+    };
+    vorher += s.sek;
+    return schritt;
+  });
+}
+
+/** Die ganze Übung, in Sekunden. */
+function ruheDauer(uebung, minuten) {
+  return ruheAblauf(uebung, minuten).reduce((s, x) => s + x.sek, 0);
+}
+
+/** Verbleibende Zeit als „7:05" oder „42 s" – für die große Anzeige. */
+function restText(sekunden) {
+  const s = Math.max(0, Math.ceil(sekunden));
+  if (s < 60) return `${s} s`;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 /* ===== js/zyklus.js ===== */
 /*
  * Der Zyklus – gerechnet aus dem, was eingetragen wurde, und aus nichts sonst.
@@ -6970,7 +7294,9 @@ const VORGABE = {
   unterleibGefragt: false,
   atemUebung: '478',     // zuletzt gewählte Atemübung
   atemRunden: null,      // eigene Rundenzahl; null = Vorschlag der Übung
-  ton: true,             // Ton bei der Atemübung – der einzige der App
+  ton: true,             // Ton bei den Übungen unter „Ruhe" – der einzige der App
+  ruheArt: 'atmen',      // gewählte Übung unter „Ruhe": 'atmen' oder eine aus js/ruhe.js
+  waermeMinuten: 20,     // Timer der Übung „Wärme bei Krämpfen": 10, 20 oder 30
   theme: 'rosa',
   begruesst: false,
   tab: 'heute',
@@ -7017,7 +7343,7 @@ const VORGABE = {
  */
 const EINSTELLUNGEN = [
   'fenster', 'mindestFaelle', 'tagesfragen', 'theme', 'atemUebung', 'atemRunden',
-  'ton', 'abnehmenGewollt', 'unterleibGefragt', 'beschwerdenSeit',
+  'ruheArt', 'waermeMinuten', 'ton', 'abnehmenGewollt', 'unterleibGefragt', 'beschwerdenSeit',
   'wasserZeigen', 'wasserGlas', 'adhsAn', 'spannungAn', 'v28Gesagt', 'v29Gesagt',
 ];
 
@@ -22737,6 +23063,10 @@ const ui = {
   // Die laufende Atemübung: { schritte, i, bisMs, uhr, wecker }. Nicht im
   // Speicher – eine Übung, die beim nächsten Öffnen weiterliefe, wäre keine.
   atem: null,
+  // Die laufende Übung unter „Ruhe" außer dem Atmen (js/ruhe.js):
+  // { id, schritte, i, bisMs, gesamt, ton, wecker, uhr, wach }. Aus demselben
+  // Grund nicht im Speicher.
+  ruhe: null,
   // Was im Ideenfeld steht, solange es noch nicht eingetragen ist.
   ideeEntwurf: '',
   // Das Ergebnis eines Umzugs aus Safari, solange die Karte dazu offen ist:
@@ -27537,7 +27867,22 @@ function kopfTeil(s, d) {
 
 /* ==================== Reiter: Ruhe ==================== */
 
+/*
+ * Oben die Wahl der Übung: Atmen (die Atemübungen aus js/atem.js, wie bisher)
+ * oder eine der vier aus js/ruhe.js. Läuft eine Übung, steht die Wahl nicht
+ * da – wer die Augen zumacht, braucht keine Auswahl.
+ */
 function ruheAnsicht(s) {
+  if (ui.ruhe) return ruheLaufAnsicht();
+  const art = ruheVon(s.ruheArt) ? s.ruheArt : 'atmen';
+  const auswahl = ui.atem ? '' : `<div class="wahl ruhe-wahl">${[{ id: 'atmen', name: 'Atmen' }, ...RUHE].map((x) => `
+      <button type="button" class="wahl-btn${x.id === art ? ' an' : ''}"
+              data-act="ruhe-art" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>`;
+  if (art === 'atmen') return atemAnsicht(s, auswahl);
+  return ruheUebungAnsicht(s, ruheVon(art), auswahl);
+}
+
+function atemAnsicht(s, auswahl) {
   const u = uebungVon(s.atemUebung);
   const runden = s.atemRunden || u.runden;
   const laeuft = !!ui.atem;
@@ -27598,6 +27943,7 @@ function ruheAnsicht(s) {
 
   return `
   <h2>Ruhe</h2>
+  ${auswahl}
   <p class="klein">Atemübungen mit Ton. Tiefes Ein- und Ausatmen kann laut
   gesund.bund.de die Entspannung fördern. Bei Schlafproblemen zählt die Seite
   Atemübungen zu den Methoden, deren Wirksamkeit nicht hinreichend untersucht
@@ -27717,11 +28063,165 @@ function atemStopp() {
  * verloren – die App hielte sich für wach und wäre es nicht.
  */
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !ui.atem) return;
+  if (document.visibilityState !== 'visible') return;
+  if (ui.ruhe) {
+    wachHalten().then((ok) => { if (ui.ruhe) ui.ruhe.wach = ok; });
+    return;
+  }
+  if (!ui.atem) return;
   wachHalten().then((ok) => {
     if (ui.atem && ui.atem.wach !== ok) { ui.atem.wach = ok; zeichne(); }
   });
 });
+
+/* ---------- Die vier Übungen außer dem Atmen (js/ruhe.js) ---------- */
+
+/** Vor dem Start: was die Übung ist, wie lange sie dauert, und „Anfangen". */
+function ruheUebungAnsicht(s, u, auswahl) {
+  const minuten = waermeMinuten(s.waermeMinuten);
+  const dauer = ruheDauer(u, minuten);
+  const wahlMinuten = u.minuten ? `
+    <p class="feld-name">Wie lange die Wärme liegen bleibt</p>
+    <div class="wahl">${WAERME_MINUTEN.map((n) => `
+      <button type="button" class="wahl-btn${n === minuten ? ' an' : ''}"
+              data-act="waerme-minuten" data-n="${n}">${n} Minuten</button>`).join('')}</div>` : '';
+  const hinweise = u.hinweise ? `
+    <p class="feld-name">Bevor du anfängst</p>
+    <ul class="ruhe-hinweise">${u.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : '';
+  return `
+  <h2>Ruhe</h2>
+  ${auswahl}
+
+  <div class="karte">
+    <h3>${esc(u.name)}</h3>
+    <p class="feld-name">${esc(u.zweck)}</p>
+    <p class="klein">${esc(u.beschreibung)}</p>
+    ${u.quelle ? `<p class="klein">${esc(u.quelle)}</p>` : ''}
+    ${wahlMinuten}
+    ${hinweise}
+    <p class="feld-name" id="ruheDauer">Etwa ${dauerText(dauer)}</p>
+    <div class="reihe">${knopf('ruhe-start', 'Anfangen', 'btn-primary btn-block')}</div>
+    <p class="klein" style="margin-top:10px">Bei jedem neuen Schritt kommt ein leiser Ton.
+    ${s.ton !== false ? '' : '<b>Der Ton ist gerade aus – unter „Mehr" wieder an. Die Übung läuft dann still.</b>'}</p>
+  </div>`;
+}
+
+/*
+ * Während die Übung läuft: nur der Schritt in großer Schrift, die Zeit, die
+ * er noch dauert, der Fortschritt und „Beenden". Die Werte kommen aus
+ * ui.ruhe, damit ein Neuzeichnen mitten in der Übung nichts zurücksetzt.
+ */
+function ruheLaufAnsicht() {
+  const r = ui.ruhe;
+  const schritt = r.schritte[Math.min(r.i, r.schritte.length - 1)];
+  const rest = r.bisMs ? (r.bisMs - Date.now()) / 1000 : schritt.sek;
+  return `
+  <div class="ruhe-lauf" data-uebung="${r.id}">
+    <p class="ruhe-wort" id="ruheWort">${esc(schritt.wort)}</p>
+    <p class="ruhe-zeit" id="ruheZeit">${restText(rest)}</p>
+    <div class="ruhe-balken"><div id="ruheBalken" style="width:${ruheAnteil(r, schritt, rest)}%"></div></div>
+    <p class="klein" id="ruheSchritt">Schritt ${schritt.nr} von ${schritt.von}</p>
+    <div class="reihe">${knopf('ruhe-stopp', 'Beenden', 'btn-block')}</div>
+  </div>`;
+}
+
+/** Wie viel der ganzen Übung schon vorbei ist, in Prozent. */
+function ruheAnteil(r, schritt, rest) {
+  const vorbei = schritt.vorher + Math.max(0, schritt.sek - Math.max(0, rest));
+  return Math.min(100, Math.round((vorbei / r.gesamt) * 1000) / 10);
+}
+
+function ruheZeigen() {
+  const r = ui.ruhe;
+  if (!r || r.i >= r.schritte.length) return;
+  const wort = document.getElementById('ruheWort');
+  if (!wort) return;
+  const schritt = r.schritte[r.i];
+  const rest = (r.bisMs - Date.now()) / 1000;
+  if (wort.textContent !== schritt.wort) wort.textContent = schritt.wort;
+  document.getElementById('ruheZeit').textContent = restText(rest);
+  document.getElementById('ruheBalken').style.width = `${ruheAnteil(r, schritt, rest)}%`;
+  document.getElementById('ruheSchritt').textContent = `Schritt ${schritt.nr} von ${schritt.von}`;
+}
+
+function ruheSchritt() {
+  const r = ui.ruhe;
+  if (!r) return;
+  clearTimeout(r.wecker);
+  if (r.i >= r.schritte.length) { ruheFertig(); return; }
+  const schritt = r.schritte[r.i];
+  r.bisMs = Date.now() + schritt.sek * 1000;
+  // Derselbe leise Ton wie beim Atmen: aufwärts beim Anspannen, abwärts beim
+  // Loslassen, sonst der kurze gleichbleibende.
+  if (r.ton) {
+    if (schritt.art === 'an') KLAENGE.ein();
+    else if (schritt.art === 'los') KLAENGE.aus();
+    else KLAENGE.halten();
+  }
+  ruettel(40);
+  ruheZeigen();
+  r.wecker = setTimeout(() => { r.i += 1; ruheSchritt(); }, schritt.sek * 1000);
+}
+
+/*
+ * Der Takt der Anzeige – und das Netz unter dem Wecker: Hat das Telefon die
+ * Zeitgeber eingefroren (Bildschirm doch aus), holt der nächste Takt den
+ * fälligen Schritt nach, statt auf einen Wecker zu warten, der zu spät kommt.
+ */
+function ruheTakt() {
+  const r = ui.ruhe;
+  if (!r || r.i >= r.schritte.length) return;
+  if (Date.now() >= r.bisMs) { r.i += 1; ruheSchritt(); return; }
+  ruheZeigen();
+}
+
+function ruheFertig() {
+  const r = ui.ruhe;
+  if (r && r.ton) KLAENGE.fertig();
+  ruettel([60, 80, 60]);
+  ruheStopp();
+  melden('Fertig.');
+}
+
+function ruheStart(s) {
+  const u = ruheVon(s.ruheArt);
+  if (!u) return;
+  atemStopp();
+  // Wie beim Atmen: Der Tonkontext entsteht erst mit dem Tipp auf
+  // „Anfangen". Ist der Ton aus oder gesperrt, läuft die Übung still.
+  const ton = s.ton !== false && weckKlang();
+  const schritte = ruheAblauf(u, s.waermeMinuten);
+  ui.ruhe = {
+    id: u.id,
+    schritte,
+    i: 0,
+    bisMs: 0,
+    gesamt: schritte.reduce((n, x) => n + x.sek, 0),
+    ton,
+    wecker: null,
+    uhr: null,
+    wach: false,
+  };
+  // Den Bildschirm anlassen (js/wach.js) – sonst friert das Telefon die
+  // Zeitgeber ein, und der nächste Schritt käme nicht.
+  wachHalten().then((ok) => { if (ui.ruhe) ui.ruhe.wach = ok; });
+  zeichne();
+  queueMicrotask(() => {
+    if (!ui.ruhe) return;
+    ui.ruhe.uhr = setInterval(ruheTakt, 200);
+    ruheSchritt();
+  });
+}
+
+function ruheStopp() {
+  if (!ui.ruhe) return;
+  clearTimeout(ui.ruhe.wecker);
+  clearInterval(ui.ruhe.uhr);
+  ui.ruhe = null;
+  // An jedem Ende, auch beim Beenden mittendrin – siehe atemStopp().
+  wachLoslassen();
+  zeichne();
+}
 
 /* ==================== Reiter: Ideen ==================== */
 
@@ -28892,7 +29392,7 @@ function mehrAnsicht(s) {
 
   <div class="karte">
     <h3>Ton</h3>
-    <p class="klein">Nur für die Atemübung unter „Ruhe". Sonst gibt diese App
+    <p class="klein">Nur für die Übungen unter „Ruhe". Sonst gibt diese App
     keinen Laut von sich.</p>
     <div class="wahl">
       <button type="button" class="wahl-btn${s.ton !== false ? ' an' : ''}" data-act="ton">
@@ -31090,6 +31590,7 @@ const AKTION = {
     // weiterpiepsen zu lassen, während jemand im Tagebuch blättert, wäre
     // das Gegenteil dessen, wozu sie da ist.
     atemStopp();
+    ruheStopp();
     store.einstellen('tab', el.dataset.tab);
     ui.bericht = null;
     ui.sicherung = null;
@@ -32168,6 +32669,10 @@ const AKTION = {
   'atem-runden': (el) => { store.einstellen('atemRunden', Number(el.dataset.n)); zeichne(); },
   'atem-start': () => atemStart(store.zustandLesen()),
   'atem-stopp': atemStopp,
+  'ruhe-art': (el) => { store.einstellen('ruheArt', el.dataset.id); zeichne(); },
+  'waerme-minuten': (el) => { store.einstellen('waermeMinuten', Number(el.dataset.n)); zeichne(); },
+  'ruhe-start': () => ruheStart(store.zustandLesen()),
+  'ruhe-stopp': ruheStopp,
 
   fenster: (el) => { store.einstellen('fenster', Number(el.dataset.n)); zeichne(); },
   mindest: (el) => { store.einstellen('mindestFaelle', Number(el.dataset.n)); zeichne(); },

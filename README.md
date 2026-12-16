@@ -1708,6 +1708,32 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 37
+
+**Mehr unter „Ruhe“ als Atmen.** Oben im Reiter wählt man die Übung: Atmen
+(die Atemübungen wie bisher) oder eine von vier geführten Übungen aus
+js/ruhe.js:
+
+- **Muskelentspannung** – zehn Muskelgruppen von den Händen bis zu den
+  Füßen, je etwa 6 s anspannen und 25 s loslassen, zusammen gut 7 Minuten.
+- **5-4-3-2-1 Sinne** – fünf Dinge sehen, vier hören, drei spüren, zwei
+  riechen, eins schmecken, etwa 3 Minuten.
+- **Körperreise** – die Aufmerksamkeit von den Füßen bis zum Kopf, etwa
+  8 Minuten.
+- **Wärme bei Krämpfen** – eine kurze Anleitung (nicht zu heiß, ein Tuch
+  dazwischen), dann ein Timer über 10, 20 oder 30 Minuten. Vor dem Start
+  stehen die Vorsichtshinweise da.
+
+Während eine Übung läuft, stehen nur der Schritt in großer Schrift, die
+verbleibende Zeit, der Fortschritt und „Beenden“ da. Bei jedem Schrittwechsel
+kommt ein leiser Ton wie beim Atmen; ist der Ton aus, läuft sie still. Der
+Bildschirm wird wie beim Atmen angehalten (js/wach.js). Die Texte
+beschreiben, was man tut, und versprechen keine Wirkung; wo ein Satz eine
+medizinische Aussage macht, steht der Beleg im Kommentar daneben
+(gesundheitsinformation.de zu Schlafstörungen und Regelschmerzen, Studien
+aus PubMed zu Verbrennungen durch Wärmflaschen). Nichts davon geht ins Netz.
+Geprüft in tests/test-ruhe.mjs.
+
 ### Neu in der Fassung 36
 
 **Erinnerungen zu den Mahlzeiten.** Unter „Mehr“ › „Erinnerungen“ lassen sich
@@ -3147,7 +3173,7 @@ js/stufenplan.js    Karenz, die Weiche danach, und die Wiedereinführung
 js/anfang.js        die ersten Wochen: was noch fehlt, einmal statt zehnmal
 js/kalender.js      die tägliche Erinnerung als Kalendereintrag – ohne
                     Server, ohne Push
-js/wach.js          hält den Bildschirm an, solange die Atemübung läuft
+js/wach.js          hält den Bildschirm an, solange eine Übung unter „Ruhe“ läuft
 
 tools/vorschlaege.mjs        rahmt fremden Text ein, damit er Material
                              bleibt und keine Anweisung wird
@@ -3175,6 +3201,7 @@ js/spannung.js      Kiefer, Nacken, Schiene: V1 bis V5 und was nur als
                     Zahl dasteht
 js/klang.js         Töne aus einem Oszillator, keine Dateien
 js/atem.js          die Atemübungen – Daten, nicht der Ablauf
+js/ruhe.js          die übrigen Übungen unter „Ruhe“ – Schritte und Dauer
 js/zyklus.js        Zyklen und Phasen aus Blutungstagen
 js/kopf.js          Kopfschmerzen – getrennt vom Bauch gezählt, verbunden
                     nur über das Schmerzmittel
@@ -3269,6 +3296,7 @@ den Rückgabewert.
 | `test-umstand-muster.mjs` | als iPhone mit 320 Pixeln: große Portion, spät und auswärts als stärkster Fund – „Muster" zeichnet ohne Fehler, „Was Sache ist" nennt den Umstand ohne Mengensatz; bei einer Zutat steht die Menge weiter da |
 | `test-loeschen-schmal.mjs` | als iPhone mit 320 Pixeln und dem Finger: „Löschen?" verschiebt die Zeile nicht, der zweite Tipp an derselben Stelle löscht – auch im oberen Drittel des ×; danach steht der Fokus auf „Rückgängig" und nach dem Zurückholen auf der Zeile |
 | `test-erinnern.mjs` | Erinnerungen: aus ohne Anfrage; Einschalten legt Abo und drei Uhrzeiten ab; danach nur, welche Mahlzeiten erledigt sind, nie was; Ausschalten meldet ab |
+| `test-ruhe.mjs` | die vier Übungen unter „Ruhe“ außer dem Atmen: Wahl, Start, Schrittfolge mit nachgestellter Uhr, „Beenden“, Reiterwechsel, stummer Betrieb, Timer der Wärme mit 10, 20 und 30 Minuten, keine Anfrage nach draußen |
 | `test-periode.mjs` | Periodenkrämpfe aus dem Beschwerdebogen landen als Regelschmerz am Tag, nicht als Bauchbeschwerde; Erinnerung an die Periode nur, wenn sie fehlt |
 | `test-provokation.mjs` | derselbe Schmerz an den Test- *und* an den Leermorgen darf nicht der Milch angelastet werden – und wer im Fenster frühstückt, hat keinen Durchgang gemacht |
 | `test-kopf.mjs` | Kopfschmerz zählt in keine Bauchrechnung; die Zahlen der Kopfschmerzklassifikation in drei Fenstern, Kombinationsmittel mit Koffein und ihre Grenze, Koffein als Tablette kein Akutmittel, zwölf Merkmale ohne und fünfzehn mit „Kiefer, Nacken, Schiene“ |
