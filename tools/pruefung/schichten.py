@@ -78,7 +78,7 @@ for rechner in ('auswertung.js', 'bericht.js', 'store.js', 'daten.js', 'datum.js
                 'zeitprofil.js', 'wechselwirkung.js', 'lage.js', 'zufall.js', 'dosis.js', 'gewicht.js',
                 'provokation.js', 'stufenplan.js', 'anfang.js', 'kalender.js', 'wach.js',
                 'kopf.js', 'wasser.js', 'aktivitaet.js', 'zusammen.js', 'adhs.js', 'vergleich.js',
-                'spannung.js'):
+                'spannung.js', 'neu.js'):
     if 'app.js' in graph.get(rechner, []):
         fehler.append(f'{rechner} importiert app.js - die Rechnung haengt dann an der Anzeige')
 

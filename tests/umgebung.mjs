@@ -8,6 +8,7 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { chromium } from 'playwright';
 
 /** Wurzel des Projekts – zwei Ebenen über dieser Datei. */
 export const ROOT = process.env.BAUCHBUCH_ROOT
@@ -74,3 +75,42 @@ export function pruefer() {
   const ende = () => console.log(`\n${stand.fails ? `${stand.fails} FEHLER` : 'alle Prüfungen bestanden'}`);
   return { check, ende, stand };
 }
+
+/*
+ * Das Pop-up „Neu in Body Check“ (js/neu.js) legt sich beim Öffnen über jedes
+ * Tagebuch mit Einträgen, auf dem es noch nicht gezeigt wurde – also über
+ * fast jeden Test. Deshalb steht in jedem Browser, den ein Test startet, der
+ * Gerätespeicher vorab auf „schon gezeigt“, weit über jeder künftigen
+ * Fassung: Hier, an einer Stelle, statt in jeder Datei.
+ *
+ * Gesetzt wird nur, wenn der Schlüssel fehlt, bei jedem Laden einer Seite
+ * (addInitScript) – auch nach localStorage.clear() und einem Neuladen. Wer
+ * das Pop-up prüft (tests/test-neu.mjs), ruft vor dem Start des Browsers
+ * neuNichtVorbelegen() auf. Den Wert liest die App über NEU_SCHLUESSEL in
+ * js/neu.js; steht dort ein anderer Name, erscheint das Pop-up in allen
+ * Tests, und sie fallen auf.
+ */
+export const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';
+export const NEU_SCHON_GEZEIGT = '9999';
+let neuVorbelegen = true;
+export function neuNichtVorbelegen() { neuVorbelegen = false; }
+
+async function vorbelegen(ctx) {
+  if (!neuVorbelegen) return ctx;
+  await ctx.addInitScript(([k, v]) => {
+    try { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch { /* about:blank, data: */ }
+  }, [NEU_SCHLUESSEL, NEU_SCHON_GEZEIGT]);
+  return ctx;
+}
+
+const echtLaunch = chromium.launch.bind(chromium);
+const echtPersistent = chromium.launchPersistentContext.bind(chromium);
+chromium.launch = async (...args) => {
+  const browser = await echtLaunch(...args);
+  const echtNewContext = browser.newContext.bind(browser);
+  // browser.newPage() legt seinen Kontext über this.newContext() an – auch
+  // der bekommt es also.
+  browser.newContext = async (...a) => vorbelegen(await echtNewContext(...a));
+  return browser;
+};
+chromium.launchPersistentContext = async (...args) => vorbelegen(await echtPersistent(...args));

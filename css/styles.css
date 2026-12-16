@@ -927,6 +927,31 @@ details.wissen p { margin-top: 6px; overflow-wrap: anywhere; }
 .bogen-fuss { padding: 10px 16px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); }
 .bogen-fuss .bogen-weg { margin-top: 8px; color: var(--bad); }
 .bogen-weg.frage { border-color: var(--bad); font-weight: 600; }
+
+/* ---------- Das Pop-up „Neu in Body Check“ (js/neu.js) ---------- */
+body.neu-auf { overflow: hidden; }
+.neu-hg {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0, 0, 0, .55);
+}
+.neu-dialog {
+  position: fixed; z-index: 51;
+  left: 16px; right: 16px; top: 50%; transform: translateY(-50%);
+  max-width: 480px; margin: 0 auto;
+  max-height: calc(100vh - 48px);
+  display: flex; flex-direction: column;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.neu-dialog:focus { outline: none; }
+.neu-dialog h2 { margin: 0; padding: 16px 16px 8px; border-bottom: 1px solid var(--line); }
+.neu-inhalt { overflow-y: auto; padding: 4px 16px 12px; -webkit-overflow-scrolling: touch; }
+.neu-punkt { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.neu-punkt:last-child { border-bottom: none; }
+.neu-punkt h3 { margin: 0 0 4px; }
+.neu-punkt p { margin: 0 0 8px; }
+.neu-fuss { padding: 10px 16px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); }
 /* Ein Datum oder eine Uhrzeit, die so nicht gespeichert wird. */
 .feld.feld-fehler { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .kopf-schon { margin: 0 0 6px; }
@@ -971,7 +996,7 @@ details.wissen p { margin-top: 6px; overflow-wrap: anywhere; }
 /* Sprungziele landen sonst unter der feststehenden Kopfleiste – samt
    Überschrift. Der Sprung zu „Meine Mittel" misst die Leiste ohnehin; das
    hier gilt für alles andere, das dorthin scrollt. */
-#meineMittel { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
+#meineMittel, #erinnern-karte { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
 
 /* ---------- Ungefähre Zeiten im Bogen ---------- */
 .zeit-knoepfe { margin: -2px 0 12px; }
@@ -1081,7 +1106,7 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
   html, body { background: #fff; color: #000; font-size: 11pt; }
 
   /* Alles, was man auf Papier nicht antippen kann. */
-  .tabbar, .toast, .anlegen, .bogen, .bogen-hg, .topbar, .wahl,
+  .tabbar, .toast, .anlegen, .bogen, .bogen-hg, .neu-pop, .topbar, .wahl,
   .btn, .strang-weg, .strang-weg-platz, .idee-haken, .tag-datum, .rat-quelle, .strang-auf, .strang-tipp { display: none !important; }
 
   .view { max-width: none; padding: 0; }

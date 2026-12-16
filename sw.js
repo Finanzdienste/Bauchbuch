@@ -30,8 +30,8 @@
  * dem Startbildschirm.
  */
 
-const VERSION = 'v37';
-const STAND = '08131981dd18';
+const VERSION = 'v38';
+const STAND = 'd1d7bab274e4';
 const CACHE = `bauchbuch-${VERSION}-${STAND}`;
 
 const SHELL = [
@@ -69,6 +69,7 @@ const SHELL = [
   './js/briefkasten.js',
   './js/teilen.js',
   './js/erinnern.js',
+  './js/neu.js',
   './js/kueche.js',
   './js/befunde.js',
   './js/unterleib.js',

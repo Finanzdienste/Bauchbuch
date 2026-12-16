@@ -1,0 +1,237 @@
+/*
+ * Das Pop-up „Neu in Body Check“ (Fassung 38, js/neu.js).
+ *
+ * Geprüft wird: Es erscheint beim Öffnen eines Tagebuchs mit Einträgen und
+ * nicht ohne – auch nicht nach der Begrüßung eines neuen Tagebuchs. Es ist
+ * ein echter Dialog: Fokus drin und gefangen, alles dahinter inert, Escape
+ * schließt. „Verstanden“ hält es weg, auch nach dem Neuladen, und die
+ * Fassung steht im Gerätespeicher, nicht in der Sicherung. Eine künftige
+ * Neuerung – nachgestellt, indem der Test js/neu.js mit einem Eintrag mehr
+ * ausliefert – lässt es wieder erscheinen, mit nur dieser einen. Die
+ * Knöpfe daneben führen zu „Ruhe“ und zur Karte „Erinnerungen“ unter
+ * „Mehr“. Über einem offenen Bogen wartet es, und kam beim selben Öffnen die
+ * Frage zum Teilen, kommt es erst beim nächsten. Keine Anfrage nach draußen.
+ *
+ * Alle anderen Tests belegen den Gerätespeicher vorab mit „schon gezeigt“
+ * (tests/umgebung.mjs); dieser hier schaltet das ab.
+ */
+import { chromium } from 'playwright';
+import {
+  URL, EINZEL, KEY, HANDY, NEU_SCHLUESSEL, pruefer, vorTagen, neuNichtVorbelegen,
+} from './umgebung.mjs';
+
+neuNichtVorbelegen();
+const { check, ende } = pruefer();
+const browser = await chromium.launch();
+// Ohne Service Worker: Sonst käme js/neu.js aus seinem Vorrat, an page.route vorbei.
+const ctx = await browser.newContext({ viewport: HANDY, serviceWorkers: 'block' });
+const page = await ctx.newPage();
+const fehler = [];
+page.on('pageerror', (e) => fehler.push(e.message));
+
+const eigen = new global.URL(URL).origin;
+const fremd = [];
+ctx.on('request', (r) => {
+  const u = r.url();
+  if (!u.startsWith(eigen) && !u.startsWith('data:') && !u.startsWith('blob:') && !u.startsWith('file:')) {
+    fremd.push(`${r.method()} ${u}`);
+  }
+});
+
+const MIT = {
+  begruesst: true, tab: 'heute', tage: {},
+  eintraege: [{ id: 'n1', art: 'essen', am: vorTagen(1), um: '12:30', was: 'Nudeln', zutaten: [] }],
+};
+const OHNE = { begruesst: true, tab: 'heute', tage: {}, eintraege: [] };
+
+const pop = () => page.locator('#neu-dialog');
+const sichtbar = async () => (await pop().count()) === 1 && pop().isVisible();
+const gemerkt = () => page.evaluate((k) => localStorage.getItem(k), NEU_SCHLUESSEL);
+const tab = () => page.evaluate(() => (document.querySelector('.tab.an') || {}).id || '');
+const ruhig = () => page.waitForTimeout(250);
+
+async function laden(zustand, { gezeigt = null, adresse = URL } = {}) {
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.evaluate(([k, z, nk, g]) => {
+    localStorage.clear();
+    if (z) localStorage.setItem(k, JSON.stringify(z));
+    if (g !== null) localStorage.setItem(nk, g);
+  }, [KEY, zustand, NEU_SCHLUESSEL, gezeigt]);
+  await page.goto(adresse, { waitUntil: 'networkidle' });
+  await ruhig();
+}
+
+/* ---------- 1. Nicht ohne Einträge, nicht beim ersten Start ---------- */
+
+await laden(OHNE);
+check(!(await sichtbar()), 'ein Tagebuch ohne Einträge: kein Pop-up');
+
+await laden(null);
+check(await page.locator('.willkommen').count() === 1, 'erster Start: die Begrüßung steht da');
+check(!(await sichtbar()), 'erster Start: kein Pop-up über der Begrüßung');
+await page.locator('[data-act="los"]').click();
+await ruhig();
+check(!(await sichtbar()), 'nach „Anfangen“ auch nicht');
+check(Number(await gemerkt()) === 37, `„Anfangen“ bei leerem Tagebuch merkt die neueste Fassung (${await gemerkt()})`);
+await page.evaluate(([k, z]) => localStorage.setItem(k, JSON.stringify(z)), [KEY, MIT]);
+await page.reload({ waitUntil: 'networkidle' });
+await ruhig();
+check(!(await sichtbar()), 'mit dem ersten Eintrag danach: kein Rückstau an Neuerungen');
+
+/* ---------- 2. Mit Einträgen: alles ab der Fassung 33, die neueste zuerst ---------- */
+
+await laden(MIT);
+check(await sichtbar(), 'ein Tagebuch mit Einträgen, auf diesem Gerät noch nie gezeigt: das Pop-up erscheint');
+check(await pop().getAttribute('role') === 'dialog' && await pop().getAttribute('aria-modal') === 'true',
+  'mit role="dialog" und aria-modal');
+check((await page.locator('#neu-titel').innerText()).trim() === 'Neu in Body Check', 'Überschrift „Neu in Body Check“');
+const titel = await page.locator('.neu-punkt h3').allInnerTexts();
+check(JSON.stringify(titel) === JSON.stringify([
+  'Mehr unter „Ruhe“', 'Erinnerungen zu den Mahlzeiten', 'Periodenkrämpfe', 'Schluckauf', 'Warnzeichen',
+]), `alle fünf Neuerungen ab v33, die neueste zuerst (${titel.join(' | ')})`);
+const alles = (await pop().innerText()).replace(/\s+/g, ' ');
+check(alles.includes('Notaufnahme oder 112') && alles.includes('Regelschmerz') && alles.includes('Home-Bildschirm'),
+  'die Texte sagen, was sie sollen');
+check(await page.locator('.neu-pop').count() === 1 && await page.locator('#view .neu-pop').count() === 0,
+  'genau EIN Pop-up, außerhalb des Inhalts');
+check(await page.locator('[data-act="neu-aktion"]').count() === 2, 'zwei Neuerungen mit Knopf daneben (Ruhe, Erinnerungen)');
+check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'neu-dialog'),
+  'der Fokus steht im Dialog');
+check(await page.evaluate(() => document.getElementById('view').inert && document.getElementById('tabbar').inert),
+  'Inhalt und Reiter dahinter sind inert');
+
+/* ---------- 3. Der Fokus bleibt drin ---------- */
+
+let drin = true;
+const besucht = new Set();
+for (let i = 0; i < 8; i += 1) {
+  await page.keyboard.press('Tab');
+  const r = await page.evaluate(() => [
+    !!document.activeElement.closest('#neu-dialog'), document.activeElement.textContent.trim(),
+  ]);
+  drin = drin && r[0];
+  besucht.add(r[1]);
+}
+check(drin, 'Tab läuft nie aus dem Dialog heraus');
+check(besucht.has('Verstanden') && besucht.has('Zu „Ruhe“') && besucht.has('Zu den Erinnerungen'),
+  `Tab erreicht jeden Knopf darin (${[...besucht].join(' | ')})`);
+for (let i = 0; i < 8; i += 1) {
+  await page.keyboard.press('Shift+Tab');
+  drin = drin && await page.evaluate(() => !!document.activeElement.closest('#neu-dialog'));
+}
+check(drin, 'Shift+Tab auch nicht');
+
+/* ---------- 4. „Verstanden“ hält es weg – auch nach dem Neuladen ---------- */
+
+await page.locator('#neu-verstanden').click();
+await ruhig();
+check(!(await sichtbar()) && await page.locator('.neu-pop').count() === 0, '„Verstanden“ schließt das Pop-up');
+check(await gemerkt() === '37', `und merkt die Fassung 37 im Gerätespeicher (${await gemerkt()})`);
+check(await page.evaluate(() => !document.getElementById('view').inert), 'danach ist der Inhalt wieder bedienbar');
+const sicherung = await page.evaluate(async () => (await import('/js/store.js')).alsJSON());
+check(!sicherung.includes('bodycheck.neu') && !/neu.?gezeigt/i.test(sicherung),
+  'die gemerkte Fassung steht nicht in der Sicherung');
+await page.reload({ waitUntil: 'networkidle' });
+await ruhig();
+check(!(await sichtbar()), 'nach dem Neuladen kommt es nicht wieder');
+
+/* ---------- 5. Eine künftige Neuerung: es kommt wieder, nur mit ihr ---------- */
+
+await page.route('**/js/neu.js', async (route) => {
+  const echt = await route.fetch();
+  const text = (await echt.text()).replace('export const NEUERUNGEN = [', `export const NEUERUNGEN = [
+  { fassung: 99, titel: 'Probe aus der Zukunft', text: 'Nur für den Test.' },`);
+  await route.fulfill({ response: echt, body: text });
+});
+await page.reload({ waitUntil: 'networkidle' });
+await ruhig();
+check(await sichtbar(), 'mit einer neuen Neuerung erscheint das Pop-up wieder');
+const nur = await page.locator('.neu-punkt h3').allInnerTexts();
+check(nur.length === 1 && nur[0] === 'Probe aus der Zukunft', `und zeigt nur das Neue (${nur.join(' | ')})`);
+
+/* ---------- 6. Escape schließt ---------- */
+
+await page.keyboard.press('Escape');
+await ruhig();
+check(!(await sichtbar()), 'Escape schließt das Pop-up');
+check(await gemerkt() === '99', `und merkt die Fassung wie „Verstanden“ (${await gemerkt()})`);
+await page.reload({ waitUntil: 'networkidle' });
+await ruhig();
+check(!(await sichtbar()), 'danach auch nach dem Neuladen nicht mehr');
+await page.unroute('**/js/neu.js');
+
+/* ---------- 7. Die Knöpfe daneben führen hin ---------- */
+
+await laden({ ...MIT, tab: 'verlauf' });
+check(await sichtbar(), 'Pop-up auch auf einem anderen Reiter');
+await page.locator('[data-act="neu-aktion"]', { hasText: 'Zu „Ruhe“' }).click();
+await ruhig();
+check(!(await sichtbar()), '„Zu „Ruhe““ schließt das Pop-up');
+check(await tab() === 'tab-ruhe' && await page.locator('.ruhe-wahl').count() === 1,
+  `und führt zum Reiter „Ruhe“ mit der Wahl der Übungen (${await tab()})`);
+check(await gemerkt() === '37', `und merkt die Fassung (${await gemerkt()})`);
+
+await laden(MIT);
+await page.locator('[data-act="neu-aktion"]', { hasText: 'Zu den Erinnerungen' }).click();
+await ruhig();
+check(!(await sichtbar()) && await tab() === 'tab-mehr', `„Zu den Erinnerungen“ führt zu „Mehr“ (${await tab()})`);
+const lage = await page.evaluate(() => {
+  const k = document.getElementById('erinnern-karte');
+  if (!k) return null;
+  const r = k.getBoundingClientRect();
+  const kopf = document.querySelector('.topbar').getBoundingClientRect().bottom;
+  return { oben: Math.round(r.top), kopf: Math.round(kopf), hoehe: window.innerHeight, rollt: window.scrollY };
+});
+check(lage && lage.rollt > 0 && lage.oben >= lage.kopf - 1 && lage.oben < lage.hoehe / 2,
+  `dort zur Karte „Erinnerungen“ gerollt, nicht hinter die Kopfleiste (${JSON.stringify(lage)})`);
+check(await gemerkt() === '37', 'und die Fassung ist gemerkt');
+
+/* ---------- 8. Über einem offenen Bogen wartet es ---------- */
+
+await laden(MIT, { adresse: `${URL}?neu=essen` });
+check(await page.locator('.bogen').count() === 1, 'über die Verknüpfung geöffnet: der Bogen steht offen');
+check(!(await sichtbar()), 'solange der Bogen offen ist, kein Pop-up');
+await page.keyboard.press('Escape');
+await ruhig();
+check(await page.locator('.bogen').count() === 0 && await sichtbar(), 'nach dem Schließen des Bogens erscheint es');
+await page.locator('#neu-verstanden').click();
+await ruhig();
+
+/* ---------- 9. Die Frage zum Teilen beim selben Öffnen geht vor ---------- */
+
+const ctx2 = await browser.newContext({ viewport: HANDY });
+await ctx2.addInitScript(() => { window.__einladungProbe = true; });
+ctx2.on('request', (r) => {
+  const u = r.url();
+  if (!u.startsWith(eigen) && !u.startsWith('data:') && !u.startsWith('blob:')) fremd.push(`${r.method()} ${u}`);
+});
+const p2 = await ctx2.newPage();
+p2.on('pageerror', (e) => fehler.push(e.message));
+await p2.goto(URL, { waitUntil: 'networkidle' });
+await p2.evaluate(([k, z]) => localStorage.setItem(k, JSON.stringify(z)), [KEY, MIT]);
+await p2.reload({ waitUntil: 'networkidle' });
+await p2.waitForTimeout(250);
+check((await p2.locator('#view').innerText()).includes('teilen'), 'die Einladung zum Teilen steht da');
+check(await p2.locator('#neu-dialog').count() === 0, 'beim selben Öffnen kein Pop-up dazu');
+await p2.reload({ waitUntil: 'networkidle' });
+await p2.waitForTimeout(250);
+check(await p2.locator('#neu-dialog').count() === 1, 'beim nächsten Öffnen kommt es');
+await ctx2.close();
+
+/* ---------- 10. Die Ein-Datei-Fassung zeigt es genauso ---------- */
+
+await page.goto(EINZEL);
+await page.evaluate(([k, z, nk]) => {
+  localStorage.clear(); localStorage.setItem(k, JSON.stringify(z)); localStorage.removeItem(nk);
+}, [KEY, MIT, NEU_SCHLUESSEL]);
+await page.reload();
+await ruhig();
+check(await sichtbar(), 'auch in dist/bauchbuch.html');
+await page.locator('#neu-verstanden').click();
+await ruhig();
+check(!(await sichtbar()) && await gemerkt() === '37', 'und „Verstanden“ merkt es dort');
+
+check(fremd.length === 0, `keine Anfrage nach draußen (${fremd.join(' | ')})`);
+check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);
+await browser.close();
+ende();

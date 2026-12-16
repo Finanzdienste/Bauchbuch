@@ -1708,6 +1708,42 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 38
+
+**Neues kommt als Pop-up.** Wird die App geöffnet und gibt es Neuerungen, die
+auf diesem Gerät noch nicht gezeigt wurden, erscheint „Neu in Body Check“:
+ein Pop-up mit allen ungezeigten Neuerungen, die neueste zuerst. Es ist ein
+echter Dialog (`role="dialog"`, `aria-modal`): Der Fokus steht darin und
+bleibt darin, alles dahinter ist inert, Escape schließt. „Verstanden“ – ebenso
+Escape – merkt die neueste Fassung im Gerätespeicher unter
+`bodycheck.neu.gezeigt.v1`, getrennt vom Tagebuch, damit sie mit keiner
+Sicherung umzieht; danach kommt das Pop-up erst mit der nächsten Neuerung
+wieder. Hat eine Neuerung einen Knopf daneben („Zu „Ruhe““, „Zu den
+Erinnerungen“), führt er direkt dorthin, schließt das Pop-up und merkt die
+Fassung ebenso.
+
+Es erscheint nur bei einem Tagebuch mit Einträgen. Ein neues Tagebuch sieht
+es nie: Die Begrüßung erklärt alles, und „Anfangen“ merkt die neueste
+Fassung. Solange ein Bogen offen ist oder eine Übung unter „Ruhe“ läuft,
+wartet es. Kam beim selben Öffnen die Frage zum Teilen, kommt es erst beim
+nächsten Öffnen – zwei Fragen übereinander sind eine zu viel. Ein Gerät, auf
+dem es noch nie lief, sieht alle Einträge ab der Fassung 33. Die einmalige
+Karte „Neu“ der Fassung 29 und die Einladung zum Teilen bleiben, wie sie
+sind. Nichts davon geht ins Netz.
+
+**Für künftige Fassungen** steht die Liste in `js/neu.js`
+(`NEUERUNGEN`): Eine neue Fassung ergänzt oben genau einen Eintrag
+`{ fassung, titel, text, aktion? }` – `fassung` als Zahl wie in `VERSION`
+ohne „v“, `titel` und `text` kurz, in du-Form und ohne Wirkversprechen,
+`aktion` freiwillig als `{ knopf, reiter, ziel? }` mit einem Reiter und der
+id eines Elements dort, zu dem gerollt wird. Sonst ist nichts zu tun.
+
+Die Tests belegen den Gerätespeicher vorab mit „schon gezeigt“: Das steht
+einmal in `tests/umgebung.mjs`, das jeder Browser bekommt, den ein Test
+startet, statt in jeder Datei. Nur `tests/test-neu.mjs` schaltet das ab und
+prüft das Pop-up selbst – eine künftige Neuerung stellt er nach, indem er
+`js/neu.js` mit einem Eintrag mehr ausliefert.
+
 ### Neu in der Fassung 37
 
 **Mehr unter „Ruhe“ als Atmen.** Oben im Reiter wählt man die Übung: Atmen
@@ -3174,6 +3210,8 @@ js/anfang.js        die ersten Wochen: was noch fehlt, einmal statt zehnmal
 js/kalender.js      die tägliche Erinnerung als Kalendereintrag – ohne
                     Server, ohne Push
 js/wach.js          hält den Bildschirm an, solange eine Übung unter „Ruhe“ läuft
+js/neu.js           die Neuerungen je Fassung für das Pop-up „Neu in Body
+                    Check“ – eine neue Fassung ergänzt einen Eintrag
 
 tools/vorschlaege.mjs        rahmt fremden Text ein, damit er Material
                              bleibt und keine Anweisung wird
@@ -3231,7 +3269,7 @@ in einer der Listen, geht genau eine der beiden Fassungen still kaputt.
 
 ### Tests
 
-Sechsundsiebzig Dateien, über 4300 Prüfungen, alle in einem echten Chromium. Kein
+Achtzig Dateien, über 4300 Prüfungen, alle in einem echten Chromium. Kein
 Rahmenwerk: Jeder Test ist ein eigenes Programm und meldet sein Ergebnis über
 den Rückgabewert.
 
@@ -3297,6 +3335,7 @@ den Rückgabewert.
 | `test-loeschen-schmal.mjs` | als iPhone mit 320 Pixeln und dem Finger: „Löschen?" verschiebt die Zeile nicht, der zweite Tipp an derselben Stelle löscht – auch im oberen Drittel des ×; danach steht der Fokus auf „Rückgängig" und nach dem Zurückholen auf der Zeile |
 | `test-erinnern.mjs` | Erinnerungen: aus ohne Anfrage; Einschalten legt Abo und drei Uhrzeiten ab; danach nur, welche Mahlzeiten erledigt sind, nie was; Ausschalten meldet ab |
 | `test-ruhe.mjs` | die vier Übungen unter „Ruhe“ außer dem Atmen: Wahl, Start, Schrittfolge mit nachgestellter Uhr, „Beenden“, Reiterwechsel, stummer Betrieb, Timer der Wärme mit 10, 20 und 30 Minuten, keine Anfrage nach draußen |
+| `test-neu.mjs` | das Pop-up „Neu in Body Check“: erscheint mit Einträgen und nicht ohne, nie nach der Begrüßung; ein echter Dialog mit gefangenem Fokus und inertem Hintergrund; „Verstanden“ hält es weg, auch nach dem Neuladen, und nichts davon steht in der Sicherung; eine nachgestellte künftige Neuerung bringt es mit nur ihr zurück; Escape schließt; die Knöpfe führen zu „Ruhe“ und zur Karte „Erinnerungen“; über einem offenen Bogen wartet es, nach der Frage zum Teilen kommt es erst beim nächsten Öffnen; auch in der Ein-Datei-Fassung; keine Anfrage nach draußen |
 | `test-periode.mjs` | Periodenkrämpfe aus dem Beschwerdebogen landen als Regelschmerz am Tag, nicht als Bauchbeschwerde; Erinnerung an die Periode nur, wenn sie fehlt |
 | `test-provokation.mjs` | derselbe Schmerz an den Test- *und* an den Leermorgen darf nicht der Milch angelastet werden – und wer im Fenster frühstückt, hat keinen Durchgang gemacht |
 | `test-kopf.mjs` | Kopfschmerz zählt in keine Bauchrechnung; die Zahlen der Kopfschmerzklassifikation in drei Fenstern, Kombinationsmittel mit Koffein und ihre Grenze, Koffein als Tablette kein Akutmittel, zwölf Merkmale ohne und fünfzehn mit „Kiefer, Nacken, Schiene“ |

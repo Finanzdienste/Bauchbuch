@@ -947,6 +947,31 @@ details.wissen p { margin-top: 6px; overflow-wrap: anywhere; }
 .bogen-fuss { padding: 10px 16px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); }
 .bogen-fuss .bogen-weg { margin-top: 8px; color: var(--bad); }
 .bogen-weg.frage { border-color: var(--bad); font-weight: 600; }
+
+/* ---------- Das Pop-up „Neu in Body Check“ (js/neu.js) ---------- */
+body.neu-auf { overflow: hidden; }
+.neu-hg {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0, 0, 0, .55);
+}
+.neu-dialog {
+  position: fixed; z-index: 51;
+  left: 16px; right: 16px; top: 50%; transform: translateY(-50%);
+  max-width: 480px; margin: 0 auto;
+  max-height: calc(100vh - 48px);
+  display: flex; flex-direction: column;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.neu-dialog:focus { outline: none; }
+.neu-dialog h2 { margin: 0; padding: 16px 16px 8px; border-bottom: 1px solid var(--line); }
+.neu-inhalt { overflow-y: auto; padding: 4px 16px 12px; -webkit-overflow-scrolling: touch; }
+.neu-punkt { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.neu-punkt:last-child { border-bottom: none; }
+.neu-punkt h3 { margin: 0 0 4px; }
+.neu-punkt p { margin: 0 0 8px; }
+.neu-fuss { padding: 10px 16px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); }
 /* Ein Datum oder eine Uhrzeit, die so nicht gespeichert wird. */
 .feld.feld-fehler { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .kopf-schon { margin: 0 0 6px; }
@@ -991,7 +1016,7 @@ details.wissen p { margin-top: 6px; overflow-wrap: anywhere; }
 /* Sprungziele landen sonst unter der feststehenden Kopfleiste – samt
    Überschrift. Der Sprung zu „Meine Mittel" misst die Leiste ohnehin; das
    hier gilt für alles andere, das dorthin scrollt. */
-#meineMittel { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
+#meineMittel, #erinnern-karte { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
 
 /* ---------- Ungefähre Zeiten im Bogen ---------- */
 .zeit-knoepfe { margin: -2px 0 12px; }
@@ -1101,7 +1126,7 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
   html, body { background: #fff; color: #000; font-size: 11pt; }
 
   /* Alles, was man auf Papier nicht antippen kann. */
-  .tabbar, .toast, .anlegen, .bogen, .bogen-hg, .topbar, .wahl,
+  .tabbar, .toast, .anlegen, .bogen, .bogen-hg, .neu-pop, .topbar, .wahl,
   .btn, .strang-weg, .strang-weg-platz, .idee-haken, .tag-datum, .rat-quelle, .strang-auf, .strang-tipp { display: none !important; }
 
   .view { max-width: none; padding: 0; }
@@ -21340,6 +21365,120 @@ export async function erinnernProbe({ holen = (...a) => fetch(...a) } = {}) {
   } catch { return 'Kein Netz – später noch einmal.'; }
 }
 
+/* ===== js/neu.js ===== */
+/*
+ * „Neu in Body Check“ – was eine neue Fassung mitbringt, als Liste.
+ *
+ * Beim Öffnen zeigt die App EIN Pop-up mit allen Neuerungen, die auf diesem
+ * Gerät noch nicht gezeigt wurden, die neueste zuerst (siehe neuUngezeigt()
+ * und js/app.js, „Neu in Body Check“). So muss niemand per Nachricht
+ * erklären, was dazugekommen ist.
+ *
+ * EINE NEUE FASSUNG BRINGT ETWAS MIT? Dann oben in NEUERUNGEN genau einen
+ * Eintrag ergänzen – sonst nichts:
+ *
+ *     { fassung: 39, titel: 'Kurz, was es ist',
+ *       text: 'Ein, zwei Sätze in du-Form: was du wo findest. Ohne Wirkversprechen.',
+ *       aktion: { knopf: 'Zu „Mehr“', reiter: 'mehr', ziel: 'irgendeine-id' } },
+ *
+ *   fassung  die Nummer der Fassung (wie VERSION in sw.js, ohne „v“). Das
+ *            Pop-up zeigt alles, was größer ist als die zuletzt gezeigte.
+ *   titel    Überschrift der Neuerung, als reiner Text.
+ *   text     ein, zwei kurze Sätze, als reiner Text (wird maskiert).
+ *   aktion   freiwillig: ein Knopf daneben, der dorthin führt. `reiter` ist
+ *            einer der Reiter (heute, verlauf, muster, ruhe, ideen, mehr),
+ *            `ziel` freiwillig die id eines Elements dort, zu dem gerollt
+ *            wird. Der Knopf schließt das Pop-up und merkt die Fassung wie
+ *            „Verstanden“.
+ *
+ * Gemerkt wird die zuletzt gezeigte Fassung im Gerätespeicher unter einem
+ * eigenen Schlüssel, getrennt vom Tagebuch: Sie gehört zu diesem Gerät, nicht
+ * zu den Einträgen, und zieht deshalb mit keiner Sicherung um. Der Schlüssel
+ * beginnt bewusst nicht mit „bauchbuch.“ – „Tagebuch löschen“ räumt alles
+ * mit diesem Anfang weg, und was auf diesem Gerät schon gezeigt wurde, ist
+ * auch danach gezeigt.
+ *
+ * Ein Gerät, auf dem das Pop-up noch nie lief, sieht alle Einträge der Liste
+ * (sie beginnt mit der Fassung 33). Ein neues Tagebuch sieht es nie: Dort
+ * erklärt die Begrüßung alles, und „Anfangen“ merkt die neueste Fassung.
+ *
+ * Nichts hier geht ins Netz.
+ */
+
+/** Die Neuerungen, die neueste oben. Neue Fassungen ergänzen hier einen Eintrag. */
+const NEUERUNGEN = [
+  {
+    fassung: 37,
+    titel: 'Mehr unter „Ruhe“',
+    text: 'Neben dem Atmen findest du unter „Ruhe“ jetzt vier geführte Übungen: '
+      + 'Muskelentspannung, 5-4-3-2-1 Sinne, Körperreise und Wärme bei Krämpfen. '
+      + 'Oben im Reiter wählst du, welche.',
+    aktion: { knopf: 'Zu „Ruhe“', reiter: 'ruhe' },
+  },
+  {
+    fassung: 36,
+    titel: 'Erinnerungen zu den Mahlzeiten',
+    text: 'Wenn du magst, erinnert dich Body Check an eine Mahlzeit, die noch nicht '
+      + 'eingetragen ist. Einschalten kannst du das unter „Mehr“ › „Erinnerungen“. '
+      + 'Auf dem iPhone geht das nur in der App vom Home-Bildschirm.',
+    aktion: { knopf: 'Zu den Erinnerungen', reiter: 'mehr', ziel: 'erinnern-karte' },
+  },
+  {
+    fassung: 35,
+    titel: 'Periodenkrämpfe',
+    text: 'Im Beschwerdebogen steht jetzt „Sind es Periodenkrämpfe?“. Was du dort '
+      + 'einträgst, zählt als Regelschmerz und nicht als Bauchbeschwerde – so wird '
+      + 'es keinem Essen zugerechnet.',
+  },
+  {
+    fassung: 34,
+    titel: 'Schluckauf',
+    text: 'Schluckauf kannst du jetzt als Beschwerde eintragen.',
+  },
+  {
+    fassung: 33,
+    titel: 'Warnzeichen',
+    text: 'Bei Brustschmerz und anderen Notfallzeichen sagt die App jetzt überall: '
+      + 'nicht auf einen Termin warten – Notaufnahme oder 112.',
+  },
+];
+
+/** Unter diesem Schlüssel steht im Gerätespeicher die zuletzt gezeigte Fassung. */
+const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';
+
+/** Die neueste Fassung in der Liste – 0, wenn sie leer ist. */
+function neuNeueste(liste = NEUERUNGEN) {
+  return liste.reduce((m, x) => Math.max(m, Number(x.fassung) || 0), 0);
+}
+
+/**
+ * Was nach der Fassung `gezeigt` dazugekommen ist, die neueste zuerst.
+ * `gezeigt` 0 heißt: hier lief das Pop-up noch nie – dann alles.
+ */
+function neuUngezeigt(gezeigt, liste = NEUERUNGEN) {
+  const ab = Number(gezeigt) || 0;
+  return liste
+    .filter((x) => (Number(x.fassung) || 0) > ab)
+    .sort((a, b) => b.fassung - a.fassung);
+}
+
+/** Die zuletzt gezeigte Fassung auf diesem Gerät, 0 wenn noch keine. */
+function neuGezeigtLesen() {
+  try {
+    const n = Number(localStorage.getItem(NEU_SCHLUESSEL));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Merkt `fassung` als gezeigt – nie rückwärts. Ohne Speicher eben nicht. */
+function neuGezeigtMerken(fassung) {
+  const f = Math.max(Number(fassung) || 0, neuGezeigtLesen());
+  if (!f) return;
+  try { localStorage.setItem(NEU_SCHLUESSEL, String(f)); } catch { /* voll oder gesperrt */ }
+}
+
 /* ===== js/bericht.js ===== */
 /*
  * Der Ausdruck für den Arzttermin.
@@ -23119,6 +23258,10 @@ const ui = {
   // Was das letzte Zeichnen von „Tag" als gezeigt meldet, bis es gestempelt
   // ist – siehe gezeigtStempeln().
   gezeigt: null,
+  // Das Pop-up „Neu in Body Check“: die Neuerungen, die es beim Öffnen
+  // zeigen soll (js/neu.js), oder null. Flüchtig – gemerkt wird erst, was
+  // mit „Verstanden“ oder einem Knopf daneben gelesen ist (neuSchliessen).
+  neu: null,
 };
 
 /*
@@ -29193,7 +29336,7 @@ function erinnernKarte() {
   const h = erinnernHindernis({ ios: istApfel() });
   const zeiten = z.zeiten.map((u, i) => `<label class="erinnern-zeit">${esc(ERINNERN_NAMEN[i])}
       <input type="time" id="erinnernZeit${i}" value="${esc(u)}" aria-label="Erinnerung ${esc(ERINNERN_NAMEN[i])}"></label>`).join('');
-  return `<div class="karte erinnern-karte">
+  return `<div class="karte erinnern-karte" id="erinnern-karte">
     <h3>Erinnerungen</h3>
     <p class="klein">${z.an ? 'Eingeschaltet.' : 'Aus.'} Body Check erinnert dich zu den Mahlzeiten mit einer
     Mitteilung – aber nur, wenn die Mahlzeit noch nicht eingetragen ist. Dafür geht an den Server nur,
@@ -31007,6 +31150,128 @@ function willkommen() {
   </div>`;
 }
 
+/* ==================== Neu in Body Check ==================== */
+
+/*
+ * Das Pop-up „Neu in Body Check“ (Fassung 38). Was neu ist, steht als Liste
+ * in js/neu.js; hier wird nur entschieden, wann es erscheint, und gezeichnet.
+ *
+ * Beim Öffnen, wenn es Neuerungen gibt, die auf diesem Gerät noch nicht
+ * gezeigt wurden – alle in EINEM Pop-up, die neueste zuerst. Nur bei einem
+ * Tagebuch mit Einträgen: Wer gerade anfängt, hat die Begrüßung gelesen.
+ * Nicht, wenn beim selben Öffnen die Frage zum Teilen kam – zwei Fragen
+ * übereinander sind eine zu viel; dann eben beim nächsten Öffnen. Und nicht
+ * über einem offenen Bogen oder einer laufenden Übung unter „Ruhe“: Dort
+ * wartet es, bis Bogen oder Übung zu sind.
+ *
+ * Es ist ein echtes Overlay: role="dialog", aria-modal, alles dahinter
+ * inert, der Fokus bleibt drin (neuTaste) und Escape schließt. „Verstanden“,
+ * Escape und jeder Knopf daneben merken die neueste Fassung im Gerätespeicher
+ * (neuGezeigtMerken) – getrennt vom Tagebuch, damit sie mit keiner Sicherung
+ * umzieht. Danach kommt das Pop-up erst mit der nächsten Neuerung wieder.
+ */
+function neuBeimOeffnen() {
+  const s = store.zustandLesen();
+  if (!s.begruesst || !s.eintraege.length || !store.kannSpeichern() || teilenJetztGefragt) return;
+  const liste = neuUngezeigt(neuGezeigtLesen());
+  if (liste.length) ui.neu = liste;
+}
+
+/** Darf das Pop-up jetzt dastehen? */
+function neuSichtbar(s) {
+  return !!(ui.neu && ui.neu.length && s.begruesst && !ui.bogen && !ui.atem && !ui.ruhe);
+}
+
+function neuHTML(liste) {
+  return `<div class="neu-hg"></div>
+    <div class="neu-dialog" id="neu-dialog" role="dialog" aria-modal="true"
+         aria-labelledby="neu-titel" tabindex="-1">
+      <h2 id="neu-titel">Neu in Body Check</h2>
+      <div class="neu-inhalt">${liste.map((x) => `
+        <div class="neu-punkt">
+          <h3>${esc(x.titel)}</h3>
+          <p class="klein">${esc(x.text)}</p>
+          ${x.aktion ? knopf('neu-aktion', esc(x.aktion.knopf), 'btn-ghost', `data-fassung="${Number(x.fassung)}"`) : ''}
+        </div>`).join('')}
+      </div>
+      <div class="neu-fuss">${knopf('neu-verstanden', 'Verstanden', 'btn-primary btn-block', 'id="neu-verstanden"')}</div>
+    </div>`;
+}
+
+/*
+ * Das Pop-up hängt außerhalb von #view am Ende von <body>, damit alles andere
+ * inert werden kann. Gezeichnet wird es nur beim Erscheinen – sein Inhalt
+ * ändert sich nicht, solange es steht, und ein Neuzeichnen von „Tag“ darunter
+ * nimmt ihm so nie den Fokus.
+ */
+let neuEl = null;
+function neuHintergrund(an) {
+  [viewEl, tabbarEl, document.querySelector('.topbar')].forEach((el) => { if (el) el.inert = an; });
+  document.body.classList.toggle('neu-auf', an);
+}
+function neuMalen(s) {
+  const soll = neuSichtbar(s);
+  const steht = !!(neuEl && neuEl.isConnected);
+  if (soll && !steht) {
+    neuEl = document.createElement('div');
+    neuEl.className = 'neu-pop';
+    neuEl.innerHTML = neuHTML(ui.neu);
+    document.body.appendChild(neuEl);
+    neuHintergrund(true);
+    const d = neuEl.querySelector('#neu-dialog');
+    if (d) d.focus({ preventScroll: true });
+  } else if (!soll && steht) {
+    neuEl.remove();
+    neuEl = null;
+    neuHintergrund(false);
+  }
+}
+
+/** Schließen und merken; mit `aktion` danach dorthin, wohin sie führt. */
+function neuSchliessen(aktion = null) {
+  if (!ui.neu) return;
+  neuGezeigtMerken(neuNeueste());
+  ui.neu = null;
+  neuMalen(store.zustandLesen());
+  if (aktion && REITER.some((r) => r.id === aktion.reiter)) {
+    AKTION.tab({ dataset: { tab: aktion.reiter } });
+    window.scrollTo(0, 0);
+  }
+  // Nach dem Zeichnen: zum Ziel rollen, der Fokus auf den Inhalt.
+  setTimeout(() => {
+    const ziel = aktion && aktion.ziel ? document.getElementById(aktion.ziel) : null;
+    if (ziel && viewEl.contains(ziel)) ziel.scrollIntoView({ block: 'start' });
+    viewEl.focus({ preventScroll: true });
+  }, 0);
+}
+
+/** Tasten, solange das Pop-up steht: Escape schließt, Tab bleibt drin. */
+function neuTaste(ev) {
+  if (!neuEl || !neuEl.isConnected) return false;
+  if (ev.key === 'Escape') {
+    ev.preventDefault();
+    neuSchliessen();
+    return true;
+  }
+  if (ev.key === 'Tab') {
+    const knoepfe = [...neuEl.querySelectorAll('button:not([disabled])')];
+    const aktiv = document.activeElement;
+    const erster = knoepfe[0];
+    const letzter = knoepfe[knoepfe.length - 1];
+    if (!erster) {
+      ev.preventDefault();
+    } else if (ev.shiftKey && (!neuEl.contains(aktiv) || aktiv === erster || !knoepfe.includes(aktiv))) {
+      ev.preventDefault();
+      letzter.focus();
+    } else if (!ev.shiftKey && (!neuEl.contains(aktiv) || aktiv === letzter)) {
+      ev.preventDefault();
+      erster.focus();
+    }
+    return true;
+  }
+  return false;
+}
+
 /* ==================== Zeichnen ==================== */
 
 function male() {
@@ -31080,6 +31345,7 @@ function male() {
   document.body.classList.toggle('bogen-auf', !!ui.bogen);
   // Eine abfangende Meldung fängt nur auf „Tag“ ohne Bogen ab (siehe decktHier).
   toastEl.classList.toggle('deckt', decktHier());
+  neuMalen(s);
 }
 
 /*
@@ -31584,7 +31850,19 @@ function sicherungLaden() {
 /* ==================== Ein Empfänger für alles ==================== */
 
 const AKTION = {
-  los: () => { store.einstellen('begruesst', true); zeichne(); },
+  // Das Pop-up „Neu in Body Check“ – siehe neuSchliessen().
+  'neu-verstanden': () => neuSchliessen(),
+  'neu-aktion': (el) => {
+    const x = (ui.neu || []).find((n) => String(n.fassung) === el.dataset.fassung);
+    neuSchliessen(x ? x.aktion : null);
+  },
+  los: () => {
+    // Ein neues Tagebuch braucht kein „Neu in Body Check“ – die Begrüßung
+    // hat eben alles erklärt (siehe js/neu.js).
+    if (!store.zustandLesen().eintraege.length) neuGezeigtMerken(neuNeueste());
+    store.einstellen('begruesst', true);
+    zeichne();
+  },
   tab: (el) => {
     // Eine laufende Atemübung endet beim Wechseln. Sie im Hintergrund
     // weiterpiepsen zu lassen, während jemand im Tagebuch blättert, wäre
@@ -33404,6 +33682,9 @@ document.addEventListener('input', eingabe);
 document.addEventListener('change', eingabe);
 
 document.addEventListener('keydown', (ev) => {
+  // Das Pop-up „Neu in Body Check“ zuerst: Solange es steht, gehört ihm die
+  // Tastatur (siehe neuTaste).
+  if (neuTaste(ev)) return;
   if (ev.key === 'Escape' && ui.bogen) { ui.bogen = null; frageEnde(); zeichne(); }
   // Enter im Namensfeld der Rückfrage legt an wie der Knopf daneben.
   if (ev.key === 'Enter' && !ev.isComposing && ev.target && ev.target.id === 'rueckfrageName') {
@@ -33562,9 +33843,11 @@ store.horche(zeichne);
  * der Stand nach Änderungen (gebündelt), beim Weglegen und bei „online“ –
  * und nur, wenn er sich geändert hat.
  */
+let teilenJetztGefragt = false;
 function teilenAusAdresse() {
   try {
     if (teilenAusLink(location.hash)) {
+      teilenJetztGefragt = true;
       store.einstellen('tab', 'heute');
       window.history.replaceState(null, '', location.pathname + location.search);
       zeichne();
@@ -33590,6 +33873,7 @@ function einladen() {
     if (localStorage.getItem(EINLADUNG_GEFRAGT) || teilenAktiv() || teilenWartet()) return;
     if (!store.zustandLesen().eintraege.length) return;
     if (teilenAusCode(EINLADUNG)) {
+      teilenJetztGefragt = true;
       localStorage.setItem(EINLADUNG_GEFRAGT, '1');
       store.einstellen('tab', 'heute');
       zeichne();
@@ -33653,6 +33937,7 @@ if (document.visibilityState === 'hidden') {
   ui.heuteBeimVerlassen = { heute: heuteISO(), standDort: ui.tag === heuteISO() };
 }
 
+neuBeimOeffnen();
 male();
 
 if (nachNeuladen) {
