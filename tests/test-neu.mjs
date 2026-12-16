@@ -9,8 +9,9 @@
  * Neuerung – nachgestellt, indem der Test js/neu.js mit einem Eintrag mehr
  * ausliefert – lässt es wieder erscheinen, mit nur dieser einen. Die
  * Knöpfe daneben führen zu „Ruhe“ und zur Karte „Erinnerungen“ unter
- * „Mehr“. Über einem offenen Bogen wartet es, und kam beim selben Öffnen die
- * Frage zum Teilen, kommt es erst beim nächsten. Keine Anfrage nach draußen.
+ * „Mehr“. Über einem offenen Bogen wartet es, und steht die Frage zum Teilen
+ * als Pop-up da, kommt es erst nach ihr – nie zwei zugleich. Keine Anfrage
+ * nach draußen.
  *
  * Alle anderen Tests belegen den Gerätespeicher vorab mit „schon gezeigt“
  * (tests/umgebung.mjs); dieser hier schaltet das ab.
@@ -197,10 +198,17 @@ check(await page.locator('.bogen').count() === 0 && await sichtbar(), 'nach dem 
 await page.locator('#neu-verstanden').click();
 await ruhig();
 
-/* ---------- 9. Die Frage zum Teilen beim selben Öffnen geht vor ---------- */
+/* ---------- 9. Die Frage zum Teilen geht vor, nie zwei Pop-ups zugleich ---------- */
 
 const ctx2 = await browser.newContext({ viewport: HANDY });
-await ctx2.addInitScript(() => { window.__einladungProbe = true; });
+await ctx2.addInitScript(() => {
+  window.__einladungProbe = true;
+  // Wie viele Pop-ups je zugleich standen – über jede Änderung hinweg.
+  window.__popHoechst = 0;
+  new MutationObserver(() => {
+    window.__popHoechst = Math.max(window.__popHoechst, document.querySelectorAll('[aria-modal="true"]').length);
+  }).observe(document, { childList: true, subtree: true });
+});
 ctx2.on('request', (r) => {
   const u = r.url();
   if (!u.startsWith(eigen) && !u.startsWith('data:') && !u.startsWith('blob:')) fremd.push(`${r.method()} ${u}`);
@@ -211,11 +219,22 @@ await p2.goto(URL, { waitUntil: 'networkidle' });
 await p2.evaluate(([k, z]) => localStorage.setItem(k, JSON.stringify(z)), [KEY, MIT]);
 await p2.reload({ waitUntil: 'networkidle' });
 await p2.waitForTimeout(250);
-check((await p2.locator('#view').innerText()).includes('teilen'), 'die Einladung zum Teilen steht da');
+check(await p2.locator('#teilen-dialog').count() === 1, 'die Einladung zum Teilen steht als Pop-up da');
 check(await p2.locator('#neu-dialog').count() === 0, 'beim selben Öffnen kein Pop-up dazu');
+await p2.locator('#teilen-spaeter').click();
+await p2.waitForTimeout(700);
+check(await p2.locator('#teilen-dialog').count() === 0 && await p2.locator('#neu-dialog').count() === 1,
+  'nach „Später“ kommt „Neu“ gleich danach');
+check(await p2.evaluate(() => document.activeElement && document.activeElement.id === 'neu-dialog'),
+  'und hat den Fokus');
+await p2.locator('#neu-verstanden').click();
+await p2.waitForTimeout(250);
+check(await p2.locator('.neu-pop').count() === 0, '„Verstanden“: kein Pop-up mehr');
+check(await p2.evaluate(() => window.__popHoechst) === 1, 'nie zwei Pop-ups zugleich');
 await p2.reload({ waitUntil: 'networkidle' });
 await p2.waitForTimeout(250);
-check(await p2.locator('#neu-dialog').count() === 1, 'beim nächsten Öffnen kommt es');
+check(await p2.locator('#teilen-dialog').count() === 1 && await p2.locator('#neu-dialog').count() === 0,
+  'beim nächsten Öffnen fragt das Teilen wieder, „Neu“ bleibt gelesen');
 await ctx2.close();
 
 /* ---------- 10. Die Ein-Datei-Fassung zeigt es genauso ---------- */

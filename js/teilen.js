@@ -5,7 +5,7 @@
  * Wer Body Check einfach benutzt, merkt von dieser Datei nichts: Sie hat
  * keine Adresse. Eine Adresse bekommt sie nur über einen Kopplungslink, den
  * die Vertrauensperson schickt (…/Bauchbuch/#teilen=…). Öffnet man ihn, fragt
- * die App auf „Tag“ ausdrücklich, ob das Tagebuch an diese Person gehen soll.
+ * die App in einem Pop-up ausdrücklich, ob das Tagebuch an diese Person gehen soll.
  * Erst nach „Ja, teilen“ geht etwas weg; nach „Nein“ ist die Kopplung
  * vergessen.
  *

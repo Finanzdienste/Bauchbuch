@@ -1708,6 +1708,33 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 39
+
+**Die Frage zum Teilen kommt als Pop-up.** Wartet eine Kopplung auf ein Ja –
+aus einem Link, einem eingefügten Code oder der Einladung –, erscheint beim
+Öffnen „Dein Tagebuch mit … teilen?“ als Pop-up statt als Karte oben auf
+„Tag“. Der Inhalt ist derselbe: was geteilt wird, dass vorher nichts weggeht
+und wie man es unter „Mehr“ beendet; in Safari auf dem iPhone dazu der
+Hinweis mit „Code kopieren“. „Ja, teilen“ und „Nein“ beantworten die Frage.
+„Später“ und Escape legen sie nur für dieses Öffnen weg; beim nächsten
+Öffnen kommt sie wieder. Ein Tipp auf den abgedunkelten Hintergrund schließt
+nichts. Der Name kommt allein aus der Kopplung. Unter „Mehr“ bleibt alles,
+wie es war.
+
+Es ist dasselbe Overlay wie „Neu in Body Check“ (`popMalen` in `js/app.js`):
+`role="dialog"`, `aria-modal`, alles dahinter inert, der Fokus bleibt darin.
+Nie stehen zwei Pop-ups zugleich: Das Teilen geht vor, „Neu in Body Check“
+folgt gleich nach dem Schließen. Kurz danach zählt ein Tipp darauf noch
+nicht, damit der zweite Tipp eines Doppeltipps es nicht ungelesen schließt.
+
+**Die Einladung kommt noch einmal.** Bisher wurde sie einmal als Karte
+gestellt und war leicht zu übersehen. Jetzt wird sie unter einem neuen
+Merkschlüssel (`bauchbuch.teilen.eingeladen.v2`) noch einmal als Pop-up
+gestellt, und gemerkt wird erst die Antwort „Ja“ oder „Nein“, nicht schon
+das Anzeigen. Gefragt wird weiter nur in der veröffentlichten App, nur bei
+einem Tagebuch mit Einträgen und nur, wenn nicht schon geteilt wird. Wie
+bisher geht vor „Ja, teilen“ nichts weg, und nach „Ja“ genau ein Versand.
+
 ### Neu in der Fassung 38
 
 **Neues kommt als Pop-up.** Wird die App geöffnet und gibt es Neuerungen, die
@@ -1726,7 +1753,8 @@ Es erscheint nur bei einem Tagebuch mit Einträgen. Ein neues Tagebuch sieht
 es nie: Die Begrüßung erklärt alles, und „Anfangen“ merkt die neueste
 Fassung. Solange ein Bogen offen ist oder eine Übung unter „Ruhe“ läuft,
 wartet es. Kam beim selben Öffnen die Frage zum Teilen, kommt es erst beim
-nächsten Öffnen – zwei Fragen übereinander sind eine zu viel. Ein Gerät, auf
+nächsten Öffnen – zwei Fragen übereinander sind eine zu viel (seit der
+Fassung 39: gleich nach dem Pop-up zum Teilen). Ein Gerät, auf
 dem es noch nie lief, sieht alle Einträge ab der Fassung 33. Die einmalige
 Karte „Neu“ der Fassung 29 und die Einladung zum Teilen bleiben, wie sie
 sind. Nichts davon geht ins Netz.

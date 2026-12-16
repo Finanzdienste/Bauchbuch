@@ -972,6 +972,11 @@ body.neu-auf { overflow: hidden; }
 .neu-punkt h3 { margin: 0 0 4px; }
 .neu-punkt p { margin: 0 0 8px; }
 .neu-fuss { padding: 10px 16px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); }
+/* Dasselbe Pop-up fragt auch, ob das Tagebuch geteilt werden soll (Fassung 39). */
+.teilen-knoepfe .btn + .btn { margin-top: 8px; }
+/* Eine Meldung („Code kopiert.“) steht über dem Pop-up, oben statt über den Knöpfen. */
+body.neu-auf .toast { z-index: 52; bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%) translateY(-12px); }
+body.neu-auf .toast.an { transform: translateX(-50%) translateY(0); }
 /* Ein Datum oder eine Uhrzeit, die so nicht gespeichert wird. */
 .feld.feld-fehler { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .kopf-schon { margin: 0 0 6px; }
@@ -21027,7 +21032,7 @@ export async function schicken(text) {
  * Wer Body Check einfach benutzt, merkt von dieser Datei nichts: Sie hat
  * keine Adresse. Eine Adresse bekommt sie nur über einen Kopplungslink, den
  * die Vertrauensperson schickt (…/Bauchbuch/#teilen=…). Öffnet man ihn, fragt
- * die App auf „Tag“ ausdrücklich, ob das Tagebuch an diese Person gehen soll.
+ * die App in einem Pop-up ausdrücklich, ob das Tagebuch an diese Person gehen soll.
  * Erst nach „Ja, teilen“ geht etwas weg; nach „Nein“ ist die Kopplung
  * vergessen.
  *
@@ -23262,6 +23267,10 @@ const ui = {
   // zeigen soll (js/neu.js), oder null. Flüchtig – gemerkt wird erst, was
   // mit „Verstanden“ oder einem Knopf daneben gelesen ist (neuSchliessen).
   neu: null,
+  // Die Frage zum Teilen ist mit „Später“ oder Escape für dieses Öffnen
+  // weggelegt (teilenSpaeter). Flüchtig: Beim nächsten Öffnen kommt sie
+  // wieder, ebenso mit einem neuen Link oder Code.
+  teilenSpaeter: false,
 };
 
 /*
@@ -24382,7 +24391,7 @@ function tagAnsicht(s) {
   ui.gezeigt = mitFrage || mitNeu
     ? { am: heuteISO(), rueckfrage: mitFrage ? frage.alleDran : [], neu: mitNeu } : null;
 
-  return alterNameKarte(s) + teilenFrageKarte() + umzugErgebnisKarte() + umzugHolenKarte(s) + startbildschirmKarte(s, 'tag')
+  return alterNameKarte(s) + umzugErgebnisKarte() + umzugHolenKarte(s) + startbildschirmKarte(s, 'tag')
     + kopf + jetztZeile(s, iso) + sicherungKarte(iso) + wechselKarte(s, iso)
     + (mitFrage ? rueckfrageKarte(frage, s) : '') + (mitNeu ? v29Karte(s) : '')
     + planZeile(s, iso) + versuchZeile(s, iso)
@@ -29302,29 +29311,37 @@ function speicherSatz() {
 }
 
 /*
- * Teilen mit einer Vertrauensperson (js/teilen.js). Die Frage steht nur, wenn
- * ein Kopplungslink geöffnet wurde; ohne Ja geht nichts weg.
+ * Teilen mit einer Vertrauensperson (js/teilen.js). Die Frage kommt nur, wenn
+ * eine Kopplung auf ein Ja wartet – aus einem Link, einem eingefügten Code
+ * oder der Einladung –, und zwar als Pop-up beim Öffnen (Fassung 39, siehe
+ * „Pop-ups beim Öffnen“). Ohne Ja geht nichts weg.
  */
-function teilenFrageKarte() {
-  const kp = teilenWartet();
-  if (!kp) return '';
+function teilenHTML(kp) {
   const n = esc(kp.n);
-  return `<div class="karte karte-warn teilen-frage">
-    <h3>Dein Tagebuch mit ${n} teilen?</h3>
-    <p>Du hast einen Link von ${n} geöffnet. Wenn du zustimmst, schickt Body Check
-    dein ganzes Tagebuch an ${n}: alle Einträge, Mittel, Werte und Notizen –
-    jedes Mal, wenn sich etwas ändert und Netz da ist.</p>
-    <p class="klein">Bis du zustimmst, geht nichts weg. Unter „Mehr“ kannst du das
-    Teilen jederzeit beenden; dann bittet Body Check darum, es dort zu löschen.</p>
-    ${istApfel() && !laeuftAlsApp() ? `<p class="klein">Du trägst sonst in Body Check vom
-    Home-Bildschirm ein? Dann gilt das hier nicht für dieses Tagebuch: Kopiere den Code,
-    öffne Body Check vom Home-Bildschirm und füge ihn dort unter „Mehr“ › „Mit jemandem teilen“ ein.</p>
-    <div class="reihe">${knopf('teilen-kopieren', 'Code kopieren')}</div>` : ''}
-    <div class="reihe">
-      ${knopf('teilen-ja', 'Ja, teilen', 'btn-primary')}
-      ${knopf('teilen-nein', 'Nein', 'btn-ghost')}
-    </div>
-  </div>`;
+  const anlass = teilenIstEinladung()
+    ? `${n} lädt dich ein, dein Tagebuch zu teilen.`
+    : `Du hast einen Link von ${n} geöffnet.`;
+  return `<div class="neu-hg"></div>
+    <div class="neu-dialog teilen-frage" id="teilen-dialog" role="dialog" aria-modal="true"
+         aria-labelledby="teilen-titel" aria-describedby="teilen-text" tabindex="-1">
+      <h2 id="teilen-titel">Dein Tagebuch mit ${n} teilen?</h2>
+      <div class="neu-inhalt" id="teilen-text">
+        <p>${anlass} Wenn du zustimmst, schickt Body Check dein ganzes Tagebuch
+        an ${n}: alle Einträge, Mittel, Werte und Notizen – jedes Mal, wenn sich
+        etwas ändert und Netz da ist.</p>
+        <p class="klein">Bis du zustimmst, geht nichts weg. Unter „Mehr“ kannst du das
+        Teilen jederzeit beenden; dann bittet Body Check darum, es dort zu löschen.</p>
+        ${istApfel() && !laeuftAlsApp() ? `<p class="klein">Du trägst sonst in Body Check vom
+        Home-Bildschirm ein? Dann gilt das hier nicht für dieses Tagebuch: Kopiere den Code,
+        öffne Body Check vom Home-Bildschirm und füge ihn dort unter „Mehr“ › „Mit jemandem teilen“ ein.</p>
+        <div class="reihe">${knopf('teilen-kopieren', 'Code kopieren')}</div>` : ''}
+      </div>
+      <div class="neu-fuss teilen-knoepfe">
+        ${knopf('teilen-ja', 'Ja, teilen', 'btn-primary btn-block', 'id="teilen-ja"')}
+        ${knopf('teilen-nein', 'Nein', 'btn-block', 'id="teilen-nein"')}
+        ${knopf('teilen-spaeter', 'Später', 'btn-ghost btn-block', 'id="teilen-spaeter"')}
+      </div>
+    </div>`;
 }
 
 /*
@@ -29356,7 +29373,7 @@ function teilenKarte() {
     return `<details class="karte teilen-einrichten">
       <summary>Mit jemandem teilen</summary>
       <p class="klein">Hat dir jemand, dem du vertraust, einen Code oder Link geschickt,
-      damit du dein Tagebuch mit ihm teilen kannst? Füge ihn hier ein. Danach fragt Body Check dich auf „Tag“, ob dein
+      damit du dein Tagebuch mit ihm teilen kannst? Füge ihn hier ein. Danach fragt Body Check dich, ob dein
       Tagebuch wirklich an diese Person gehen soll – vorher geht nichts weg.</p>
       <input type="text" id="teilenCode" autocomplete="off" aria-label="Code oder Link">
       <div class="reihe">${knopf('teilen-code', 'Code einfügen')}</div>
@@ -31150,36 +31167,62 @@ function willkommen() {
   </div>`;
 }
 
-/* ==================== Neu in Body Check ==================== */
+/* ==================== Pop-ups beim Öffnen ==================== */
 
 /*
- * Das Pop-up „Neu in Body Check“ (Fassung 38). Was neu ist, steht als Liste
- * in js/neu.js; hier wird nur entschieden, wann es erscheint, und gezeichnet.
+ * Zwei Fragen erscheinen beim Öffnen als Pop-up, nie beide zugleich:
  *
- * Beim Öffnen, wenn es Neuerungen gibt, die auf diesem Gerät noch nicht
- * gezeigt wurden – alle in EINEM Pop-up, die neueste zuerst. Nur bei einem
- * Tagebuch mit Einträgen: Wer gerade anfängt, hat die Begrüßung gelesen.
- * Nicht, wenn beim selben Öffnen die Frage zum Teilen kam – zwei Fragen
- * übereinander sind eine zu viel; dann eben beim nächsten Öffnen. Und nicht
- * über einem offenen Bogen oder einer laufenden Übung unter „Ruhe“: Dort
- * wartet es, bis Bogen oder Übung zu sind.
+ * 1. „Dein Tagebuch mit … teilen?“ (Fassung 39), solange eine Kopplung auf
+ *    ein Ja wartet (js/teilen.js) – aus einem Link, einem eingefügten Code
+ *    oder der Einladung (einladen()). „Ja, teilen“ und „Nein“ beantworten
+ *    sie; „Später“ und Escape schließen sie nur für dieses Öffnen
+ *    (ui.teilenSpaeter), die Kopplung wartet weiter.
+ * 2. „Neu in Body Check“ (Fassung 38). Was neu ist, steht als Liste in
+ *    js/neu.js; hier wird nur entschieden, wann es erscheint, und gezeichnet.
  *
- * Es ist ein echtes Overlay: role="dialog", aria-modal, alles dahinter
- * inert, der Fokus bleibt drin (neuTaste) und Escape schließt. „Verstanden“,
- * Escape und jeder Knopf daneben merken die neueste Fassung im Gerätespeicher
- * (neuGezeigtMerken) – getrennt vom Tagebuch, damit sie mit keiner Sicherung
- * umzieht. Danach kommt das Pop-up erst mit der nächsten Neuerung wieder.
+ * Das Teilen geht vor. „Neu“ wartet, bis es zu ist, und kommt dann gleich
+ * danach – sonst hielte ein immer wieder „Später“ es für immer fern.
+ *
+ * Beide nutzen dasselbe Overlay (popMalen): role="dialog", aria-modal, alles
+ * dahinter inert, der Fokus bleibt drin (popTaste) und Escape schließt. Ein
+ * Tipp auf den abgedunkelten Hintergrund schließt nichts. Keins steht über
+ * einem offenen Bogen oder einer laufenden Übung unter „Ruhe“: Dort warten
+ * sie, bis Bogen oder Übung zu sind.
+ */
+
+/*
+ * „Neu“ erscheint beim Öffnen, wenn es Neuerungen gibt, die auf diesem Gerät
+ * noch nicht gezeigt wurden – alle in EINEM Pop-up, die neueste zuerst. Nur
+ * bei einem Tagebuch mit Einträgen: Wer gerade anfängt, hat die Begrüßung
+ * gelesen. „Verstanden“, Escape und jeder Knopf daneben merken die neueste
+ * Fassung im Gerätespeicher (neuGezeigtMerken) – getrennt vom Tagebuch, damit
+ * sie mit keiner Sicherung umzieht. Danach kommt das Pop-up erst mit der
+ * nächsten Neuerung wieder.
  */
 function neuBeimOeffnen() {
   const s = store.zustandLesen();
-  if (!s.begruesst || !s.eintraege.length || !store.kannSpeichern() || teilenJetztGefragt) return;
+  if (!s.begruesst || !s.eintraege.length || !store.kannSpeichern()) return;
   const liste = neuUngezeigt(neuGezeigtLesen());
   if (liste.length) ui.neu = liste;
 }
 
-/** Darf das Pop-up jetzt dastehen? */
+/** Darf ein Pop-up jetzt überhaupt dastehen? */
+const popFrei = (s) => !!(s.begruesst && !ui.bogen && !ui.atem && !ui.ruhe);
+
+/** Wartet eine Kopplung auf ein Ja, und ist die Frage nicht auf später gelegt? */
+function teilenSichtbar(s) {
+  return popFrei(s) && !ui.teilenSpaeter && !!teilenWartet();
+}
+
 function neuSichtbar(s) {
-  return !!(ui.neu && ui.neu.length && s.begruesst && !ui.bogen && !ui.atem && !ui.ruhe);
+  return popFrei(s) && !!(ui.neu && ui.neu.length);
+}
+
+/** Welches Pop-up jetzt dastehen soll: 'teilen', 'neu' oder null. */
+function popWer(s) {
+  if (teilenSichtbar(s)) return 'teilen';
+  if (neuSichtbar(s)) return 'neu';
+  return null;
 }
 
 function neuHTML(liste) {
@@ -31200,70 +31243,95 @@ function neuHTML(liste) {
 
 /*
  * Das Pop-up hängt außerhalb von #view am Ende von <body>, damit alles andere
- * inert werden kann. Gezeichnet wird es nur beim Erscheinen – sein Inhalt
- * ändert sich nicht, solange es steht, und ein Neuzeichnen von „Tag“ darunter
- * nimmt ihm so nie den Fokus.
+ * inert werden kann. Gezeichnet wird es nur beim Erscheinen oder wenn ein
+ * anderes an seine Stelle tritt – sein Inhalt ändert sich nicht, solange es
+ * steht, und ein Neuzeichnen darunter nimmt ihm so nie den Fokus.
+ *
+ * popZu ist der Augenblick, in dem zuletzt eins verschwand. Kommt gleich
+ * danach das nächste, zählt ein Tipp darauf erst nach NACHTIPP_MS (siehe beim
+ * Klick): Der zweite Tipp eines Doppeltipps auf „Nein“ träfe sonst
+ * „Verstanden“, ohne dass jemand „Neu“ gelesen hat.
  */
-let neuEl = null;
-function neuHintergrund(an) {
+let popEl = null;
+let popZu = 0;
+function popHintergrund(an) {
   [viewEl, tabbarEl, document.querySelector('.topbar')].forEach((el) => { if (el) el.inert = an; });
   document.body.classList.toggle('neu-auf', an);
 }
-function neuMalen(s) {
-  const soll = neuSichtbar(s);
-  const steht = !!(neuEl && neuEl.isConnected);
-  if (soll && !steht) {
-    neuEl = document.createElement('div');
-    neuEl.className = 'neu-pop';
-    neuEl.innerHTML = neuHTML(ui.neu);
-    document.body.appendChild(neuEl);
-    neuHintergrund(true);
-    const d = neuEl.querySelector('#neu-dialog');
-    if (d) d.focus({ preventScroll: true });
-  } else if (!soll && steht) {
-    neuEl.remove();
-    neuEl = null;
-    neuHintergrund(false);
+function popMalen(s) {
+  const wer = popWer(s);
+  // Beim Teilen gehört die Kopplung dazu: Ein neuer Link ersetzt die Frage.
+  const art = wer === 'teilen' ? `teilen:${teilenWartetCode()}` : wer;
+  const steht = popEl && popEl.isConnected ? popEl.dataset.wer : null;
+  if (art === steht) return;
+  if (steht) {
+    popEl.remove();
+    popZu = Date.now();
   }
+  popEl = null;
+  if (!wer) {
+    popHintergrund(false);
+    return;
+  }
+  popEl = document.createElement('div');
+  popEl.className = 'neu-pop';
+  popEl.dataset.wer = art;
+  popEl.innerHTML = wer === 'teilen' ? teilenHTML(teilenWartet()) : neuHTML(ui.neu);
+  document.body.appendChild(popEl);
+  popHintergrund(true);
+  const d = popEl.querySelector('[role="dialog"]');
+  if (d) d.focus({ preventScroll: true });
 }
 
-/** Schließen und merken; mit `aktion` danach dorthin, wohin sie führt. */
-function neuSchliessen(aktion = null) {
-  if (!ui.neu) return;
-  neuGezeigtMerken(neuNeueste());
-  ui.neu = null;
-  neuMalen(store.zustandLesen());
-  if (aktion && REITER.some((r) => r.id === aktion.reiter)) {
-    AKTION.tab({ dataset: { tab: aktion.reiter } });
-    window.scrollTo(0, 0);
-  }
-  // Nach dem Zeichnen: zum Ziel rollen, der Fokus auf den Inhalt.
+/** Nach dem Schließen: der Fokus auf den Inhalt – es sei denn, das nächste Pop-up steht schon. */
+function popFokusZurueck(ziel = null) {
   setTimeout(() => {
-    const ziel = aktion && aktion.ziel ? document.getElementById(aktion.ziel) : null;
+    if (popEl) return;
     if (ziel && viewEl.contains(ziel)) ziel.scrollIntoView({ block: 'start' });
     viewEl.focus({ preventScroll: true });
   }, 0);
 }
 
-/** Tasten, solange das Pop-up steht: Escape schließt, Tab bleibt drin. */
-function neuTaste(ev) {
-  if (!neuEl || !neuEl.isConnected) return false;
+/** „Neu“ schließen und merken; mit `aktion` danach dorthin, wohin sie führt. */
+function neuSchliessen(aktion = null) {
+  if (!ui.neu) return;
+  neuGezeigtMerken(neuNeueste());
+  ui.neu = null;
+  popMalen(store.zustandLesen());
+  if (aktion && REITER.some((r) => r.id === aktion.reiter)) {
+    AKTION.tab({ dataset: { tab: aktion.reiter } });
+    window.scrollTo(0, 0);
+  }
+  // Nach dem Zeichnen: zum Ziel rollen, der Fokus auf den Inhalt.
+  setTimeout(() => popFokusZurueck(aktion && aktion.ziel ? document.getElementById(aktion.ziel) : null), 0);
+}
+
+/** Die Frage zum Teilen für dieses Öffnen weglegen – beantwortet ist sie nicht. */
+function teilenSpaeter() {
+  ui.teilenSpaeter = true;
+  popMalen(store.zustandLesen());
+  popFokusZurueck();
+}
+
+/** Tasten, solange ein Pop-up steht: Escape schließt, Tab bleibt drin. */
+function popTaste(ev) {
+  if (!popEl || !popEl.isConnected) return false;
   if (ev.key === 'Escape') {
     ev.preventDefault();
-    neuSchliessen();
+    if (popEl.dataset.wer.startsWith('teilen')) teilenSpaeter(); else neuSchliessen();
     return true;
   }
   if (ev.key === 'Tab') {
-    const knoepfe = [...neuEl.querySelectorAll('button:not([disabled])')];
+    const knoepfe = [...popEl.querySelectorAll('button:not([disabled])')];
     const aktiv = document.activeElement;
     const erster = knoepfe[0];
     const letzter = knoepfe[knoepfe.length - 1];
     if (!erster) {
       ev.preventDefault();
-    } else if (ev.shiftKey && (!neuEl.contains(aktiv) || aktiv === erster || !knoepfe.includes(aktiv))) {
+    } else if (ev.shiftKey && (!popEl.contains(aktiv) || aktiv === erster || !knoepfe.includes(aktiv))) {
       ev.preventDefault();
       letzter.focus();
-    } else if (!ev.shiftKey && (!neuEl.contains(aktiv) || aktiv === letzter)) {
+    } else if (!ev.shiftKey && (!popEl.contains(aktiv) || aktiv === letzter)) {
       ev.preventDefault();
       erster.focus();
     }
@@ -31345,7 +31413,7 @@ function male() {
   document.body.classList.toggle('bogen-auf', !!ui.bogen);
   // Eine abfangende Meldung fängt nur auf „Tag“ ohne Bogen ab (siehe decktHier).
   toastEl.classList.toggle('deckt', decktHier());
-  neuMalen(s);
+  popMalen(s);
 }
 
 /*
@@ -33366,11 +33434,14 @@ const AKTION = {
   },
 
   'teilen-ja': () => {
+    const einladung = teilenIstEinladung();
     if (teilenZustimmen()) {
+      if (einladung) einladungBeantwortet();
       melden('Gut. Dein Tagebuch wird jetzt geteilt.');
       teilenSenden(true);
     }
     zeichne();
+    popFokusZurueck();
   },
   'erinnern-ein': () => {
     const zeiten = [0, 1, 2].map((i) => (document.getElementById(`erinnernZeit${i}`) || {}).value);
@@ -33397,17 +33468,21 @@ const AKTION = {
   'teilen-code': () => {
     const feld = document.getElementById('teilenCode');
     if (teilenAusCode(feld ? feld.value : '')) {
-      store.einstellen('tab', 'heute');
+      // Die Frage kommt gleich als Pop-up, auch wenn sie vorhin „Später“ hieß.
+      ui.teilenSpaeter = false;
     } else {
       melden('Das ist kein gültiger Code.');
     }
     zeichne();
   },
   'teilen-nein': () => {
+    if (teilenIstEinladung()) einladungBeantwortet();
     teilenAblehnen();
     melden('Gut. Es wird nichts geteilt.');
     zeichne();
+    popFokusZurueck();
   },
+  'teilen-spaeter': () => teilenSpaeter(),
   'teilen-beenden': () => {
     if (!window.confirm('Teilen beenden? Body Check schickt dann nichts mehr und bittet darum, das Geteilte zu löschen.')) return;
     teilenBeenden().then((ok) => {
@@ -33518,6 +33593,9 @@ document.addEventListener('click', (ev) => {
   // Textfelder tragen ebenfalls data-act, ihre Werte kommen über 'input'.
   if (el.matches('input, textarea')) return;
   ev.preventDefault();
+  // Gleich nach dem Schließen eines Pop-ups zählt ein Tipp auf das nächste
+  // noch nicht (siehe popZu).
+  if (ev.detail > 0 && popEl && popEl.contains(el) && Date.now() - popZu < NACHTIPP_MS) return;
   const imInhalt = viewEl.contains(el);
   if (imInhalt && (ui.nachtipp === 'inhalt' || (ui.nachtipp === 'karte' && el.closest(V29_KARTEN)))) return;
   const inMeldung = toastEl.contains(el);
@@ -33682,9 +33760,9 @@ document.addEventListener('input', eingabe);
 document.addEventListener('change', eingabe);
 
 document.addEventListener('keydown', (ev) => {
-  // Das Pop-up „Neu in Body Check“ zuerst: Solange es steht, gehört ihm die
-  // Tastatur (siehe neuTaste).
-  if (neuTaste(ev)) return;
+  // Ein Pop-up beim Öffnen zuerst: Solange es steht, gehört ihm die
+  // Tastatur (siehe popTaste).
+  if (popTaste(ev)) return;
   if (ev.key === 'Escape' && ui.bogen) { ui.bogen = null; frageEnde(); zeichne(); }
   // Enter im Namensfeld der Rückfrage legt an wie der Knopf daneben.
   if (ev.key === 'Enter' && !ev.isComposing && ev.target && ev.target.id === 'rueckfrageName') {
@@ -33839,16 +33917,14 @@ store.horche(zeichne);
 
 /*
  * Teilen (js/teilen.js): Ein Kopplungslink (#teilen=…) wird gemerkt und die
- * Adresse sauber gemacht; die Frage steht dann auf „Tag“. Eingeschaltet geht
+ * Adresse sauber gemacht; die Frage kommt dann als Pop-up. Eingeschaltet geht
  * der Stand nach Änderungen (gebündelt), beim Weglegen und bei „online“ –
  * und nur, wenn er sich geändert hat.
  */
-let teilenJetztGefragt = false;
 function teilenAusAdresse() {
   try {
     if (teilenAusLink(location.hash)) {
-      teilenJetztGefragt = true;
-      store.einstellen('tab', 'heute');
+      ui.teilenSpaeter = false;
       window.history.replaceState(null, '', location.pathname + location.search);
       zeichne();
     }
@@ -33857,27 +33933,32 @@ function teilenAusAdresse() {
 teilenAusAdresse();
 
 /*
- * Einladung des Besitzers (Fassung 32): Die App wird nur von der Person
- * benutzt, für die sie gebaut ist, und ihre Vertrauensperson möchte das
- * Tagebuch sehen. Statt eines Codes per Nachricht stellt die App die Frage
- * einmal von selbst – nur in der veröffentlichten App, nur bei einem Tagebuch
- * mit Einträgen, und nie wieder, wenn sie einmal gestellt wurde. Auch hier
- * geht vor „Ja, teilen“ nichts weg. Ein fremdes Gerät, das zustimmt, bekommt
- * beim Ziel eine eigene Zeile und überschreibt nichts.
+ * Einladung des Besitzers (Fassung 32, als Pop-up seit Fassung 39): Die App
+ * wird nur von der Person benutzt, für die sie gebaut ist, und ihre
+ * Vertrauensperson möchte das Tagebuch sehen. Statt eines Codes per Nachricht
+ * stellt die App die Frage von selbst – nur in der veröffentlichten App, nur
+ * bei einem Tagebuch mit Einträgen, nur wenn nicht schon geteilt wird und
+ * nur, bis sie mit „Ja, teilen“ oder „Nein“ beantwortet ist. „Später“ ist
+ * keine Antwort: Die Kopplung wartet weiter, und beim nächsten Öffnen kommt
+ * das Pop-up wieder. Bis Fassung 38 kam sie einmal als Karte auf „Tag“ und
+ * war leicht zu übersehen; deshalb ein neuer Merkschlüssel, und sie kommt
+ * noch einmal. Auch hier geht vor „Ja, teilen“ nichts weg. Ein fremdes
+ * Gerät, das zustimmt, bekommt beim Ziel eine eigene Zeile und überschreibt
+ * nichts.
  */
 const EINLADUNG = 'eyJyIjoidmp5b2hwcG9obXZoaHhnd291dGkiLCJrIjoic2JfcHVibGlzaGFibGVfd1RVTlNoSUtNRmpDT21aelF1dU4tQV92RkhQa0tVSSIsImMiOiIwNjA4YWE3ZWU4N2Q0YmE1YjlkNDE4NWEzNTY2MzQ3MWJkMGMwZTM0Njg2ZjQwM2JiNDViZjdkZWQ0OTZlOGZmIiwibiI6IlRvYmkifQ';
-const EINLADUNG_GEFRAGT = 'bauchbuch.teilen.eingeladen.v1';
+const EINLADUNG_BEANTWORTET = 'bauchbuch.teilen.eingeladen.v2';
+/** Ist die wartende Kopplung die Einladung? */
+const teilenIstEinladung = () => teilenWartetCode() === EINLADUNG;
+function einladungBeantwortet() {
+  try { localStorage.setItem(EINLADUNG_BEANTWORTET, '1'); } catch { /* dann fragt sie eben noch einmal */ }
+}
 function einladen() {
   try {
     if (!(location.hostname.endsWith('github.io') || window.__einladungProbe)) return;
-    if (localStorage.getItem(EINLADUNG_GEFRAGT) || teilenAktiv() || teilenWartet()) return;
+    if (localStorage.getItem(EINLADUNG_BEANTWORTET) || teilenAktiv() || teilenWartet()) return;
     if (!store.zustandLesen().eintraege.length) return;
-    if (teilenAusCode(EINLADUNG)) {
-      teilenJetztGefragt = true;
-      localStorage.setItem(EINLADUNG_GEFRAGT, '1');
-      store.einstellen('tab', 'heute');
-      zeichne();
-    }
+    if (teilenAusCode(EINLADUNG)) zeichne();
   } catch { /* dann eben nicht */ }
 }
 einladen();

@@ -952,6 +952,11 @@ body.neu-auf { overflow: hidden; }
 .neu-punkt h3 { margin: 0 0 4px; }
 .neu-punkt p { margin: 0 0 8px; }
 .neu-fuss { padding: 10px 16px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); }
+/* Dasselbe Pop-up fragt auch, ob das Tagebuch geteilt werden soll (Fassung 39). */
+.teilen-knoepfe .btn + .btn { margin-top: 8px; }
+/* Eine Meldung („Code kopiert.“) steht über dem Pop-up, oben statt über den Knöpfen. */
+body.neu-auf .toast { z-index: 52; bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%) translateY(-12px); }
+body.neu-auf .toast.an { transform: translateX(-50%) translateY(0); }
 /* Ein Datum oder eine Uhrzeit, die so nicht gespeichert wird. */
 .feld.feld-fehler { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .kopf-schon { margin: 0 0 6px; }
