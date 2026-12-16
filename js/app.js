@@ -132,12 +132,58 @@ const REITER = [
   { id: 'mehr', name: 'Mehr', icon: '⚙️' },
 ];
 
+/*
+ * Die Farbschemas unter „Mehr“ › „Farbe“ (Fassung 40). Die Farben selbst
+ * stehen in css/styles.css unter :root[data-theme="…"]; hier stehen nur
+ * Kennung, Name und ob das Schema hell ist.
+ *
+ * Bis zur Fassung 39 gab es nur dunkle Schemas, und 'rosa' („Rosé“) war die
+ * Vorgabe – in VORGABE in js/store.js, und so steht es in fast jedem
+ * Speicher, ohne dass es je jemand gewählt hätte. Seit der Fassung 40 ist
+ * ein helles Rosa die Vorgabe. Deshalb gilt (themaVon):
+ *
+ *   fehlt, 'rosa' oder unbekannt  → 'rosa-hell'
+ *   'flieder', 'koralle', 'salbei' → bleiben, was sie waren: dunkel, nur
+ *                                    der Akzent anders – die hat jemand
+ *                                    bewusst gewählt.
+ *
+ * Wer das dunkle Rosé behalten will, wählt „Dunkel Rosé“; das speichert die
+ * neue Kennung 'rosa-dunkel'. 'rosa' selbst wird nie mehr gespeichert und
+ * bleibt in VORGABE: Beim Zusammenführen zweier Stände (zusammenfuehren in
+ * js/store.js) heißt es „hier nichts umgestellt“, und so soll es bleiben.
+ * Das gespeicherte 'rosa' wird nicht umgeschrieben – es bedeutet einfach
+ * „die Vorgabe“, und die ist jetzt hell.
+ */
 const THEMEN = [
-  { id: 'rosa', name: 'Rosé' },
-  { id: 'flieder', name: 'Flieder' },
-  { id: 'koralle', name: 'Koralle' },
-  { id: 'salbei', name: 'Salbei' },
+  { id: 'rosa-hell', name: 'Rosa', hell: true },
+  { id: 'lila-hell', name: 'Lila', hell: true },
+  { id: 'hell', name: 'Hell', hell: true },
+  { id: 'rosa-dunkel', name: 'Dunkel Rosé', hell: false },
+  { id: 'flieder', name: 'Dunkel Flieder', hell: false },
+  { id: 'koralle', name: 'Dunkel Koralle', hell: false },
+  { id: 'salbei', name: 'Dunkel Salbei', hell: false },
 ];
+
+/** Das Schema, das für einen gespeicherten Wert gilt – siehe THEMEN. */
+function themaVon(wert) {
+  return THEMEN.find((t) => t.id === wert) || THEMEN[0];
+}
+
+/*
+ * Das Schema auf die Seite legen: data-theme für css/styles.css, und die
+ * Farbe, die der Browser um die Seite herum zeichnet (meta theme-color –
+ * die Statusleiste in Safari und auf Android). Der Wert kommt aus --bg, damit
+ * er nicht ein zweites Mal hier stehen muss. Nur wenn sich etwas ändert:
+ * male() läuft bei jedem Tipp.
+ */
+function themaSetzen(thema) {
+  const html = document.documentElement;
+  if (html.dataset.theme === thema.id) return;
+  html.dataset.theme = thema.id;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const grund = getComputedStyle(html).getPropertyValue('--bg').trim();
+  if (meta && grund) meta.setAttribute('content', grund);
+}
 
 /*
  * Flüchtiger Zustand: der angesehene Tag, der offene Bogen, der erzeugte
@@ -6533,12 +6579,7 @@ function mehrAnsicht(s) {
     </div>
   </div>
 
-  <div class="karte">
-    <h3>Farbe</h3>
-    <div class="wahl">${THEMEN.map((t) => `
-      <button type="button" class="wahl-btn${s.theme === t.id ? ' an' : ''}"
-              data-act="theme" data-id="${t.id}">${t.name}</button>`).join('')}</div>
-  </div>
+  ${farbKarte(s)}
 
   <div class="karte">
     <h3>Was diese App nicht tut</h3>
@@ -6711,6 +6752,23 @@ function eigeneAktivKarte(s) {
  * Ausgeblendet heißt nur: nicht auf „Tag“. Schon Gezähltes bleibt und steht
  * weiter im Bericht – wie bei den Tagesfragen, die man abschaltet.
  */
+/*
+ * „Farbe“ unter „Mehr“ (Fassung 40): die Farbschemas aus THEMEN, jedes mit
+ * einem kleinen Muster (Grund und Akzent). aria-pressed sagt Vorlesern,
+ * welches gilt. Die id ist das Ziel des Knopfs im Pop-up „Neu“ (js/neu.js).
+ */
+function farbKarte(s) {
+  const jetzt = themaVon(s.theme).id;
+  return `<div class="karte farbe-karte" id="farbe-karte">
+    <h3>Farbe</h3>
+    <p class="klein">Hell oder dunkel, und in welcher Farbe. Grün bis Rot im
+    Verlauf bedeutet in jedem Schema dasselbe.</p>
+    <div class="farben">${THEMEN.map((t) => `
+      <button type="button" class="farbe-btn${t.id === jetzt ? ' an' : ''}" aria-pressed="${t.id === jetzt}"
+              data-act="theme" data-id="${t.id}"><span class="farbprobe" data-probe="${t.id}" aria-hidden="true"></span>${t.name}</button>`).join('')}</div>
+  </div>`;
+}
+
 function wasserKarte(s) {
   const an = s.wasserZeigen !== false;
   const glas = glasMl(s.wasserGlas);
@@ -8319,7 +8377,7 @@ function male() {
   // Was „Tag" diesmal als gezeigt meldet – siehe gezeigtStempeln().
   ui.gezeigt = null;
   const s = store.zustandLesen();
-  document.documentElement.dataset.theme = s.theme || 'rosa';
+  themaSetzen(themaVon(s.theme));
 
   if (!s.begruesst) {
     viewEl.innerHTML = willkommen();
@@ -9995,7 +10053,11 @@ const AKTION = {
 
   fenster: (el) => { store.einstellen('fenster', Number(el.dataset.n)); zeichne(); },
   mindest: (el) => { store.einstellen('mindestFaelle', Number(el.dataset.n)); zeichne(); },
-  theme: (el) => { store.einstellen('theme', el.dataset.id); zeichne(); },
+  theme: (el) => {
+    if (!THEMEN.some((t) => t.id === el.dataset.id)) return;
+    store.einstellen('theme', el.dataset.id);
+    zeichne();
+  },
 
   'ausloeser-neu': () => {
     const feld = document.getElementById('neuerAusloeser');

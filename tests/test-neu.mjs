@@ -73,7 +73,7 @@ check(!(await sichtbar()), 'erster Start: kein Pop-up über der Begrüßung');
 await page.locator('[data-act="los"]').click();
 await ruhig();
 check(!(await sichtbar()), 'nach „Anfangen“ auch nicht');
-check(Number(await gemerkt()) === 37, `„Anfangen“ bei leerem Tagebuch merkt die neueste Fassung (${await gemerkt()})`);
+check(Number(await gemerkt()) === 40, `„Anfangen“ bei leerem Tagebuch merkt die neueste Fassung (${await gemerkt()})`);
 await page.evaluate(([k, z]) => localStorage.setItem(k, JSON.stringify(z)), [KEY, MIT]);
 await page.reload({ waitUntil: 'networkidle' });
 await ruhig();
@@ -88,14 +88,14 @@ check(await pop().getAttribute('role') === 'dialog' && await pop().getAttribute(
 check((await page.locator('#neu-titel').innerText()).trim() === 'Neu in Body Check', 'Überschrift „Neu in Body Check“');
 const titel = await page.locator('.neu-punkt h3').allInnerTexts();
 check(JSON.stringify(titel) === JSON.stringify([
-  'Mehr unter „Ruhe“', 'Erinnerungen zu den Mahlzeiten', 'Periodenkrämpfe', 'Schluckauf', 'Warnzeichen',
-]), `alle fünf Neuerungen ab v33, die neueste zuerst (${titel.join(' | ')})`);
+  'Neue Farben', 'Mehr unter „Ruhe“', 'Erinnerungen zu den Mahlzeiten', 'Periodenkrämpfe', 'Schluckauf', 'Warnzeichen',
+]), `alle sechs Neuerungen ab v33, die neueste zuerst (${titel.join(' | ')})`);
 const alles = (await pop().innerText()).replace(/\s+/g, ' ');
 check(alles.includes('Notaufnahme oder 112') && alles.includes('Regelschmerz') && alles.includes('Home-Bildschirm'),
   'die Texte sagen, was sie sollen');
 check(await page.locator('.neu-pop').count() === 1 && await page.locator('#view .neu-pop').count() === 0,
   'genau EIN Pop-up, außerhalb des Inhalts');
-check(await page.locator('[data-act="neu-aktion"]').count() === 2, 'zwei Neuerungen mit Knopf daneben (Ruhe, Erinnerungen)');
+check(await page.locator('[data-act="neu-aktion"]').count() === 3, 'drei Neuerungen mit Knopf daneben (Farbe, Ruhe, Erinnerungen)');
 check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'neu-dialog'),
   'der Fokus steht im Dialog');
 check(await page.evaluate(() => document.getElementById('view').inert && document.getElementById('tabbar').inert),
@@ -114,7 +114,7 @@ for (let i = 0; i < 8; i += 1) {
   besucht.add(r[1]);
 }
 check(drin, 'Tab läuft nie aus dem Dialog heraus');
-check(besucht.has('Verstanden') && besucht.has('Zu „Ruhe“') && besucht.has('Zu den Erinnerungen'),
+check(besucht.has('Verstanden') && besucht.has('Zu „Farbe“') && besucht.has('Zu „Ruhe“') && besucht.has('Zu den Erinnerungen'),
   `Tab erreicht jeden Knopf darin (${[...besucht].join(' | ')})`);
 for (let i = 0; i < 8; i += 1) {
   await page.keyboard.press('Shift+Tab');
@@ -127,7 +127,7 @@ check(drin, 'Shift+Tab auch nicht');
 await page.locator('#neu-verstanden').click();
 await ruhig();
 check(!(await sichtbar()) && await page.locator('.neu-pop').count() === 0, '„Verstanden“ schließt das Pop-up');
-check(await gemerkt() === '37', `und merkt die Fassung 37 im Gerätespeicher (${await gemerkt()})`);
+check(await gemerkt() === '40', `und merkt die Fassung 40 im Gerätespeicher (${await gemerkt()})`);
 check(await page.evaluate(() => !document.getElementById('view').inert), 'danach ist der Inhalt wieder bedienbar');
 const sicherung = await page.evaluate(async () => (await import('/js/store.js')).alsJSON());
 check(!sicherung.includes('bodycheck.neu') && !/neu.?gezeigt/i.test(sicherung),
@@ -170,7 +170,7 @@ await ruhig();
 check(!(await sichtbar()), '„Zu „Ruhe““ schließt das Pop-up');
 check(await tab() === 'tab-ruhe' && await page.locator('.ruhe-wahl').count() === 1,
   `und führt zum Reiter „Ruhe“ mit der Wahl der Übungen (${await tab()})`);
-check(await gemerkt() === '37', `und merkt die Fassung (${await gemerkt()})`);
+check(await gemerkt() === '40', `und merkt die Fassung (${await gemerkt()})`);
 
 await laden(MIT);
 await page.locator('[data-act="neu-aktion"]', { hasText: 'Zu den Erinnerungen' }).click();
@@ -185,7 +185,23 @@ const lage = await page.evaluate(() => {
 });
 check(lage && lage.rollt > 0 && lage.oben >= lage.kopf - 1 && lage.oben < lage.hoehe / 2,
   `dort zur Karte „Erinnerungen“ gerollt, nicht hinter die Kopfleiste (${JSON.stringify(lage)})`);
-check(await gemerkt() === '37', 'und die Fassung ist gemerkt');
+check(await gemerkt() === '40', 'und die Fassung ist gemerkt');
+
+// Fassung 40: „Neue Farben“ führt wie die Erinnerungen zu „Mehr“, an die Karte „Farbe“.
+await laden(MIT);
+check((await pop().innerText()).includes('Rosa ist jetzt hell'), 'die Neuerung der Fassung 40 sagt, dass Rosa jetzt hell ist');
+await page.locator('[data-act="neu-aktion"]', { hasText: 'Zu „Farbe“' }).click();
+await ruhig();
+check(!(await sichtbar()) && await tab() === 'tab-mehr', `„Zu „Farbe““ führt zu „Mehr“ (${await tab()})`);
+const farbe = await page.evaluate(() => {
+  const k = document.getElementById('farbe-karte');
+  if (!k) return null;
+  const r = k.getBoundingClientRect();
+  const kopf = document.querySelector('.topbar').getBoundingClientRect().bottom;
+  return { oben: Math.round(r.top), kopf: Math.round(kopf), hoehe: window.innerHeight, rollt: window.scrollY };
+});
+check(farbe && farbe.rollt > 0 && farbe.oben >= farbe.kopf - 1 && farbe.oben < farbe.hoehe / 2,
+  `dort zur Karte „Farbe“ gerollt, nicht hinter die Kopfleiste (${JSON.stringify(farbe)})`);
 
 /* ---------- 8. Über einem offenen Bogen wartet es ---------- */
 
@@ -248,7 +264,7 @@ await ruhig();
 check(await sichtbar(), 'auch in dist/bauchbuch.html');
 await page.locator('#neu-verstanden').click();
 await ruhig();
-check(!(await sichtbar()) && await gemerkt() === '37', 'und „Verstanden“ merkt es dort');
+check(!(await sichtbar()) && await gemerkt() === '40', 'und „Verstanden“ merkt es dort');
 
 check(fremd.length === 0, `keine Anfrage nach draußen (${fremd.join(' | ')})`);
 check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);

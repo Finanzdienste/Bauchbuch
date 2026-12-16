@@ -1708,6 +1708,52 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 40
+
+**Farbschemas, und Rosa ist jetzt hell.** Unter „Mehr“ › „Farbe“ stehen
+sieben Farbschemas zur Wahl, jedes mit einem kleinen Farbmuster: „Rosa“,
+„Lila“ und „Hell“ (neutral, mit rosa Akzent) auf hellem Grund, dazu „Dunkel
+Rosé“, „Dunkel Flieder“, „Dunkel Koralle“ und „Dunkel Salbei“ – die
+bisherigen, unverändert. Farben und Stimmung der hellen sind wie im rosa
+Bereich der Meal-Prep-App; deren Schriften kommen nicht mit, denn diese App
+lädt nichts von außen.
+
+Neue Vorgabe ist das helle Rosa. Bis zur Fassung 39 war das dunkle Rosé die
+Vorgabe und steht als `'rosa'` in fast jedem Speicher, ohne dass es je
+jemand gewählt hätte. Deshalb gilt (`themaVon` in `js/app.js`): fehlt das
+Schema, ist es `'rosa'` oder unbekannt, zeigt die App das helle Rosa
+(`'rosa-hell'`). `'flieder'`, `'koralle'` und `'salbei'` hat jemand bewusst
+gewählt; sie bleiben dunkel, nur der Akzent anders. Wer das dunkle Rosé
+behalten will, wählt „Dunkel Rosé“ (`'rosa-dunkel'`). Das gespeicherte
+`'rosa'` wird nicht umgeschrieben und bleibt die Vorgabe in `js/store.js`,
+damit es beim Zusammenführen zweier Stände weiter „nichts umgestellt“
+heißt.
+
+Die hellen Schemas setzen alle Grundfarben und `color-scheme: light`, damit
+auch Datums- und Uhrzeitfelder hell gezeichnet werden. Die Ampel von grün
+bis rot bedeutet dasselbe wie im Dunkeln, ist aber dunkler, damit sie auf
+hellem Grund als Schrift und Rand trägt. Jedes wichtige Paar erreicht
+mindestens WCAG AA (4,5:1 für Schrift, 3:1 für Ränder von Feldern und
+Kästchen); die gemessenen Werte stehen in `css/styles.css` über den
+Schemas, und `tests/test-farbe.mjs` rechnet sie im Browser nach. Wo im
+Blatt noch feste dunkle Farben standen – Schrift auf Akzent und Ampel, der
+abgedunkelte Hintergrund hinter Bogen und Pop-up, die Meldung unten, das
+Monatsraster, die Uhrzeitfelder der Erinnerungen –, stehen jetzt Variablen.
+Die Meldung ist im Hellen dunkel, damit sie sich vom Blatt abhebt; die
+Warnkarte bleibt rot umrandet und rot überschrieben.
+
+`meta theme-color` folgt dem gewählten Schema (aus `--bg`), Manifest und
+`index.html` tragen den Grund des hellen Rosa. In der App vom
+Home-Bildschirm steht die Uhr des iPhones immer weiß
+(`black-translucent`); bei den hellen Schemas liegt darunter ein dunkler
+Streifen in der Akzentfarbe.
+
+Das Pop-up „Neu in Body Check“ sagt es mit einem Knopf „Zu „Farbe““, der
+wie bei den Erinnerungen zu „Mehr“ an die Karte führt.
+`tests/test-gleich-v27.mjs` gibt der Karte „Farbe“ vor dem Vergleich ihren
+Wortlaut der Fassung 27 zurück und prüft für sich die sieben neuen
+Schemas; das Gold bleibt, wie es erzeugt wurde.
+
 ### Neu in der Fassung 39
 
 **Die Frage zum Teilen kommt als Pop-up.** Wartet eine Kopplung auf ein Ja –
@@ -3202,7 +3248,7 @@ mit dem eingecheckten verglichen.
 
 ```
 index.html          Gerüst: Kopfleiste, ein <main>, die Reiterleiste
-css/styles.css      ein Blatt, Farben als Variablen auf :root
+css/styles.css      ein Blatt, Farben als Variablen auf :root, Farbschemas darunter
 js/datum.js         Datum und Uhrzeit, hängt von nichts ab
 js/text.js          Text und Zahlen fürs Auge
 js/wasser.js        Gläser je Tag – und tagZaehlt(): ein Tag nur mit
@@ -3363,7 +3409,8 @@ den Rückgabewert.
 | `test-loeschen-schmal.mjs` | als iPhone mit 320 Pixeln und dem Finger: „Löschen?" verschiebt die Zeile nicht, der zweite Tipp an derselben Stelle löscht – auch im oberen Drittel des ×; danach steht der Fokus auf „Rückgängig" und nach dem Zurückholen auf der Zeile |
 | `test-erinnern.mjs` | Erinnerungen: aus ohne Anfrage; Einschalten legt Abo und drei Uhrzeiten ab; danach nur, welche Mahlzeiten erledigt sind, nie was; Ausschalten meldet ab |
 | `test-ruhe.mjs` | die vier Übungen unter „Ruhe“ außer dem Atmen: Wahl, Start, Schrittfolge mit nachgestellter Uhr, „Beenden“, Reiterwechsel, stummer Betrieb, Timer der Wärme mit 10, 20 und 30 Minuten, keine Anfrage nach draußen |
-| `test-neu.mjs` | das Pop-up „Neu in Body Check“: erscheint mit Einträgen und nicht ohne, nie nach der Begrüßung; ein echter Dialog mit gefangenem Fokus und inertem Hintergrund; „Verstanden“ hält es weg, auch nach dem Neuladen, und nichts davon steht in der Sicherung; eine nachgestellte künftige Neuerung bringt es mit nur ihr zurück; Escape schließt; die Knöpfe führen zu „Ruhe“ und zur Karte „Erinnerungen“; über einem offenen Bogen wartet es, nach der Frage zum Teilen kommt es erst beim nächsten Öffnen; auch in der Ein-Datei-Fassung; keine Anfrage nach draußen |
+| `test-neu.mjs` | das Pop-up „Neu in Body Check“: erscheint mit Einträgen und nicht ohne, nie nach der Begrüßung; ein echter Dialog mit gefangenem Fokus und inertem Hintergrund; „Verstanden“ hält es weg, auch nach dem Neuladen, und nichts davon steht in der Sicherung; eine nachgestellte künftige Neuerung bringt es mit nur ihr zurück; Escape schließt; die Knöpfe führen zu „Ruhe“, zur Karte „Erinnerungen“ und zur Karte „Farbe“; über einem offenen Bogen wartet es, nach der Frage zum Teilen kommt es erst beim nächsten Öffnen; auch in der Ein-Datei-Fassung; keine Anfrage nach draußen |
+| `test-farbe.mjs` | die Farbschemas: ohne Wahl und mit dem alten `'rosa'` das helle Rosa, `'flieder'`, `'koralle'`, `'salbei'` bleiben dunkel; Wechsel in der Karte „Farbe“ mit Speicher, `aria-pressed` und `meta theme-color`; der Kontrast der wichtigsten Paare in allen drei hellen Schemas aus `getComputedStyle` (Schrift 4,5:1, Ränder 3:1); Bildschirmfotos in Hell-Rosa bei 390×844 (Tag, Verlauf, Muster, Ruhe, Mehr, Beschwerdebogen) nach `.testlauf/`; keine Anfrage nach draußen |
 | `test-periode.mjs` | Periodenkrämpfe aus dem Beschwerdebogen landen als Regelschmerz am Tag, nicht als Bauchbeschwerde; Erinnerung an die Periode nur, wenn sie fehlt |
 | `test-provokation.mjs` | derselbe Schmerz an den Test- *und* an den Leermorgen darf nicht der Milch angelastet werden – und wer im Fenster frühstückt, hat keinen Durchgang gemacht |
 | `test-kopf.mjs` | Kopfschmerz zählt in keine Bauchrechnung; die Zahlen der Kopfschmerzklassifikation in drei Fenstern, Kombinationsmittel mit Koffein und ihre Grenze, Koffein als Tablette kein Akutmittel, zwölf Merkmale ohne und fünfzehn mit „Kiefer, Nacken, Schiene“ |

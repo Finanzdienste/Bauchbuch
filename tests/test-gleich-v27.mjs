@@ -19,6 +19,8 @@
  *   * und unter „Was du nimmst" auf „Tag" der zweite Punkt nach dem letzten
  *     Datum („… zuletzt Mi, 09.09.. Was die Mittel …"), der ein
  *     Schreibfehler war (Fassung 29, siehe mittelPunkt unten).
+ *   * die Karte „Farbe“ unter „Mehr“, seit der Fassung 40 mit sieben
+ *     Farbschemas statt vier Akzenten (siehe farbeKarte unten),
  *   * und die Sätze, die die Fassung 30 nach dem Abgleich mit den Quellen
  *     berichtigt hat – jeder einzeln, mit neuem und altem Wortlaut (siehe
  *     WORTLAUT_30 unten). Zahlen und Urteile bleiben dabei, wie sie waren;
@@ -62,7 +64,8 @@ function bereinigt(ansichten) {
   const teilenMal = mehr.zeilen.filter((z) => z === 'Mit jemandem teilen').length;
   // Fassung 36: die Karte „Erinnerungen“ (js/erinnern.js) direkt davor – ganz heraus.
   const erinnern = ohneBlock(mehr.zeilen, 'Erinnerungen', 'Mit jemandem teilen');
-  raus.mehr = erinnern.zeilen.filter((z) => !/^Läuft: v\d+/.test(z) && z !== 'Mit jemandem teilen');
+  const farbe = farbeKarte(erinnern.zeilen);
+  raus.mehr = farbe.zeilen.filter((z) => !/^Läuft: v\d+/.test(z) && z !== 'Mit jemandem teilen');
   raus.verlauf = ansichten.verlauf.map((z) => (z === 'nichts eingetragen oder zum Bauch nichts' ? 'nichts eingetragen' : z));
   const muster = ohneBlock(ansichten.muster, 'Was sich an deinen Zahlen geändert hat', 'Gelesen');
   raus.muster = muster.block ? muster.zeilen.filter((z, i) => !(i === muster.zeilen.indexOf('Gelesen'))) : ansichten.muster;
@@ -82,7 +85,35 @@ function bereinigt(ansichten) {
     wortlautMal,
     teilenMal,
     erinnernKarte: erinnern.block,
+    farbeNeu: farbe.block,
   };
+}
+
+/*
+ * Fassung 40: Die Karte „Farbe“ unter „Mehr“ bietet sieben Farbschemas an
+ * (js/app.js, THEMEN) statt der vier Akzente der Fassung 27, mit einem Satz
+ * darüber. Wie beim Punkt nach dem Datum bekommt die Karte vor dem Vergleich
+ * ihren Wortlaut der Fassung 27 zurück; das Gold bleibt, wie es erzeugt
+ * wurde. Eigene Prüfungen halten fest, dass die neue Karte wirklich so
+ * dasteht und das Gold die alte genau einmal hat. Was vor und nach der Karte
+ * steht, vergleicht `vergleiche` weiter Zeile für Zeile.
+ */
+const FARBE_27 = ['Farbe', 'Rosé', 'Flieder', 'Koralle', 'Salbei'];
+const FARBE_40 = ['Rosa', 'Lila', 'Hell', 'Dunkel Rosé', 'Dunkel Flieder', 'Dunkel Koralle', 'Dunkel Salbei'];
+function farbeKarte(zeilen) {
+  const i = zeilen.indexOf('Farbe');
+  const j = zeilen.indexOf('Was diese App nicht tut', i + 1);
+  if (i < 0 || j < 0) return { zeilen, block: null };
+  return { zeilen: [...zeilen.slice(0, i), ...FARBE_27, ...zeilen.slice(j)], block: zeilen.slice(i, j) };
+}
+
+/* Das Gold hat die Karte der Fassung 27 genau einmal und direkt vor „Was diese App nicht tut“. */
+{
+  const m = gold.ansichten.mehr;
+  const i = m.indexOf('Farbe');
+  check(m.filter((z) => z === 'Farbe').length === 1
+    && JSON.stringify(m.slice(i, i + FARBE_27.length + 1)) === JSON.stringify([...FARBE_27, 'Was diese App nicht tut']),
+  'das Gold hat unter „Mehr“ die Karte „Farbe“ der Fassung 27 (Rosé, Flieder, Koralle, Salbei) genau einmal');
 }
 
 /*
@@ -596,8 +627,11 @@ function vergleiche(name, ist, soll) {
     'der Stand des Golds kennt die Schalter nicht – sie gelten als nie entschieden');
   const jetzt = await ansichtenLesen({ wurzel: ROOT, port: PORT, zustand });
   const {
-    raus, mehrKarte, musterKarte, neuMal, punktMal, wortlautMal, teilenMal, erinnernKarte,
+    raus, mehrKarte, musterKarte, neuMal, punktMal, wortlautMal, teilenMal, erinnernKarte, farbeNeu,
   } = bereinigt(jetzt);
+  check(Array.isArray(farbeNeu) && farbeNeu[0] === 'Farbe' && farbeNeu.length === FARBE_40.length + 2
+    && JSON.stringify(farbeNeu.slice(2)) === JSON.stringify(FARBE_40),
+  `unter „Mehr“ steht die Karte „Farbe“ mit den sieben Schemas der Fassung 40 (${(farbeNeu || []).slice(2).join(' | ')})`);
   check(Array.isArray(erinnernKarte) && erinnernKarte.some((z) => z.startsWith('Aus.')),
     'unter „Mehr“ steht die Karte „Erinnerungen“, ausgeschaltet');
   check(teilenMal === 1, 'unter „Mehr“ steht genau einmal die zugeklappte Karte „Mit jemandem teilen“');

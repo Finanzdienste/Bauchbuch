@@ -4,8 +4,8 @@
   "id": "/Bauchbuch/",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#141013",
-  "theme_color": "#141013",
+  "background_color": "#FFF1F7",
+  "theme_color": "#FFF1F7",
   "lang": "de",
   "description": "Tagebuch für Magen und Verdauung: Essen, Beschwerden, Zyklus, Stimmung. Alles bleibt auf dem Gerät.",
   "icons": [

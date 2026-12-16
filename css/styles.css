@@ -1,19 +1,28 @@
 /*
  * Ein Blatt für alles. Keine Voreinstellung von außen, kein Baukasten.
  *
- * Dunkel als Grundton, und das hat hier einen Grund über den Geschmack hinaus:
- * Ein Magentagebuch wird oft nachts aufgemacht, wenn jemand davon wach
- * geworden ist. Ein weißes Bild ist in diesem Moment eine Zumutung.
+ * Die Farben liegen als Variablen auf :root. Darunter stehen die
+ * Farbschemas (Mehr › Farbe, THEMEN in js/app.js), und jedes setzt nur
+ * Variablen – keine Regel weiter unten nennt eine feste Farbe. Wer eine
+ * neue Regel schreibt, nimmt eine Variable; sonst steht sie in einem der
+ * Schemas als dunkler Fleck auf hellem Grund oder umgekehrt.
  *
- * Die Farben liegen als Variablen auf :root, die Farbwahl ändert nur die
- * Akzente – Hintergrund, Linien und die Ampel von grün bis rot bleiben, damit
- * ein Verlauf in jeder Einstellung gleich zu lesen ist.
+ * Seit der Fassung 40 ist ein helles Rosa die Vorgabe. Dunkel bleibt
+ * wählbar – ein Magentagebuch wird oft nachts aufgemacht, und dann ist ein
+ * dunkles Bild angenehmer –, aber nicht jede mag es dauernd.
+ *
+ * Die Ampel von grün bis rot (--ok, --leicht, --warn, --bad) bedeutet in
+ * jedem Schema dasselbe, in derselben Reihenfolge und mit denselben Tönen.
+ * Auf hellem Grund ist sie nur dunkler, damit sie als Schrift und als Rand
+ * lesbar bleibt.
  */
 
 :root {
-  /* Der Grund bleibt dunkel und wird nur warm getönt statt neutral grau: Ein
-     rosa Akzent auf blaustichigem Grau wird schmutzig, auf einem Grund mit
-     einem Hauch Rot bleibt er rosa. */
+  /* Der dunkle Grund ist warm getönt statt neutral grau: Ein rosa Akzent auf
+     blaustichigem Grau wird schmutzig, auf einem Grund mit einem Hauch Rot
+     bleibt er rosa. Diese Werte sind die dunklen Schemas („Dunkel Rosé" und
+     die drei mit anderem Akzent darunter) – unverändert seit vor der
+     Fassung 40. */
   --bg: #141013;
   --bg-elev: #1c171b;
   --bg-elev-2: #251f24;
@@ -22,9 +31,9 @@
   --muted: #a5959e;
   --accent: #ff7fb0;
   --accent-weich: #ff7fb022;
-  /* Die Ampel des Verlaufs. Vier Stufen, und sie bleiben in jeder Farbwahl
-     gleich: Ein Kalender, dessen Farben mit dem Design wandern, ist nach dem
-     dritten Umstellen nicht mehr zu lesen.
+  /* Die Ampel des Verlaufs. Vier Stufen, und ihre Bedeutung bleibt in jeder
+     Farbwahl gleich: Ein Kalender, dessen Farben mit dem Design wandern, ist
+     nach dem dritten Umstellen nicht mehr zu lesen.
 
      --leicht ist bewusst kein Grün und auch nicht die Akzentfarbe. Vorher war
      es die – und weil der Grundton dieser App salbeigrün ist, sahen ein
@@ -34,18 +43,161 @@
   --leicht: #c2bd57;
   --warn: #dda03f;
   --bad: #e07268;
+  /* Was früher als feste Farbe in einzelnen Regeln stand (Fassung 40):
+       --rand          Rand von Eingabefeldern und Kästchen. Im Dunkeln wie
+                       --line; im Hellen kräftiger, denn ein Feld muss sich
+                       mit 3:1 vom Grund abheben (WCAG 1.4.11).
+       --auf-akzent    Schrift auf einer Fläche in --accent.
+       --auf-ampel     Schrift auf einer Fläche in --ok, --warn oder --bad.
+       --schleier      der abgedunkelte Hintergrund hinter Bogen und Pop-up.
+       --toast-*       die Meldung unten. Im Hellen dunkel, damit sie sich
+                       vom Blatt abhebt.
+       --raster-*      wie viel Ampel in ein Feld des Monatsrasters kommt.
+       --verlauf       ein Schmuckverlauf (Punkt vor dem Namen, Fortschritt
+                       unter „Ruhe"); nie hinter Schrift.
+       --statusleiste  der Streifen unter der Uhr des iPhones, wenn die App
+                       vom Home-Bildschirm läuft. Dort steht die Uhr immer
+                       weiß (black-translucent in index.html); auf hellem
+                       Grund braucht sie eine dunkle Unterlage.
+       --schatten      hebt Karten auf hellem Grund ab; im Dunkeln keiner. */
+  --rand: var(--line);
+  --auf-akzent: #1a1014;
+  --auf-ampel: #1a1014;
+  --schleier: rgba(0, 0, 0, .55);
+  --toast-grund: var(--bg-elev-2);
+  --toast-schrift: var(--text);
+  --toast-linie: var(--line);
+  --toast-akzent: var(--accent);
+  --raster-ok: 55%;
+  --raster-leicht: 50%;
+  --raster-warn: 55%;
+  --raster-bad: 60%;
+  --verlauf: var(--accent);
+  --statusleiste: transparent;
+  --schatten: none;
   /* Damit der Browser auch seine eigenen Bedienelemente dunkel zeichnet –
      ohne das stehen die Datums- und Uhrzeitfelder als weiße Kästen im
-     dunklen Blatt. */
+     dunklen Blatt. Die hellen Schemas setzen light. */
   color-scheme: dark;
   --radius: 14px;
   --tabbar-h: 60px;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
+/* Die dunklen Schemas: nur der Akzent anders. „Dunkel Rosé" ist :root selbst
+   (data-theme="rosa-dunkel"). */
 :root[data-theme="flieder"] { --accent: #c79bec; --accent-weich: #c79bec22; }
 :root[data-theme="koralle"] { --accent: #ff8f7a; --accent-weich: #ff8f7a22; }
 :root[data-theme="salbei"]  { --accent: #6dbf9a; --accent-weich: #6dbf9a22; }
+
+/*
+ * Die hellen Schemas (Fassung 40). Farben und Stimmung wie im rosa Bereich
+ * der Meal-Prep-App; deren Schriften kommen nicht mit, denn diese App lädt
+ * nichts von außen.
+ *
+ * Abweichungen von dort, mit Grund:
+ *   * Akzent #C42F6B statt #E0457F: Weiß auf #E0457F hat nur 3,94:1, für
+ *     Schrift auf Knöpfen braucht es 4,5:1. #E0457F bleibt im Verlauf.
+ *   * Gedämpft #8A4F71 statt #93587A: In der Warnkarte hatte #93587A nur
+ *     4,26:1, auf Fläche 2 (#FFE8F1) knapp 4,61.
+ *   * --rand #B8648A (die „starke Linie" dort, #EFA3C3, hat auf Weiß 2,0:1).
+ *
+ * Gemessen (WCAG 2.x, relative Leuchtdichte; tests/test-farbe.mjs rechnet
+ * die wichtigsten Paare im Browser nach und gibt sie aus). Fläche = Karte,
+ * Fläche 2 = Knöpfe und Marken:
+ *
+ *   Rosa         Text #4A1631 auf Grund #FFF1F7 13,2 · auf Fläche #FFFFFF
+ *                14,5 · auf Fläche 2 #FFE8F1 12,5 · gedämpft #8A4F71 auf
+ *                Fläche 6,1, auf Fläche 2 5,3 · Akzent #C42F6B als Schrift
+ *                auf Fläche 5,3, auf Fläche 2 4,55 · Weiß auf Akzent 5,3 ·
+ *                Rand #B8648A auf Fläche 4,0, auf Grund 3,7, auf Fläche 2 3,5
+ *   Lila         Text #2C1448 auf Grund #F7F0FF 14,5 · gedämpft #6E5092 auf
+ *                Fläche 2 #F0E6FF 5,4 · Akzent #8B3FD9 auf Fläche 5,5, auf
+ *                Fläche 2 4,6 · Weiß auf Akzent 5,5 · Rand #9271C2 auf
+ *                Fläche 3,9, auf Fläche 2 3,3
+ *   Hell         Text #231B20 auf Grund #F6F3F5 15,3 · gedämpft #625660 auf
+ *                Fläche 2 #F0ECEE 5,9 · Akzent #BC2C66 auf Fläche 5,7, auf
+ *                Fläche 2 4,9 · Weiß auf Akzent 5,7 · Rand #8F8089 auf
+ *                Fläche 3,7, auf Fläche 2 3,2
+ *   Ampel hell   ok #1A6E45, leicht #6B6100, warn #9C5400, bad #B3261E:
+ *                als Schrift auf der dunkelsten Fläche 2 mindestens 5,2 ·
+ *                5,2 · 4,7 · 5,4; Weiß darauf 6,3 · 6,3 · 5,7 · 6,5
+ *   Warnkarte    Rot #B3261E auf ihrem Grund (14 % Rot in Weiß) 5,2 ·
+ *                gedämpft darauf mindestens 4,85
+ *   Meldung      #FFF1F7 auf #5E1238 11,8 (Lila 12,8, Hell 15,4); der Knopf
+ *                darin #FFB3D2 7,8
+ *   Monatsraster Text auf den vier Ampelfeldern (50 %) mindestens 5,4
+ */
+:root[data-theme="rosa-hell"] {
+  --bg: #FFF1F7;
+  --bg-elev: #FFFFFF;
+  --bg-elev-2: #FFE8F1;
+  --line: #F9D2E2;
+  --rand: #B8648A;
+  --text: #4A1631;
+  --muted: #8A4F71;
+  --accent: #C42F6B;
+  --accent-weich: #FFDDEB;
+  --schleier: rgba(74, 22, 49, .45);
+  --toast-grund: #5E1238;
+  --toast-schrift: #FFF1F7;
+  --toast-akzent: #FFB3D2;
+  --verlauf: linear-gradient(135deg, #FF9DC8 0%, #FF6FA8 45%, #E0457F 100%);
+  --statusleiste: #C42F6B;
+  --schatten: 0 1px 2px rgba(224, 69, 127, .08), 0 10px 22px -16px rgba(224, 69, 127, .45);
+}
+:root[data-theme="lila-hell"] {
+  --bg: #F7F0FF;
+  --bg-elev: #FFFFFF;
+  --bg-elev-2: #F0E6FF;
+  --line: #E3D4FA;
+  --rand: #9271C2;
+  --text: #2C1448;
+  --muted: #6E5092;
+  --accent: #8B3FD9;
+  --accent-weich: #ECDDFF;
+  --schleier: rgba(44, 20, 72, .45);
+  --toast-grund: #3A1468;
+  --toast-schrift: #F7F0FF;
+  --toast-akzent: #DCC4FF;
+  --verlauf: linear-gradient(135deg, #C9A6FF 0%, #A56EF5 45%, #7E3BD6 100%);
+  --statusleiste: #8B3FD9;
+  --schatten: 0 1px 2px rgba(139, 63, 217, .08), 0 10px 22px -16px rgba(139, 63, 217, .45);
+}
+:root[data-theme="hell"] {
+  --bg: #F6F3F5;
+  --bg-elev: #FFFFFF;
+  --bg-elev-2: #F0ECEE;
+  --line: #DDD5DA;
+  --rand: #8F8089;
+  --text: #231B20;
+  --muted: #625660;
+  --accent: #BC2C66;
+  --accent-weich: #FBE1EC;
+  --schleier: rgba(20, 16, 18, .4);
+  --toast-grund: #2B2228;
+  --toast-schrift: #FFFFFF;
+  --toast-akzent: #FFB3D2;
+  --verlauf: linear-gradient(135deg, #FF9DC8 0%, #E0457F 100%);
+  --statusleiste: #2B2228;
+  --schatten: 0 1px 2px rgba(35, 27, 32, .06), 0 10px 22px -16px rgba(35, 27, 32, .3);
+}
+/* Was alle hellen gemeinsam haben: die dunklere Ampel, weiße Schrift auf
+   Akzent und Ampel, Linien statt Kanten der Meldung, das Raster zur Hälfte. */
+:root[data-theme="rosa-hell"], :root[data-theme="lila-hell"], :root[data-theme="hell"] {
+  color-scheme: light;
+  --ok: #1A6E45;
+  --leicht: #6B6100;
+  --warn: #9C5400;
+  --bad: #B3261E;
+  --auf-akzent: #FFFFFF;
+  --auf-ampel: #FFFFFF;
+  --toast-linie: transparent;
+  --raster-ok: 50%;
+  --raster-leicht: 50%;
+  --raster-warn: 50%;
+  --raster-bad: 50%;
+}
 
 * { box-sizing: border-box; }
 
@@ -76,7 +228,12 @@ p { margin: 0 0 8px; }
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  /* Oben, so hoch wie die Statusleiste, ein Streifen in --statusleiste:
+     Unter der weißen Uhr des iPhones (nur in der App vom Home-Bildschirm,
+     sonst ist der Streifen 0 Pixel hoch). Im Dunkeln durchsichtig. */
+  background:
+    linear-gradient(var(--statusleiste), var(--statusleiste)) top / 100% env(safe-area-inset-top, 0px) no-repeat,
+    color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
   padding-top: env(safe-area-inset-top, 0px);
@@ -96,7 +253,7 @@ p { margin: 0 0 8px; }
   display: inline-block;
   width: 8px; height: 8px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--verlauf);
   margin-right: 8px;
   vertical-align: middle;
 }
@@ -116,7 +273,9 @@ p { margin: 0 0 8px; }
   border-radius: var(--radius);
   padding: 14px;
   margin-bottom: 12px;
+  box-shadow: var(--schatten);
 }
+.karte.hinweis { box-shadow: none; }
 .karte.warn { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--bg-elev)); }
 .karte.hinweis { background: none; }
 
@@ -144,7 +303,7 @@ p { margin: 0 0 8px; }
   min-height: 44px;
 }
 .btn:disabled { opacity: .35; cursor: default; }
-.btn-primary { background: var(--accent); border-color: var(--accent); color: #1a1014; font-weight: 600; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--auf-akzent); font-weight: 600; }
 .btn-ghost { background: none; }
 .btn-danger { background: none; border-color: var(--bad); color: var(--bad); }
 .btn-block { display: block; width: 100%; }
@@ -152,7 +311,7 @@ p { margin: 0 0 8px; }
 
 .feld {
   background: var(--bg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--rand);
   border-radius: 11px;
   padding: 10px 12px;
   color: var(--text);
@@ -227,7 +386,7 @@ p { margin: 0 0 8px; }
   min-width: 60px; padding: 0 14px; font-size: 26px; line-height: 1;
   background: var(--accent-weich); border-color: var(--accent);
 }
-.wasser-dazu:active { background: var(--accent); color: #1a1014; }
+.wasser-dazu:active { background: var(--accent); color: var(--auf-akzent); }
 
 /* ---------- Bristol-Skala ---------- */
 /* Sieben Zeilen mit Zahl, Zeichnung und Namen. Untereinander statt als Raster:
@@ -332,9 +491,9 @@ p { margin: 0 0 8px; }
   font-size: 13px;
   cursor: pointer;
 }
-.stufe.an { color: #1a1014; font-weight: 700; }
+.stufe.an { color: var(--auf-ampel); font-weight: 700; }
 .stufe.s-null.an { background: var(--ok); border-color: var(--ok); }
-.stufe.s-tief.an { background: var(--accent); border-color: var(--accent); }
+.stufe.s-tief.an { background: var(--accent); border-color: var(--accent); color: var(--auf-akzent); }
 .stufe.s-mittel.an { background: var(--warn); border-color: var(--warn); }
 .stufe.s-hoch.an { background: var(--bad); border-color: var(--bad); }
 .skala-wort { font-size: 13px; color: var(--muted); text-align: center; margin: 6px 0 0; }
@@ -435,13 +594,13 @@ p { margin: 0 0 8px; }
 }
 .rfeld.fremd { opacity: .32; }
 .rfeld.heute { outline: 2px solid var(--accent); outline-offset: -2px; }
-.f-gut { background: color-mix(in srgb, var(--ok) 55%, var(--bg-elev-2)); color: var(--text); }
+.f-gut { background: color-mix(in srgb, var(--ok) var(--raster-ok), var(--bg-elev-2)); color: var(--text); }
 /* Nur Kopfschmerz, zum Bauch nichts: ein Rahmen statt einer Füllung – keine
    Bauchfarbe, aber auch nicht „leer". */
 .f-kopf { background: var(--bg-elev-2); box-shadow: inset 0 0 0 2px var(--leicht); color: var(--text); }
-.f-leicht { background: color-mix(in srgb, var(--leicht) 50%, var(--bg-elev-2)); color: var(--text); }
-.f-mittel { background: color-mix(in srgb, var(--warn) 55%, var(--bg-elev-2)); color: var(--text); }
-.f-schlecht { background: color-mix(in srgb, var(--bad) 60%, var(--bg-elev-2)); color: var(--text); }
+.f-leicht { background: color-mix(in srgb, var(--leicht) var(--raster-leicht), var(--bg-elev-2)); color: var(--text); }
+.f-mittel { background: color-mix(in srgb, var(--warn) var(--raster-warn), var(--bg-elev-2)); color: var(--text); }
+.f-schlecht { background: color-mix(in srgb, var(--bad) var(--raster-bad), var(--bg-elev-2)); color: var(--text); }
 
 .legende { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted); margin-top: 10px; }
 .legende span { display: flex; align-items: center; gap: 4px; }
@@ -653,7 +812,7 @@ p { margin: 0 0 8px; }
 .haken {
   flex: none; width: 21px; height: 21px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 600; border: 1px solid var(--line);
+  font-size: 12px; font-weight: 600; border: 1px solid var(--rand);
 }
 .haken.ja { background: color-mix(in srgb, var(--accent) 35%, transparent); border-color: var(--accent); }
 .haken.nein { color: var(--muted); }
@@ -777,7 +936,7 @@ p { margin: 0 0 8px; }
   height: 6px; border-radius: 3px; overflow: hidden;
   background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
-.ruhe-balken > div { height: 100%; background: var(--accent); transition: width .2s linear; }
+.ruhe-balken > div { height: 100%; background: var(--verlauf); transition: width .2s linear; }
 .ruhe-lauf .klein { margin: 0; }
 
 /* ---------- Ideen ---------- */
@@ -797,11 +956,11 @@ p { margin: 0 0 8px; }
 .idee-haken {
   flex: none;
   width: 26px; height: 26px; margin-top: 2px;
-  border: 1px solid var(--line); border-radius: 8px;
+  border: 1px solid var(--rand); border-radius: 8px;
   background: var(--bg-elev-2);
   cursor: pointer; line-height: 1; font-size: 14px;
 }
-.idee.ab .idee-haken { background: var(--ok); border-color: var(--ok); color: #1a1014; }
+.idee.ab .idee-haken { background: var(--ok); border-color: var(--ok); color: var(--auf-ampel); }
 .idee-text { flex: 1; font-size: 15px; overflow-wrap: anywhere; }
 
 /* ---------- Mittelübersicht ---------- */
@@ -900,7 +1059,7 @@ details.wissen p { margin-top: 6px; overflow-wrap: anywhere; }
 /* ---------- Der Eingabebogen ---------- */
 .bogen-hg {
   position: fixed; inset: 0; z-index: 40;
-  background: rgba(0, 0, 0, .55);
+  background: var(--schleier);
 }
 .bogen {
   position: fixed; z-index: 41;
@@ -910,6 +1069,7 @@ details.wissen p { margin-top: 6px; overflow-wrap: anywhere; }
   background: var(--bg-elev);
   border-top: 1px solid var(--line);
   border-radius: 20px 20px 0 0;
+  box-shadow: var(--schatten);
 }
 @media (min-width: 640px) {
   .bogen { left: 50%; transform: translateX(-50%); width: 560px; border-radius: 20px; bottom: 24px; }
@@ -932,7 +1092,7 @@ details.wissen p { margin-top: 6px; overflow-wrap: anywhere; }
 body.neu-auf { overflow: hidden; }
 .neu-hg {
   position: fixed; inset: 0; z-index: 50;
-  background: rgba(0, 0, 0, .55);
+  background: var(--schleier);
 }
 .neu-dialog {
   position: fixed; z-index: 51;
@@ -943,6 +1103,7 @@ body.neu-auf { overflow: hidden; }
   background: var(--bg-elev);
   border: 1px solid var(--line);
   border-radius: 20px;
+  box-shadow: var(--schatten);
 }
 .neu-dialog:focus { outline: none; }
 .neu-dialog h2 { margin: 0; padding: 16px 16px 8px; border-bottom: 1px solid var(--line); }
@@ -1001,7 +1162,7 @@ body.neu-auf .toast.an { transform: translateX(-50%) translateY(0); }
 /* Sprungziele landen sonst unter der feststehenden Kopfleiste – samt
    Überschrift. Der Sprung zu „Meine Mittel" misst die Leiste ohnehin; das
    hier gilt für alles andere, das dorthin scrollt. */
-#meineMittel, #erinnern-karte { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
+#meineMittel, #erinnern-karte, #farbe-karte { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
 
 /* ---------- Ungefähre Zeiten im Bogen ---------- */
 .zeit-knoepfe { margin: -2px 0 12px; }
@@ -1035,8 +1196,9 @@ body.neu-auf .toast.an { transform: translateX(-50%) translateY(0); }
   position: fixed; z-index: 50;
   left: 50%; transform: translateX(-50%) translateY(12px);
   bottom: calc(var(--tabbar-h) + var(--safe-b) + 14px);
-  background: var(--bg-elev-2);
-  border: 1px solid var(--line);
+  background: var(--toast-grund);
+  color: var(--toast-schrift);
+  border: 1px solid var(--toast-linie);
   border-radius: 20px;
   padding: 9px 16px;
   font-size: 14px;
@@ -1075,7 +1237,7 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
 .toast.an.mit-knopf { cursor: default; }
 .toast-knopf {
   flex: none; background: none; border: none; cursor: pointer;
-  color: var(--accent); font-weight: 600; min-height: 40px; padding: 0 10px;
+  color: var(--toast-akzent); font-weight: 600; min-height: 40px; padding: 0 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1093,7 +1255,9 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
  * Graustufen noch verschiedene Helligkeiten hat.
  */
 @media print {
-  :root {
+  /* :root[data-theme] dazu, sonst gewönne ein Farbschema (gleiche Ordnung,
+     aber höhere Spezifität) gegen das Papier. */
+  :root, :root[data-theme] {
     color-scheme: light;
     --bg: #fff;
     --bg-elev: #fff;
@@ -1107,6 +1271,12 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
     --leicht: #8a7f1e;
     --warn: #b06a10;
     --bad: #b3261e;
+    --rand: #bbb;
+    --auf-akzent: #fff;
+    --auf-ampel: #fff;
+    --verlauf: #a03060;
+    --statusleiste: transparent;
+    --schatten: none;
   }
   html, body { background: #fff; color: #000; font-size: 11pt; }
 
@@ -1191,4 +1361,31 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
 /* Erinnerungen (Fassung 36): drei Uhrzeiten nebeneinander, schmal untereinander. */
 .erinnern-zeiten { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 10px; }
 .erinnern-zeit { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; flex: 1 1 90px; }
-.erinnern-zeit input { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--linie, #ccc); background: transparent; color: inherit; }
+.erinnern-zeit input { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--rand); background: var(--bg); color: inherit; }
+
+/* ---------- Farbschema (Mehr › Farbe, Fassung 40) ----------
+   Jeder Knopf zeigt ein kleines Muster seines Schemas: links der Grund,
+   rechts der Akzent. Die Muster tragen feste Farben – sie zeigen ja gerade
+   ein anderes Schema als das, in dem man sie ansieht. */
+.farben { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.farben + .feld-name { margin-top: 14px; }
+.farbe-btn {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg-elev-2); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 8px 10px; min-height: 48px;
+  cursor: pointer; text-align: left; font-size: 14px;
+}
+.farbe-btn.an { background: var(--accent-weich); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.farbe-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.farbprobe {
+  flex: none; width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--rand);
+  background: linear-gradient(135deg, var(--p-grund) 0 50%, var(--p-akzent) 50% 100%);
+}
+.farbprobe[data-probe="rosa-hell"] { --p-grund: #FFF1F7; --p-akzent: #E0457F; }
+.farbprobe[data-probe="lila-hell"] { --p-grund: #F7F0FF; --p-akzent: #8B3FD9; }
+.farbprobe[data-probe="hell"] { --p-grund: #F6F3F5; --p-akzent: #BC2C66; }
+.farbprobe[data-probe="rosa-dunkel"] { --p-grund: #141013; --p-akzent: #ff7fb0; }
+.farbprobe[data-probe="flieder"] { --p-grund: #141013; --p-akzent: #c79bec; }
+.farbprobe[data-probe="koralle"] { --p-grund: #141013; --p-akzent: #ff8f7a; }
+.farbprobe[data-probe="salbei"] { --p-grund: #141013; --p-akzent: #6dbf9a; }

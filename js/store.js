@@ -316,6 +316,8 @@ const VORGABE = {
   ton: true,             // Ton bei den Übungen unter „Ruhe" – der einzige der App
   ruheArt: 'atmen',      // gewählte Übung unter „Ruhe": 'atmen' oder eine aus js/ruhe.js
   waermeMinuten: 20,     // Timer der Übung „Wärme bei Krämpfen": 10, 20 oder 30
+  // 'rosa' heißt „nichts gewählt“ und zeigt seit der Fassung 40 das helle
+  // Rosa – siehe THEMEN und themaVon in js/app.js.
   theme: 'rosa',
   begruesst: false,
   tab: 'heute',

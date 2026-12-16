@@ -40,6 +40,13 @@
 /** Die Neuerungen, die neueste oben. Neue Fassungen ergänzen hier einen Eintrag. */
 export const NEUERUNGEN = [
   {
+    fassung: 40,
+    titel: 'Neue Farben',
+    text: 'Rosa ist jetzt hell. Unter „Mehr“ › „Farbe“ gibt es weitere Farbschemas: '
+      + 'Lila, ein neutrales Hell und die dunklen wie bisher.',
+    aktion: { knopf: 'Zu „Farbe“', reiter: 'mehr', ziel: 'farbe-karte' },
+  },
+  {
     fassung: 37,
     titel: 'Mehr unter „Ruhe“',
     text: 'Neben dem Atmen findest du unter „Ruhe“ jetzt vier geführte Übungen: '
