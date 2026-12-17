@@ -64,7 +64,12 @@ function bereinigt(ansichten) {
   const teilenMal = mehr.zeilen.filter((z) => z === 'Mit jemandem teilen').length;
   // Fassung 36: die Karte „Erinnerungen“ (js/erinnern.js) direkt davor – ganz heraus.
   const erinnern = ohneBlock(mehr.zeilen, 'Erinnerungen', 'Mit jemandem teilen');
-  const farbe = farbeKarte(erinnern.zeilen);
+  // Fassung 43: in „Meine Mittel“ der Teil „Ärzte und Praxen“ (js/praxis.js)
+  // am Ende der Karte, und in „Arzttermine“ die kommenden Termine, die eigenen
+  // Fragen und danach die Karte „Notrufnummern“ – ganz heraus.
+  const praxen = ohneBlock(erinnern.zeilen, 'Ärzte und Praxen', 'Was die Mittel bewirken');
+  const termine43 = ohneBlock(praxen.zeilen, 'Kommende Termine', 'Auswertung');
+  const farbe = farbeKarte(termine43.zeilen);
   raus.mehr = farbe.zeilen.filter((z) => !/^Läuft: v\d+/.test(z) && z !== 'Mit jemandem teilen');
   raus.verlauf = ansichten.verlauf.map((z) => (z === 'nichts eingetragen oder zum Bauch nichts' ? 'nichts eingetragen' : z));
   const muster = ohneBlock(ansichten.muster, 'Was sich an deinen Zahlen geändert hat', 'Gelesen');
@@ -85,6 +90,8 @@ function bereinigt(ansichten) {
     wortlautMal,
     teilenMal,
     erinnernKarte: erinnern.block,
+    praxenTeil: praxen.block,
+    termineTeil: termine43.block,
     farbeNeu: farbe.block,
   };
 }
@@ -628,7 +635,12 @@ function vergleiche(name, ist, soll) {
   const jetzt = await ansichtenLesen({ wurzel: ROOT, port: PORT, zustand });
   const {
     raus, mehrKarte, musterKarte, neuMal, punktMal, wortlautMal, teilenMal, erinnernKarte, farbeNeu,
+    praxenTeil, termineTeil,
   } = bereinigt(jetzt);
+  check(Array.isArray(praxenTeil) && praxenTeil.includes('Praxis hinzufügen'),
+    'in „Meine Mittel“ steht der Teil „Ärzte und Praxen“ der Fassung 43, noch leer');
+  check(Array.isArray(termineTeil) && termineTeil.includes('Fragen für den Termin') && termineTeil.includes('Notrufnummern'),
+    'in „Arzttermine“ stehen kommende Termine und eigene Fragen, danach die Karte „Notrufnummern“');
   check(Array.isArray(farbeNeu) && farbeNeu[0] === 'Farbe' && farbeNeu.length === FARBE_40.length + 2
     && JSON.stringify(farbeNeu.slice(2)) === JSON.stringify(FARBE_40),
   `unter „Mehr“ steht die Karte „Farbe“ mit den sieben Schemas der Fassung 40 (${(farbeNeu || []).slice(2).join(' | ')})`);

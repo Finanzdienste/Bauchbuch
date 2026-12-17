@@ -36,6 +36,17 @@
  * oder die Mahlzeiten aus sind. So bleibt die Anmeldung für die Mahlzeiten
  * dieselbe wie bis zur Fassung 40, auch bevor die Datenbank die neuen
  * Parameter kennt (Migration in der Ablage des Servers).
+ *
+ * ERINNERUNG ANS REZEPT (Fassung 43). Wer unter „Meine Mittel“ einen Vorrat
+ * einträgt (js/rezept.js), kann sich hier daran erinnern lassen, wenn ein
+ * Rezept fällig wird. An den Server geht dafür genau ein Datum: der früheste
+ * Tag, ab dem für irgendein Mittel „Neues Rezept holen“ gilt (p_rezept_tag) –
+ * nie, welches Mittel, nie wie viele. Ab diesem Tag kommt um 9 Uhr ein
+ * allgemeiner Satz, einmal am Tag, bis die App ein neues Datum schickt (etwa
+ * nach „＋ Neue Packung“) oder keins mehr. Den Tag rechnet die App; dieses
+ * Modul bekommt ihn übergeben und kennt den Speicher weiter nicht.
+ * p_rezept_tag geht nur mit, solange die Erinnerung ans Rezept an ist – bis
+ * dahin bleibt jede Anmeldung, wie sie war, auch beim Server der Fassung 41.
  */
 
 const ERINNERN_FUNKTION = 'https://vjyohppohmvhhxgwouti.supabase.co/functions/v1/bodycheck-erinnerung';
@@ -82,17 +93,25 @@ function erinnernLesen() {
       kennung: /^[a-z0-9]{20,40}$/.test(z.kennung || '') ? z.kennung : '',
       gemeldet: typeof z.gemeldet === 'string' ? z.gemeldet : '',
       intervall: iv ? { ...iv, an: z.intervall.an === true } : null,
+      rezept: rezeptLesen(z.rezept),
     };
   } catch {
-    return { an: false, zeiten: ERINNERN_STANDARD, kennung: '', gemeldet: '', intervall: null };
+    return { an: false, zeiten: ERINNERN_STANDARD, kennung: '', gemeldet: '', intervall: null, rezept: rezeptLesen(null) };
   }
 }
+
+/** Die Erinnerung ans Rezept: { an, tag } – `tag` ist das zuletzt gemeldete Datum oder ''. */
+function rezeptLesen(roh) {
+  const r = roh && typeof roh === 'object' ? roh : {};
+  return { an: r.an === true, tag: ISO.test(String(r.tag || '')) ? r.tag : '' };
+}
+const rezeptAn = (z) => !!(z.rezept && z.rezept.an);
 function erinnernSchreiben(z) { try { localStorage.setItem(ERINNERN_SCHLUESSEL, JSON.stringify(z)); } catch { /* voll oder gesperrt */ } }
 
 /** { an, zeiten, intervall } – für die Anzeige. `intervall` ist null oder { an, tage, uhr, text, start }. */
 export const erinnernZustand = () => {
   const z = erinnernLesen();
-  return { an: z.an, zeiten: z.zeiten, intervall: z.intervall };
+  return { an: z.an, zeiten: z.zeiten, intervall: z.intervall, rezept: z.rezept };
 };
 
 /** Was im Weg steht: '' oder ein Satz. */
@@ -166,6 +185,8 @@ function anmeldung(z, abo, tag, erledigt) {
       p_intervall_tage: iv.tage, p_intervall_uhr: iv.uhr, p_intervall_text: iv.text, p_intervall_start: iv.start,
     });
   }
+  // Fassung 43: nur ein Datum, und nur, wenn die Erinnerung ans Rezept an ist.
+  if (rezeptAn(z)) rumpf.p_rezept_tag = z.rezept.tag || null;
   return rumpf;
 }
 
@@ -213,7 +234,7 @@ export async function erinnernEin(zeiten, eintraege, tag, { ios = false, holen =
 export async function erinnernAus({ holen = (...a) => fetch(...a) } = {}) {
   const z = erinnernLesen();
   erinnernSchreiben({ ...z, an: false, gemeldet: '' });
-  if (z.intervall && z.intervall.an) {
+  if ((z.intervall && z.intervall.an) || rezeptAn(z)) {
     try {
       const reg = await navigator.serviceWorker.ready;
       const abo = await reg.pushManager.getSubscription();
@@ -253,15 +274,74 @@ export async function erinnernIntervallAus(eintraege, tag, { holen = (...a) => f
   const z = erinnernLesen();
   const ohne = { ...z, intervall: z.intervall ? { ...z.intervall, an: false } : null };
   erinnernSchreiben(ohne);
-  if (!z.an) {
+  if (!z.an && !rezeptAn(z)) {
     await ganzAbmelden(z, holen);
     return;
   }
   try {
     const reg = await navigator.serviceWorker.ready;
     const abo = await reg.pushManager.getSubscription();
-    if (abo) await erinnernSchicken(anmeldung(ohne, abo, tag, erinnernErledigt(eintraege, tag)), holen);
+    if (abo) await erinnernSchicken(anmeldung(ohne, abo, tag, z.an ? erinnernErledigt(eintraege, tag) : []), holen);
   } catch { /* beim nächsten Einstellen */ }
+}
+
+/**
+ * Die Erinnerung ans Rezept einschalten – nur nach einem Tipp. `rezeptTag`
+ * ist der früheste fällige Tag (js/rezept.js, rezeptTag) oder null. Wirft
+ * mit einem Satz, wenn es nicht geht.
+ */
+export async function erinnernRezeptEin(rezeptTag, eintraege, tag, { ios = false, holen = (...a) => fetch(...a) } = {}) {
+  const abo = await aboMitErlaubnis(ios, holen);
+  const z = erinnernLesen();
+  z.kennung = z.kennung || neueKennung();
+  z.rezept = { an: true, tag: ISO.test(String(rezeptTag || '')) ? rezeptTag : '' };
+  const erledigt = z.an ? erinnernErledigt(eintraege, tag) : [];
+  try {
+    await erinnernSchicken(anmeldung(z, abo, tag, erledigt), holen);
+  } catch { throw new Error('Der Server ist gerade nicht erreichbar. Gleich noch einmal versuchen.'); }
+  if (z.an) z.gemeldet = `${tag}|${erledigt.join(',')}|${z.zeiten.join(',')}`;
+  erinnernSchreiben(z);
+}
+
+/**
+ * Die Erinnerung ans Rezept ausschalten: sofort aus. Läuft noch etwas
+ * anderes, meldet die App neu an – ohne p_rezept_tag, also beim Server
+ * ohne Datum; sonst ganz ab.
+ */
+export async function erinnernRezeptAus(eintraege, tag, { holen = (...a) => fetch(...a) } = {}) {
+  const z = erinnernLesen();
+  const ohne = { ...z, rezept: { an: false, tag: '' } };
+  erinnernSchreiben(ohne);
+  if (!z.an && !(z.intervall && z.intervall.an)) {
+    await ganzAbmelden(z, holen);
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const abo = await reg.pushManager.getSubscription();
+    if (abo) await erinnernSchicken(anmeldung(ohne, abo, tag, z.an ? erinnernErledigt(eintraege, tag) : []), holen);
+  } catch { /* beim nächsten Einstellen */ }
+}
+
+/**
+ * Den fälligen Tag nachschicken, wenn er sich geändert hat – etwa nach
+ * „＋ Neue Packung“ oder einem neu eingetragenen Vorrat. Nur, wenn die
+ * Erinnerung ans Rezept an ist. Wirft nie.
+ */
+export async function erinnernRezeptStand(rezeptTag, eintraege, tag, { holen = (...a) => fetch(...a) } = {}) {
+  const z = erinnernLesen();
+  if (!rezeptAn(z) || !z.kennung) return false;
+  const neu = ISO.test(String(rezeptTag || '')) ? rezeptTag : '';
+  if (neu === z.rezept.tag) return false;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const abo = await reg.pushManager.getSubscription();
+    if (!abo) return false;
+    const mit = { ...z, rezept: { an: true, tag: neu } };
+    await erinnernSchicken(anmeldung(mit, abo, tag, z.an ? erinnernErledigt(eintraege, tag) : []), holen);
+    erinnernSchreiben({ ...erinnernLesen(), rezept: mit.rezept });
+    return true;
+  } catch { return false; }
 }
 
 /** Andere Uhrzeiten: nur ablegen, wenn eingeschaltet. */
@@ -297,7 +377,7 @@ export async function erinnernStand(eintraege, tag, { holen = (...a) => fetch(..
 /** Eine Probe-Mitteilung jetzt gleich. */
 export async function erinnernProbe({ holen = (...a) => fetch(...a) } = {}) {
   const z = erinnernLesen();
-  if (!(z.an || (z.intervall && z.intervall.an)) || !z.kennung) return 'Erst einschalten.';
+  if (!(z.an || (z.intervall && z.intervall.an) || rezeptAn(z)) || !z.kennung) return 'Erst einschalten.';
   try {
     const r = await mitFrist((signal) => holen(ERINNERN_FUNKTION, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ art: 'probe', kennung: z.kennung }), signal,

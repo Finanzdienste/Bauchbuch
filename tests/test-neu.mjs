@@ -73,7 +73,7 @@ check(!(await sichtbar()), 'erster Start: kein Pop-up über der Begrüßung');
 await page.locator('[data-act="los"]').click();
 await ruhig();
 check(!(await sichtbar()), 'nach „Anfangen“ auch nicht');
-check(Number(await gemerkt()) === 42, `„Anfangen“ bei leerem Tagebuch merkt die neueste Fassung (${await gemerkt()})`);
+check(Number(await gemerkt()) === 43, `„Anfangen“ bei leerem Tagebuch merkt die neueste Fassung (${await gemerkt()})`);
 await page.evaluate(([k, z]) => localStorage.setItem(k, JSON.stringify(z)), [KEY, MIT]);
 await page.reload({ waitUntil: 'networkidle' });
 await ruhig();
@@ -88,14 +88,15 @@ check(await pop().getAttribute('role') === 'dialog' && await pop().getAttribute(
 check((await page.locator('#neu-titel').innerText()).trim() === 'Neu in Body Check', 'Überschrift „Neu in Body Check“');
 const titel = await page.locator('.neu-punkt h3').allInnerTexts();
 check(JSON.stringify(titel) === JSON.stringify([
-  'Der Bericht als PDF', 'Noch eine Einnahme? Alle X Tage. Wann und wobei.', 'Neue Farben', 'Mehr unter „Ruhe“', 'Erinnerungen zu den Mahlzeiten', 'Periodenkrämpfe', 'Schluckauf', 'Warnzeichen',
-]), `alle acht Neuerungen ab v33, die neueste zuerst (${titel.join(' | ')})`);
+  'Praxen, Vorrat, Termine, Notrufnummern', 'Der Bericht als PDF', 'Noch eine Einnahme? Alle X Tage. Wann und wobei.', 'Neue Farben', 'Mehr unter „Ruhe“', 'Erinnerungen zu den Mahlzeiten', 'Periodenkrämpfe', 'Schluckauf', 'Warnzeichen',
+]), `alle neun Neuerungen ab v33, die neueste zuerst (${titel.join(' | ')})`);
 const alles = (await pop().innerText()).replace(/\s+/g, ' ');
 check(alles.includes('Notaufnahme oder 112') && alles.includes('Regelschmerz') && alles.includes('Home-Bildschirm'),
   'die Texte sagen, was sie sollen');
 check(await page.locator('.neu-pop').count() === 1 && await page.locator('#view .neu-pop').count() === 0,
   'genau EIN Pop-up, außerhalb des Inhalts');
-check(await page.locator('[data-act="neu-aktion"]').count() === 5, 'fünf Neuerungen mit Knopf daneben (Bericht, Alle X Tage, Farbe, Ruhe, Erinnerungen)');
+check(await page.locator('[data-act="neu-aktion"]').count() === 8,
+  'acht Knöpfe neben den Neuerungen (drei für Fassung 43, Bericht, Alle X Tage, Farbe, Ruhe, Erinnerungen)');
 check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'neu-dialog'),
   'der Fokus steht im Dialog');
 check(await page.evaluate(() => document.getElementById('view').inert && document.getElementById('tabbar').inert),
@@ -127,7 +128,7 @@ check(drin, 'Shift+Tab auch nicht');
 await page.locator('#neu-verstanden').click();
 await ruhig();
 check(!(await sichtbar()) && await page.locator('.neu-pop').count() === 0, '„Verstanden“ schließt das Pop-up');
-check(await gemerkt() === '42', `und merkt die Fassung 42 im Gerätespeicher (${await gemerkt()})`);
+check(await gemerkt() === '43', `und merkt die Fassung 43 im Gerätespeicher (${await gemerkt()})`);
 check(await page.evaluate(() => !document.getElementById('view').inert), 'danach ist der Inhalt wieder bedienbar');
 const sicherung = await page.evaluate(async () => (await import('/js/store.js')).alsJSON());
 check(!sicherung.includes('bodycheck.neu') && !/neu.?gezeigt/i.test(sicherung),
@@ -170,7 +171,7 @@ await ruhig();
 check(!(await sichtbar()), '„Zu „Ruhe““ schließt das Pop-up');
 check(await tab() === 'tab-ruhe' && await page.locator('.ruhe-wahl').count() === 1,
   `und führt zum Reiter „Ruhe“ mit der Wahl der Übungen (${await tab()})`);
-check(await gemerkt() === '42', `und merkt die Fassung (${await gemerkt()})`);
+check(await gemerkt() === '43', `und merkt die Fassung (${await gemerkt()})`);
 
 await laden(MIT);
 await page.locator('[data-act="neu-aktion"]', { hasText: 'Zu den Erinnerungen' }).click();
@@ -185,7 +186,7 @@ const lage = await page.evaluate(() => {
 });
 check(lage && lage.rollt > 0 && lage.oben >= lage.kopf - 1 && lage.oben < lage.hoehe / 2,
   `dort zur Karte „Erinnerungen“ gerollt, nicht hinter die Kopfleiste (${JSON.stringify(lage)})`);
-check(await gemerkt() === '42', 'und die Fassung ist gemerkt');
+check(await gemerkt() === '43', 'und die Fassung ist gemerkt');
 
 // Fassung 40: „Neue Farben“ führt wie die Erinnerungen zu „Mehr“, an die Karte „Farbe“.
 await laden(MIT);
@@ -241,6 +242,24 @@ const arzt = await page.evaluate(() => {
 });
 check(arzt && arzt.pdf && arzt.text && arzt.oben >= arzt.kopf - 1 && arzt.oben < arzt.hoehe / 2,
   `dort der Bericht geöffnet und hingerollt, mit „Als PDF teilen“ (${JSON.stringify(arzt)})`);
+
+// Fassung 43: drei Knöpfe in einer Neuerung, jeder führt an seine Stelle unter „Mehr“.
+for (const [knopfText, ziel] of [['Zu den Praxen', 'aerzte-teil'], ['Zu den Terminen', 'termin-plan'], ['Zum Giftnotruf', 'notruf-karte']]) {
+  await laden(MIT);
+  const v43 = (await pop().innerText()).replace(/\s+/g, ' ');
+  check(v43.includes('Praxen, Vorrat, Termine, Notrufnummern') && v43.includes('Neues Rezept holen'),
+    `die Neuerung der Fassung 43 nennt Praxen, Vorrat und Rezept (${knopfText})`);
+  await page.locator('[data-act="neu-aktion"]', { hasText: knopfText }).click();
+  await ruhig();
+  const da = await page.evaluate((id) => {
+    const k = document.getElementById(id);
+    if (!k) return null;
+    const r = k.getBoundingClientRect();
+    return { oben: Math.round(r.top), hoehe: window.innerHeight, tab: document.querySelector('.tab.an').id };
+  }, ziel);
+  check(!(await sichtbar()) && da && da.tab === 'tab-mehr' && da.oben >= 0 && da.oben < da.hoehe / 2,
+    `„${knopfText}“ führt zu „Mehr“ an #${ziel} (${JSON.stringify(da)})`);
+}
 
 /* ---------- 8. Über einem offenen Bogen wartet es ---------- */
 
@@ -303,7 +322,7 @@ await ruhig();
 check(await sichtbar(), 'auch in dist/bauchbuch.html');
 await page.locator('#neu-verstanden').click();
 await ruhig();
-check(!(await sichtbar()) && await gemerkt() === '42', 'und „Verstanden“ merkt es dort');
+check(!(await sichtbar()) && await gemerkt() === '43', 'und „Verstanden“ merkt es dort');
 
 check(fremd.length === 0, `keine Anfrage nach draußen (${fremd.join(' | ')})`);
 check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);

@@ -18,6 +18,11 @@ import {
 import { KUECHEN_ARTEN, JE_LISTE, MAX_NAME } from './kueche.js';
 import { BEFUND_VON, JE_BEFUNDE } from './befunde.js';
 import { WASSER_HOECHSTENS, glasMl, wasserVon } from './wasser.js';
+import {
+  aerzteSauber, arztSauber, bundeslandSauber, fragenSauber, FRAGE_MAX, FRAGEN_HOECHSTENS, AERZTE_HOECHSTENS,
+  termineSauber, terminSauber,
+} from './praxis.js';
+import { vorratSauber } from './rezept.js';
 
 const KEY = 'bauchbuch.state.v1';
 
@@ -264,6 +269,25 @@ const VORGABE = {
    */
   termine: [],
   /*
+   * Fassung 43 (siehe js/praxis.js und js/rezept.js):
+   *
+   *   aerzte        Ärzte und Praxen: [{ id, name, fach, tel, adresse, notiz }].
+   *                 Ein Mittel unter `standardMittel` nennt seine Praxis mit
+   *                 `praxis` (Kennung) und trägt, wenn eingetragen, `vorrat`
+   *                 { stand, proTag, packung, seit }.
+   *   terminPlan    kommende Termine: [{ id, am, um, praxis, anlass }], der
+   *                 nächste zuerst. Ist einer vorbei, wandert sein Datum zu
+   *                 `termine` (terminePflegen) – für „Seit dem …“ im Bericht.
+   *   eigeneFragen  Fragen für den Termin: [{ id, text, erledigt, am }].
+   *   bundesland    Kürzel für den Giftnotruf auf „Tag“, null = nicht gewählt.
+   *
+   * Ältere Stände haben nichts davon; dann gelten die leeren Vorgaben.
+   */
+  aerzte: [],
+  terminPlan: [],
+  eigeneFragen: [],
+  bundesland: null,
+  /*
    * Gewichtsmessungen: [{ am, kg }], die jüngste zuerst.
    *
    * Bewusst **neben** den Eintragungen und nicht in ihnen. Der Grund ist eine
@@ -365,7 +389,7 @@ const VORGABE = {
 const EINSTELLUNGEN = [
   'fenster', 'mindestFaelle', 'tagesfragen', 'theme', 'atemUebung', 'atemRunden',
   'ruheArt', 'waermeMinuten', 'ton', 'abnehmenGewollt', 'unterleibGefragt', 'beschwerdenSeit',
-  'wasserZeigen', 'wasserGlas', 'adhsAn', 'spannungAn', 'v28Gesagt', 'v29Gesagt',
+  'wasserZeigen', 'wasserGlas', 'adhsAn', 'spannungAn', 'v28Gesagt', 'v29Gesagt', 'bundesland',
 ];
 
 /** Die dreiwertigen Schalter – siehe adhsAn in VORGABE. */
@@ -542,6 +566,8 @@ function laden() {
     // Die Felder der Fassung 29 – ebenso: fehlt eins, gilt die Vorgabe.
     if (typeof s.v29Gesagt !== 'boolean') s.v29Gesagt = false;
     s.mphRueckfrage = rueckfrageSauber(s.mphRueckfrage);
+    // Die Felder der Fassung 43 – fehlt eins, gilt die leere Vorgabe.
+    praxisFelderSauber(s);
     return s;
   } catch {
     // Unlesbar oder gar kein Speicher: Auch das ist ein neuer Anfang.
@@ -1005,6 +1031,14 @@ function standardSauber(x) {
      * ihr verschwände der Hinweis, der an ihr hängt.
      */
     ...(Object.hasOwn(x, 'form') ? { form: FORM_IDS.includes(x.form) ? x.form : null } : {}),
+    /*
+     * Fassung 43: die verschreibende Praxis und der Vorrat – wie die Form nur,
+     * wenn die Vorlage sie nennt. Ob es die Praxis noch gibt, prüft
+     * praxisFelderSauber; hier nur die Form der Kennung.
+     */
+    ...(Object.hasOwn(x, 'praxis')
+      ? { praxis: typeof x.praxis === 'string' && /^[\w:-]{1,40}$/.test(x.praxis) ? x.praxis : null } : {}),
+    ...(Object.hasOwn(x, 'vorrat') ? { vorrat: vorratSauber(x.vorrat) } : {}),
   };
 }
 
@@ -1433,6 +1467,147 @@ export function letzterTermin(bis) {
   return zustand.termine.find((t) => t <= bis) || null;
 }
 
+/* ---------- Praxen, kommende Termine, eigene Fragen (Fassung 43) ---------- */
+
+/**
+ * Die Felder der Fassung 43 in Form bringen – beim Laden, Einlesen und
+ * Zusammenführen. Eine Praxis, die es nicht mehr gibt, fällt aus den Mitteln
+ * und Terminen heraus – die Mittel und Termine selbst bleiben.
+ */
+function praxisFelderSauber(s) {
+  const roh = Array.isArray(s.aerzte) ? s.aerzte : [];
+  s.aerzte = aerzteSauber(roh);
+  const ids = new Set(s.aerzte.map((a) => a.id));
+  s.terminPlan = termineSauber(s.terminPlan, ids);
+  s.eigeneFragen = fragenSauber(s.eigeneFragen);
+  s.bundesland = bundeslandSauber(s.bundesland);
+  s.standardMittel = (Array.isArray(s.standardMittel) ? s.standardMittel : []).map((m) => {
+    if (!m || typeof m !== 'object') return m;
+    const neu = { ...m };
+    if ('praxis' in neu && !(typeof neu.praxis === 'string' && ids.has(neu.praxis))) neu.praxis = null;
+    if ('vorrat' in neu) neu.vorrat = vorratSauber(neu.vorrat);
+    return neu;
+  });
+  return s;
+}
+
+/**
+ * Eine Praxis anlegen oder ändern. { id } bei Erfolg, { fehler: 'leer' }
+ * ohne Namen, { fehler: 'voll' } bei AERZTE_HOECHSTENS.
+ */
+export function arztSpeichern(vorlage) {
+  const id = vorlage && typeof vorlage.id === 'string' && zustand.aerzte.some((a) => a.id === vorlage.id)
+    ? vorlage.id : null;
+  const a = arztSauber({ ...vorlage, id: id || `p${neueId()}` });
+  if (!a) return { fehler: 'leer' };
+  if (!id && zustand.aerzte.length >= AERZTE_HOECHSTENS) return { fehler: 'voll' };
+  zustand.aerzte = id ? zustand.aerzte.map((x) => (x.id === id ? a : x)) : [...zustand.aerzte, a];
+  merke();
+  melde();
+  return { id: a.id };
+}
+
+/**
+ * Eine Praxis entfernen. Die Mittel und Termine, die sie nannten, verlieren
+ * nur den Verweis – die Mittel bleiben, die Termine auch.
+ */
+export function arztEntfernen(id) {
+  if (!zustand.aerzte.some((a) => a.id === id)) return false;
+  zustand.aerzte = zustand.aerzte.filter((a) => a.id !== id);
+  zustand.standardMittel = zustand.standardMittel.map((m) => (m.praxis === id ? { ...m, praxis: null } : m));
+  zustand.terminPlan = zustand.terminPlan.map((t) => (t.praxis === id ? { ...t, praxis: null } : t));
+  merke();
+  melde();
+  return true;
+}
+
+/** Den Vorrat eines Mittels setzen (oder mit null entfernen). */
+export function vorratSetzen(id, vorrat) {
+  const m = zustand.standardMittel.find((x) => x.id === id);
+  if (!m) return false;
+  const v = vorrat === null ? null : vorratSauber(vorrat);
+  if (vorrat !== null && !v) return false;
+  zustand.standardMittel = zustand.standardMittel.map((x) => (x.id === id ? { ...x, vorrat: v } : x));
+  merke();
+  melde();
+  return true;
+}
+
+/** Einen kommenden Termin anlegen oder ändern. { id } oder { fehler }. */
+export function terminPlanSpeichern(vorlage) {
+  const ids = new Set(zustand.aerzte.map((a) => a.id));
+  const id = vorlage && typeof vorlage.id === 'string' && zustand.terminPlan.some((t) => t.id === vorlage.id)
+    ? vorlage.id : `t${neueId()}`;
+  const t = terminSauber({ ...vorlage, id }, ids);
+  if (!t) return { fehler: 'datum' };
+  zustand.terminPlan = termineSauber([...zustand.terminPlan.filter((x) => x.id !== id), t], ids);
+  if (!zustand.terminPlan.some((x) => x.id === id)) return { fehler: 'voll' };
+  merke();
+  melde();
+  return { id };
+}
+
+export function terminPlanLoeschen(id) {
+  const vorher = zustand.terminPlan.length;
+  zustand.terminPlan = zustand.terminPlan.filter((t) => t.id !== id);
+  if (zustand.terminPlan.length === vorher) return false;
+  merke();
+  melde();
+  return true;
+}
+
+/**
+ * Vorbei ist vorbei: Ein kommender Termin vor `heute` wird zum gewesenen –
+ * sein Datum kommt zu `termine`, für „Seit dem …“ im Bericht. Fiel er aus,
+ * lässt er sich dort löschen. Gibt die Zahl der verschobenen zurück.
+ */
+export function terminePflegen(heute) {
+  const vorbei = zustand.terminPlan.filter((t) => t.am < heute);
+  if (!vorbei.length) return 0;
+  zustand.terminPlan = zustand.terminPlan.filter((t) => t.am >= heute);
+  zustand.termine = [...new Set([...zustand.termine, ...vorbei.map((t) => t.am)])].sort().reverse();
+  merke();
+  melde();
+  return vorbei.length;
+}
+
+/** Eine eigene Frage für den Termin. { id } oder { fehler: 'leer' | 'voll' }. */
+export function frageAnlegen(text) {
+  const t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, FRAGE_MAX);
+  if (!t) return { fehler: 'leer' };
+  if (zustand.eigeneFragen.some((f) => !f.erledigt && f.text.toLowerCase() === t.toLowerCase())) return { fehler: 'schon' };
+  if (zustand.eigeneFragen.length >= FRAGEN_HOECHSTENS) return { fehler: 'voll' };
+  const id = `f${neueId()}`;
+  zustand.eigeneFragen = fragenSauber([...zustand.eigeneFragen, {
+    id, text: t, erledigt: false, am: heuteISO(),
+  }]);
+  merke();
+  melde();
+  return { id };
+}
+
+export function frageUmschalten(id) {
+  if (!zustand.eigeneFragen.some((f) => f.id === id)) return;
+  zustand.eigeneFragen = zustand.eigeneFragen.map((f) => (f.id === id ? { ...f, erledigt: !f.erledigt } : f));
+  merke();
+  melde();
+}
+
+export function frageLoeschen(id) {
+  const vorher = zustand.eigeneFragen.length;
+  zustand.eigeneFragen = zustand.eigeneFragen.filter((f) => f.id !== id);
+  if (zustand.eigeneFragen.length === vorher) return;
+  merke();
+  melde();
+}
+
+/** Das Bundesland für den Giftnotruf (oder null). */
+export function bundeslandSetzen(code) {
+  zustand.bundesland = bundeslandSauber(code);
+  merke();
+  melde();
+}
+
 /* ---------- Was schon feststeht ---------- */
 
 export function befundNotieren(id) {
@@ -1757,6 +1932,9 @@ function sicherungLesen(text) {
   frisch.standardMittel = mittelEindeutig(frisch.standardMittel
     .filter((x) => x && typeof x === 'object' && typeof x.mittel === 'string' && x.mittel.trim())
     .map((x) => ({ ...x, ...standardSauber(x), id: x.id || neueId() })));
+  // Praxen, Termine, Fragen, Bundesland und was die Mittel davon nennen (Fassung 43).
+  frisch.bundesland = gelesen.bundesland;
+  praxisFelderSauber(frisch);
   // Eigene Aktivitäten: eine Kennung mit `a:` und ein Name – sonst stünde im
   // Bogen ein Knopf ohne Beschriftung. Doppelte fallen weg.
   frisch.eigeneAktivitaeten = frisch.eigeneAktivitaeten
@@ -1935,7 +2113,8 @@ export function istLeer(s = zustand) {
     && !s.kueche.length && !s.befunde.length && !s.termine.length && !s.gewicht.length
     && !s.eigeneAusloeser.length && !s.versuche.length && !s.provokationen.length
     && !s.stufenplaene.length && !s.versuch && !s.provokation && !s.stufenplan
-    && !(s.standardMittel || []).length && !(s.eigeneAktivitaeten || []).length;
+    && !(s.standardMittel || []).length && !(s.eigeneAktivitaeten || []).length
+    && !(s.aerzte || []).length && !(s.terminPlan || []).length && !(s.eigeneFragen || []).length;
 }
 
 function vorherAblegen() {
@@ -2023,6 +2202,10 @@ function zusammenfuehren(hier, dazu) {
   neu.standardMittel = mittelEindeutig(vereinigt(hier.standardMittel,
     dazu.standardMittel.filter((x) => !hierIds.has(x.id)), mittelSchluessel));
   neu.termine = [...new Set([...hier.termine, ...dazu.termine])].sort().reverse();
+  // Fassung 43: nach Kennung, bei Gleichstand gewinnt, was hier steht.
+  neu.aerzte = vereinigt(hier.aerzte || [], dazu.aerzte || [], (a) => a.id);
+  neu.terminPlan = vereinigt(hier.terminPlan || [], dazu.terminPlan || [], (t) => t.id);
+  neu.eigeneFragen = vereinigt(hier.eigeneFragen || [], dazu.eigeneFragen || [], (f) => f.id);
   neu.gewicht = vereinigt(hier.gewicht, dazu.gewicht, (g) => g.am)
     .sort((a, b) => String(b.am).localeCompare(String(a.am)));
   ['versuche', 'provokationen', 'stufenplaene'].forEach((k) => {
@@ -2049,6 +2232,7 @@ function zusammenfuehren(hier, dazu) {
   // Dieselbe Regel für die Karte „Neu" der Fassung 29.
   if (dazu.v29Gesagt !== true && dazu.eintraege.some((e) => !schonHier.has(e.id))) neu.v29Gesagt = false;
   neu.begruesst = true;
+  praxisFelderSauber(neu);
   return neu;
 }
 

@@ -1279,6 +1279,72 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
  * lesbar dazu. Die Ampel bleibt farbig, aber gedeckt, damit sie auch in
  * Graustufen noch verschiedene Helligkeiten hat.
  */
+/* ---------- Fassung 43: Praxen, Vorrat, Termine, Fragen, Notrufe ---------- */
+/* Die Notrufleiste im Kopf, nur auf „Tag“: in derselben Zeile wie der Name,
+   an Stelle von „bleibt auf diesem Gerät“. Die Kopfleiste wird dadurch nicht
+   höher (die Knöpfe ragen mit negativem Rand nicht über die Schrift hinaus),
+   und passt nicht alles, scrollt die Leiste in sich – nie die ganze Seite. */
+.topbar.mit-notfall .brand-sub { display: none; }
+.notfall {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: -3px -14px -3px 0;
+  padding-right: 14px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  align-self: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.notfall[hidden] { display: none; }
+.notfall::-webkit-scrollbar { display: none; }
+.notfall-nr {
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.notfall-112 { border-color: var(--bad); color: var(--bad); font-weight: 700; }
+.notfall-nr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.praxis-teil { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.teil-titel { margin: 0 0 4px; font-size: 15px; }
+.mm-unter { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; margin-top: 6px; }
+.vorrat-zeile.warnend { color: var(--warn); }
+.vorrat-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.vorrat-feld { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.vorrat-feld .feld { width: 100%; min-width: 0; }
+.fragen-eigen { list-style: none; margin: 6px 0; padding: 0; }
+.eigene-frage { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.eigene-frage:last-child { border-bottom: none; }
+.frage-haken {
+  flex: 1 1 0; min-width: 0; display: flex; gap: 8px; align-items: flex-start;
+  background: none; border: none; padding: 4px 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.frage-haken .haken { flex: none; }
+.eigene-frage .frage-text { overflow-wrap: anywhere; }
+.eigene-frage.erledigt .frage-text { text-decoration: line-through; color: var(--muted); }
+.rezept-karte, .termin-karte { border-left: 3px solid var(--accent); }
+.rezept-karte h3, .termin-karte h3, .rezept-karte .klein, .termin-karte .klein { overflow-wrap: anywhere; }
+.rezept-karte .reihe, .termin-karte .reihe { margin-top: 8px; }
+a.anruf, a.btn { text-decoration: none; }
+a.anruf:not(.btn-primary) { color: var(--text); }
+.tel-nr { white-space: nowrap; }
+.tel-link { color: var(--text); white-space: nowrap; }
+.frage-neu-reihe { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.frage-neu-reihe .feld { flex: 1 1 0; min-width: 0; }
+.frage-neu-reihe + .reihe, .frage-neu-reihe + .feld-name { margin-top: 10px; }
+.eigene-frage .frage-text { font-size: 15px; }
+
 @media print {
   /* :root[data-theme] dazu, sonst gewönne ein Farbschema (gleiche Ordnung,
      aber höhere Spezifität) gegen das Papier. */
@@ -1306,7 +1372,7 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
   html, body { background: #fff; color: #000; font-size: 11pt; }
 
   /* Alles, was man auf Papier nicht antippen kann. */
-  .tabbar, .toast, .anlegen, .bogen, .bogen-hg, .neu-pop, .topbar, .wahl,
+  .tabbar, .toast, .anlegen, .bogen, .bogen-hg, .neu-pop, .topbar, .notfall, .wahl,
   .btn, .strang-weg, .strang-weg-platz, .idee-haken, .tag-datum, .rat-quelle, .strang-auf, .strang-tipp { display: none !important; }
 
   .view { max-width: none; padding: 0; }
@@ -1432,6 +1498,9 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
   <div class="topbar-in">
     <h1 class="brand">Body Check</h1>
     <p class="brand-sub">bleibt auf diesem Gerät</p>
+    <!-- Fassung 43: Notrufnummern, gefüllt von js/app.js, nur auf „Tag“ –
+         in derselben Zeile wie der Name, damit nichts darunter rutscht. -->
+    <nav class="notfall" id="notfall" aria-label="Notrufnummern" hidden></nav>
   </div>
 </header>
 
@@ -7458,6 +7527,543 @@ function vergleichBalken(mit, ohne, worte = {}) {
   </div>`;
 }
 
+/* ===== js/praxis.js ===== */
+/*
+ * Ärzte und Praxen, kommende Termine, eigene Fragen und die Notrufnummern
+ * (Fassung 43).
+ *
+ * Für alle, die mehrere Praxen haben und deren Nummer nicht jedes Mal suchen
+ * wollen: Unter „Mehr“ › „Meine Mittel“ steht eine kleine Liste mit Name,
+ * Fach, Telefon und, wenn gewünscht, Adresse und Notiz. Ein Mittel kann die
+ * Praxis nennen, die es verschreibt; daneben steht dann ein Knopf zum Anrufen
+ * (ein gewöhnlicher tel:-Link – gewählt wird vom Telefon, nicht von der App).
+ *
+ * Unter „Mehr“ › „Arzttermine“ kommen zu den gewesenen Terminen die
+ * kommenden: Tag, Uhrzeit, Praxis und Anlass, als Kalenderdatei zum
+ * Mitnehmen (terminIcs), und eine Liste eigener Fragen zum Abhaken. Ein Termin
+ * in den nächsten TERMIN_VORLAUF Tagen steht auch auf „Tag“.
+ *
+ * Die Notrufnummern stehen als schmale Leiste oben auf „Tag“: 112, der
+ * ärztliche Bereitschaftsdienst 116 117, der Giftnotruf des eigenen
+ * Bundeslands und die TelefonSeelsorge.
+ *
+ * Reine Rechnung und Textbau: Nichts hier liest den Speicher, nichts geht ins
+ * Netz. Was gespeichert wird, bringen die …Sauber-Funktionen in Form – beim
+ * Anlegen wie beim Einlesen einer Sicherung.
+ */
+
+/* ==================== Notrufnummern ==================== */
+
+/*
+ * Die bundesweiten Nummern. `waehlen` ist, was im tel:-Link steht, `zeigen`,
+ * was auf dem Knopf steht. 112 ist der europaweite Notruf (Rettungsdienst und
+ * Feuerwehr), 116 117 der ärztliche Bereitschaftsdienst der Kassenärztlichen
+ * Vereinigungen außerhalb der Sprechzeiten, 0800 111 0 111 die
+ * TelefonSeelsorge (kostenfrei, rund um die Uhr; daneben gibt es 0800 111 0 222
+ * und 116 123).
+ */
+const NOTRUFE = [
+  { id: 'notruf', zeigen: '112', waehlen: '112', name: 'Notruf 112 (Rettungsdienst)' },
+  { id: 'bereitschaft', zeigen: '116 117', waehlen: '116117', name: 'Ärztlicher Bereitschaftsdienst 116 117' },
+  { id: 'seelsorge', zeigen: '0800 111 0 111', waehlen: '08001110111', name: 'TelefonSeelsorge 0800 111 0 111' },
+];
+
+/*
+ * Bundesland → Giftnotruf. Die Giftinformationszentren in Deutschland sind
+ * nach Ländern aufgeteilt (Liste des Bundesinstituts für Risikobewertung,
+ * „Giftinformationszentren der Länder“): Freiburg für Baden-Württemberg,
+ * München für Bayern, Berlin für Berlin und Brandenburg, das GIZ-Nord in
+ * Göttingen für Bremen, Hamburg, Niedersachsen und Schleswig-Holstein, Mainz
+ * für Hessen und Rheinland-Pfalz, Bonn für Nordrhein-Westfalen, Homburg für
+ * das Saarland und das Gemeinsame Giftinformationszentrum in Erfurt für
+ * Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt und Thüringen. Im
+ * Zweifel und immer bei Atemnot oder Bewusstlosigkeit: 112.
+ */
+const BUNDESLAENDER = [
+  ['BW', 'Baden-Württemberg', '0761 19240'],
+  ['BY', 'Bayern', '089 19240'],
+  ['BE', 'Berlin', '030 19240'],
+  ['BB', 'Brandenburg', '030 19240'],
+  ['HB', 'Bremen', '0551 19240'],
+  ['HH', 'Hamburg', '0551 19240'],
+  ['HE', 'Hessen', '06131 19240'],
+  ['MV', 'Mecklenburg-Vorpommern', '0361 730730'],
+  ['NI', 'Niedersachsen', '0551 19240'],
+  ['NW', 'Nordrhein-Westfalen', '0228 19240'],
+  ['RP', 'Rheinland-Pfalz', '06131 19240'],
+  ['SL', 'Saarland', '06841 19240'],
+  ['SN', 'Sachsen', '0361 730730'],
+  ['ST', 'Sachsen-Anhalt', '0361 730730'],
+  ['SH', 'Schleswig-Holstein', '0551 19240'],
+  ['TH', 'Thüringen', '0361 730730'],
+];
+
+/** Ein Bundesland-Kürzel, wie es gespeichert wird – oder null. */
+function bundeslandSauber(code) {
+  return BUNDESLAENDER.some(([k]) => k === code) ? code : null;
+}
+
+/** Der Giftnotruf fürs Bundesland: { land, zeigen, waehlen } – oder null ohne Angabe. */
+function giftnotrufVon(code) {
+  const b = BUNDESLAENDER.find(([k]) => k === code);
+  return b ? { land: b[1], zeigen: b[2], waehlen: b[2].replace(/\D/g, '') } : null;
+}
+
+/* ==================== Telefon ==================== */
+
+const textSauber = (v, max) => Array.from(String(v == null ? '' : v)
+  .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, max).join('').trim();
+
+/**
+ * Eine Telefonnummer, wie man sie tippt – Ziffern, +, Leerzeichen, /, - und
+ * Klammern, mindestens drei Ziffern. Sonst ''.
+ */
+function telSauber(v) {
+  const t = textSauber(v, 30);
+  return /^\+?[\d /()-]{3,30}$/.test(t) && (t.match(/\d/g) || []).length >= 3 ? t : '';
+}
+
+/** Für einen tel:-Link: nur + (vorn) und Ziffern. */
+function telLink(tel) {
+  const t = String(tel || '').trim();
+  return `tel:${t.startsWith('+') ? '+' : ''}${t.replace(/\D/g, '')}`;
+}
+
+/* ==================== Ärzte und Praxen ==================== */
+
+const AERZTE_HOECHSTENS = 20;
+const ARZT_GRENZEN = { name: 60, fach: 40, tel: 30, adresse: 120, notiz: 200 };
+
+/** Eine Praxis in ihrer gespeicherten Form – oder null ohne Namen. */
+function arztSauber(x, id = null) {
+  if (!x || typeof x !== 'object') return null;
+  const name = textSauber(x.name, ARZT_GRENZEN.name);
+  const kennung = typeof x.id === 'string' && /^[\w:-]{1,40}$/.test(x.id) ? x.id : id;
+  if (!name || !kennung) return null;
+  return {
+    id: kennung,
+    name,
+    fach: textSauber(x.fach, ARZT_GRENZEN.fach),
+    tel: telSauber(x.tel),
+    adresse: textSauber(x.adresse, ARZT_GRENZEN.adresse),
+    notiz: textSauber(x.notiz, ARZT_GRENZEN.notiz),
+  };
+}
+
+/** Eine Liste von Praxen: nur gültige, jede Kennung einmal, höchstens AERZTE_HOECHSTENS. */
+function aerzteSauber(roh) {
+  if (!Array.isArray(roh)) return [];
+  const ids = new Set();
+  return roh.map((x) => arztSauber(x)).filter((a) => a && !ids.has(a.id) && ids.add(a.id))
+    .slice(0, AERZTE_HOECHSTENS);
+}
+
+/** „Name · Fach“ oder nur der Name. */
+function praxisName(a) {
+  if (!a) return '';
+  return a.fach ? `${a.name} · ${a.fach}` : a.name;
+}
+
+/* ==================== Kommende Termine ==================== */
+
+/** So viele Tage im Voraus steht ein Termin auf „Tag“. */
+const TERMIN_VORLAUF = 14;
+const TERMIN_ANLASS_MAX = 80;
+const TERMINE_HOECHSTENS = 30;
+
+/** Ein kommender Termin in seiner gespeicherten Form – oder null. */
+function terminSauber(x, praxisIds = null) {
+  if (!x || typeof x !== 'object' || !istISO(x.am)) return null;
+  if (typeof x.id !== 'string' || !/^[\w:-]{1,40}$/.test(x.id)) return null;
+  const praxis = typeof x.praxis === 'string' && (!praxisIds || praxisIds.has(x.praxis)) ? x.praxis : null;
+  return {
+    id: x.id,
+    am: x.am,
+    um: istUhr(x.um) ? x.um.padStart(5, '0') : '',
+    praxis,
+    anlass: textSauber(x.anlass, TERMIN_ANLASS_MAX),
+  };
+}
+
+/** Die kommenden Termine, nach Zeitpunkt; ohne Uhrzeit zählt der Tag. */
+function termineSauber(roh, praxisIds = null) {
+  if (!Array.isArray(roh)) return [];
+  const ids = new Set();
+  return roh.map((x) => terminSauber(x, praxisIds)).filter((t) => t && !ids.has(t.id) && ids.add(t.id))
+    .sort((a, b) => `${a.am}${a.um}`.localeCompare(`${b.am}${b.um}`))
+    .slice(0, TERMINE_HOECHSTENS);
+}
+
+/** Die Termine ab heute, der nächste zuerst – mit `tage` bis dahin. */
+function kommendeTermine(plan, heute) {
+  return termineSauber(plan).filter((t) => t.am >= heute)
+    .map((t) => ({ ...t, tage: tageDazwischen(heute, t.am) }));
+}
+
+/** Die Termine in den nächsten `tage` Tagen (heute mitgezählt). */
+function baldigeTermine(plan, heute, tage = TERMIN_VORLAUF) {
+  return kommendeTermine(plan, heute).filter((t) => t.tage <= tage);
+}
+
+/** „heute“, „morgen“, „in 5 Tagen“. */
+function terminAbstand(tage) {
+  if (tage <= 0) return 'heute';
+  if (tage === 1) return 'morgen';
+  return `in ${tage} Tagen`;
+}
+
+/* ==================== Kalenderdatei ==================== */
+
+/*
+ * Ein einzelner Termin als iCalendar-Datei (RFC 5545), ohne Netz.
+ *
+ * Die Uhrzeit steht ohne Zeitzone da („floating“): 9:30 heißt 9:30, wo auch
+ * immer das Telefon gerade ist, und eine Zeitumstellung verschiebt nichts.
+ * Die UID hängt nur an der Kennung des Termins – derselbe Termin zweimal
+ * exportiert ersetzt sich in Kalendern, die die UID auswerten. Eine
+ * Erinnerung einen Tag vorher (VALARM -P1D); ohne Uhrzeit steht der Termin
+ * ganztägig da und erinnert am Vortag um 9 Uhr.
+ *
+ * In der Datei steht nur, was auch im Kalender stehen soll: Anlass, Praxis,
+ * Adresse und Telefon. Die eigenen Fragen nicht – Kalender werden oft über
+ * fremde Server abgeglichen, und die Fragen bleiben in Body Check.
+ */
+const ICS_NL = '\r\n';
+const icsKodierer = new TextEncoder();
+
+/** Text für SUMMARY, LOCATION, DESCRIPTION: ohne Steuerzeichen, mit \ ; , maskiert. */
+function icsText(text) {
+  return String(text == null ? '' : text)
+    .replace(/\r\n|\r|\n/g, '\n')
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ')
+    .replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,')
+    .replace(/\n/g, '\\n');
+}
+
+/** Zeilen auf 75 Oktette falten, nur zwischen ganzen Zeichen. */
+function icsFalten(zeile) {
+  const teile = [];
+  let akt = '';
+  let laenge = 0;
+  for (const z of zeile) {
+    const n = icsKodierer.encode(z).length;
+    const grenze = teile.length ? 74 : 75;
+    if (laenge + n > grenze) {
+      teile.push(akt);
+      akt = '';
+      laenge = 0;
+    }
+    akt += z;
+    laenge += n;
+  }
+  teile.push(akt);
+  return teile.map((t, i) => (i ? ` ${t}` : t)).join(ICS_NL);
+}
+
+/** 2027-01-12 + „09:30“ (+ Minuten) → 20270112T093000, in UTC gerechnet, also ohne Zeitumstellung. */
+function icsStempel(iso, uhr, plus = 0) {
+  const [j, mo, t] = iso.split('-').map(Number);
+  const [h, m] = uhr.split(':').map(Number);
+  const d = new Date(Date.UTC(j, mo - 1, t, h, m + plus));
+  return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}`
+    + `T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}00`;
+}
+
+const icsTag = (iso) => iso.replace(/-/g, '');
+
+function icsJetzt(jetzt) {
+  const d = new Date(jetzt);
+  return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}`
+    + `T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}Z`;
+}
+
+/** Die Überschrift im Kalender: Anlass und Praxis, sonst „Arzttermin“. */
+function terminTitel(t, praxis = null) {
+  const teile = [t.anlass, praxis ? praxis.name : ''].filter(Boolean);
+  return teile.length ? teile.join(' – ') : 'Arzttermin';
+}
+
+/**
+ * Die Kalenderdatei zu einem Termin.
+ *
+ * @param {object} t        der Termin (terminSauber)
+ * @param {object} praxis   die Praxis dazu oder null
+ * @param {number} jetzt    Zeitpunkt für DTSTAMP und SEQUENCE (ms)
+ */
+function terminIcs(t, praxis = null, jetzt = Date.now()) {
+  const titel = terminTitel(t, praxis);
+  const beschreibung = [
+    praxis ? praxisName(praxis) : '',
+    praxis && praxis.tel ? `Telefon ${praxis.tel}` : '',
+    t.anlass && praxis ? `Anlass: ${t.anlass}` : '',
+    'Eingetragen mit Body Check.',
+  ].filter(Boolean).join('\n');
+  // SEQUENCE steigt mit jeder neu erzeugten Datei (Minuten seit 2024): Wer
+  // nach einer Änderung noch einmal exportiert, ersetzt die ältere Fassung.
+  const folge = Math.max(1, Math.floor((jetzt - Date.UTC(2024, 0, 1)) / 60000));
+  const zeilen = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Body Check//Arzttermin//DE',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:termin-${t.id}@bodycheck.local`,
+    `DTSTAMP:${icsJetzt(jetzt)}`,
+    `SEQUENCE:${folge}`,
+  ];
+  if (t.um) {
+    zeilen.push(`DTSTART:${icsStempel(t.am, t.um)}`, `DTEND:${icsStempel(t.am, t.um, 60)}`);
+  } else {
+    zeilen.push(`DTSTART;VALUE=DATE:${icsTag(t.am)}`, `DTEND;VALUE=DATE:${icsTag(plusTage(t.am, 1))}`);
+  }
+  zeilen.push(icsFalten(`SUMMARY:${icsText(titel)}`));
+  if (praxis && praxis.adresse) zeilen.push(icsFalten(`LOCATION:${icsText(praxis.adresse)}`));
+  zeilen.push(
+    icsFalten(`DESCRIPTION:${icsText(beschreibung)}`),
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    icsFalten(`DESCRIPTION:${icsText(`Morgen: ${titel}`)}`),
+    t.um ? 'TRIGGER:-P1D' : 'TRIGGER:-PT15H',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  );
+  return zeilen.join(ICS_NL) + ICS_NL;
+}
+
+/** Dateiname ohne Umlaute: arzttermin-2027-01-12.ics */
+function terminIcsName(t) {
+  return `arzttermin-${t.am}.ics`;
+}
+
+/* ==================== Eigene Fragen ==================== */
+
+const FRAGE_MAX = 200;
+const FRAGEN_HOECHSTENS = 40;
+
+/** Eigene Fragen: { id, text, erledigt, am } – nur mit Text, jede Kennung einmal. */
+function fragenSauber(roh) {
+  if (!Array.isArray(roh)) return [];
+  const ids = new Set();
+  return roh.filter((x) => x && typeof x === 'object' && typeof x.id === 'string' && /^[\w:-]{1,40}$/.test(x.id))
+    .map((x) => ({
+      id: x.id,
+      text: textSauber(x.text, FRAGE_MAX),
+      erledigt: x.erledigt === true,
+      am: istISO(x.am) ? x.am : null,
+    }))
+    .filter((x) => x.text && !ids.has(x.id) && ids.add(x.id))
+    .slice(0, FRAGEN_HOECHSTENS);
+}
+
+/** Die offenen Fragen. */
+const offeneFragen = (fragen) => fragenSauber(fragen).filter((f) => !f.erledigt);
+
+/**
+ * Was der Bericht über den nächsten Termin und die eigenen Fragen sagt:
+ * { termin, praxis, fragen } oder null, wenn es nichts gibt. Gezählt ab
+ * `bis` (dem Ende des Berichtszeitraums), damit ein Bericht über einen
+ * vergangenen Zeitraum nicht von der Uhr abhängt.
+ */
+function terminFuerBericht(zustand, bis) {
+  const plan = Array.isArray(zustand.terminPlan) ? zustand.terminPlan : [];
+  const termin = kommendeTermine(plan, bis)[0] || null;
+  const fragen = offeneFragen(zustand.eigeneFragen);
+  if (!termin && !fragen.length) return null;
+  const aerzte = aerzteSauber(zustand.aerzte);
+  const praxis = termin && termin.praxis ? aerzte.find((a) => a.id === termin.praxis) || null : null;
+  return { termin, praxis, fragen: fragen.map((f) => f.text) };
+}
+
+/* ===== js/rezept.js ===== */
+/*
+ * Vorrat und Rezept (Fassung 43) – reines Zählen.
+ *
+ * Für alle, die ein Mittel regelmäßig nehmen und nicht erst am letzten Tag
+ * merken wollen, dass die Packung leer ist: Unter „Mehr“ › „Meine Mittel“
+ * lässt sich bei einem Mittel eintragen, wie viele noch da sind, wie viele am
+ * Tag üblich sind und, wenn bekannt, wie viele in einer Packung sind. Daraus
+ * zählt die App, wie viele noch da sein müssten und bis wann sie ungefähr
+ * reichen – REZEPT_VORLAUF Tage vorher steht auf „Tag“ eine Karte „Neues
+ * Rezept holen“.
+ *
+ * WIE GEZÄHLT WIRD. Ab dem Zeitpunkt, zu dem der Vorrat eingetragen wurde
+ * (`seit`), zählt jede Einnahme dieses Mittels im Tagebuch. Dasselbe Mittel
+ * heißt derselbe Schlüssel wie bei der Frage vor einer zweiten Einnahme
+ * (einnahmeSchluessel in js/store.js; hier als Argument, damit dieses Modul
+ * den Speicher nicht kennt): „Beispielmittel 20 mg · morgens“ und „· abends“
+ * sind zwei Knöpfe, aber ein Vorrat. Eine Einnahme zählt „am Tag“ geteilt
+ * durch die Zahl der Knöpfe dieses Mittels – zwei Knöpfe und 2 am Tag heißt
+ * je 1, ein Knopf und ½ am Tag heißt je ½. An einem Tag zählt höchstens die
+ * Menge „am Tag“: Wer bei einem Knopf zweimal tippt, weil die Menge auf zwei
+ * Mal verteilt ist, wird nicht doppelt gezählt.
+ *
+ * WAS DARAUS NICHT FOLGT. Die App nimmt an, dass du es nimmst wie
+ * eingetragen. Ein Tag ohne Eintrag verbraucht hier nichts, eine geänderte
+ * Menge sieht sie nicht. Wer nachzählt, trägt den Vorrat neu ein. „0 am Tag“
+ * heißt „bei Bedarf“: Dann rechnet die App nichts vorher, sie merkt sich nur
+ * die Zahl. Nie eine Aussage darüber, wie viel genommen werden soll – das
+ * steht auf der Packung und sagt die Praxis.
+ */
+
+/** So viele Tage, bevor der Vorrat aufgebraucht ist, heißt es „Neues Rezept holen“. */
+const REZEPT_VORLAUF = 7;
+const VORRAT_GRENZEN = { stand: 5000, proTag: 20, packung: 1000 };
+
+const rund = (n) => Math.round(n * 100) / 100;
+const SEIT = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/;
+
+/**
+ * Eine Zahl aus einem Feld: „0,5“, „1.5“, 2 – auf Viertel gerundet, im
+ * Bereich. Sonst null.
+ */
+function vorratZahl(roh, max, min = 0) {
+  const t = typeof roh === 'number' ? roh : Number(String(roh == null ? '' : roh).trim().replace(',', '.'));
+  if (typeof roh === 'string' && !roh.trim()) return null;
+  if (!Number.isFinite(t) || t < min || t > max) return null;
+  return Math.round(t * 4) / 4;
+}
+
+/** „24“, „24,5“, „½“, „1½“. */
+function stueckText(n) {
+  const x = rund(Number(n) || 0);
+  const ganz = Math.floor(x);
+  const bruch = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[rund(x - ganz)];
+  if (bruch) return `${ganz || ''}${bruch}`;
+  return String(x).replace('.', ',');
+}
+
+/** Der Zeitpunkt jetzt als 'YYYY-MM-DDTHH:MM' in Ortszeit. */
+function seitStempel(jetzt = Date.now()) {
+  const d = new Date(jetzt);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/**
+ * Der Vorrat eines Mittels in seiner gespeicherten Form – oder null.
+ * { stand, proTag, packung, seit }: `stand` Stück zum Zeitpunkt `seit`,
+ * `proTag` 0 heißt bei Bedarf, `packung` null heißt unbekannt.
+ */
+function vorratSauber(roh) {
+  if (!roh || typeof roh !== 'object') return null;
+  const stand = vorratZahl(roh.stand, VORRAT_GRENZEN.stand);
+  const proTag = vorratZahl(roh.proTag, VORRAT_GRENZEN.proTag);
+  const m = SEIT.exec(String(roh.seit || ''));
+  if (stand === null || proTag === null || !m || !istISO(m[1])) return null;
+  const packung = vorratZahl(roh.packung, VORRAT_GRENZEN.packung, 1);
+  return { stand, proTag, packung, seit: roh.seit };
+}
+
+const zeitVon = (e) => `${e.am}T${/^\d{1,2}:\d{2}$/.test(e.um || '') ? e.um.padStart(5, '0') : '12:00'}`;
+
+/**
+ * Wie es um den Vorrat eines Mittels steht – oder null ohne Vorrat.
+ *
+ *   rest       so viele müssten noch da sein (nie unter 0)
+ *   beiBedarf  „0 am Tag“: kein Zählen, keine Vorhersage
+ *   gezaehlt   wie viele Einnahmen seit `seit` mitgezählt sind
+ *   bis        der letzte Tag, für den es reicht (null bei Bedarf oder leer)
+ *   leerAb     ab diesem Tag ist nichts mehr da
+ *   rezeptAb   ab diesem Tag heißt es „Neues Rezept holen“ (REZEPT_VORLAUF Tage vor leerAb)
+ *   faellig    ob das heute so ist
+ *
+ * @param {object} m          das Mittel aus „Meine Mittel“ ({ mittel, vorrat })
+ * @param {object} o.eintraege  alle Einträge
+ * @param {object[]} o.alle     alle Mittel aus „Meine Mittel“ (für die Zahl der Knöpfe)
+ * @param {function} o.schluessel  einnahmeSchluessel aus js/store.js
+ * @param {string} o.heute      'YYYY-MM-DD'
+ */
+function vorratStand(m, { eintraege = [], alle = [], schluessel, heute }) {
+  const v = vorratSauber(m && m.vorrat);
+  if (!v) return null;
+  if (!(v.proTag > 0)) {
+    return {
+      ...v, rest: v.stand, beiBedarf: true, gezaehlt: 0, bis: null, leerAb: null, rezeptAb: null, faellig: false,
+    };
+  }
+  const k = schluessel(m.mittel);
+  const knoepfe = Math.max(1, alle.filter((x) => x && schluessel(x.mittel) === k).length);
+  const jeEinnahme = v.proTag / knoepfe;
+  const jeTag = new Map();
+  let gezaehlt = 0;
+  eintraege.forEach((e) => {
+    if (!e || e.art !== 'medikament' || !istISO(e.am) || e.am > heute) return;
+    if (schluessel(e.mittel) !== k || zeitVon(e) <= v.seit) return;
+    gezaehlt += 1;
+    jeTag.set(e.am, (jeTag.get(e.am) || 0) + 1);
+  });
+  let verbraucht = 0;
+  jeTag.forEach((n) => { verbraucht += Math.min(v.proTag, n * jeEinnahme); });
+  const rest = Math.max(0, rund(v.stand - verbraucht));
+  // Was heute noch dazukommt, wenn es läuft wie eingetragen.
+  const heuteSchon = Math.min(v.proTag, (jeTag.get(heute) || 0) * jeEinnahme);
+  const offenHeute = rund(v.proTag - heuteSchon);
+  let bis = null;
+  if (rest >= offenHeute - 1e-9) {
+    bis = plusTage(heute, Math.floor((rest - offenHeute) / v.proTag + 1e-9));
+  } else if (rest > 0) {
+    bis = heute;
+  }
+  const leerAb = bis ? plusTage(bis, 1) : heute;
+  const rezeptAb = plusTage(leerAb, -REZEPT_VORLAUF);
+  return {
+    ...v, rest, beiBedarf: false, gezaehlt, bis, leerAb, rezeptAb, faellig: heute >= rezeptAb,
+  };
+}
+
+/**
+ * Alle Mittel mit Vorrat und ihrem Stand – je Schlüssel nur das erste mit
+ * Vorrat (zwei Knöpfe desselben Mittels sind ein Vorrat).
+ * [{ m, st }]
+ */
+function vorraete(alle, { eintraege, schluessel, heute }) {
+  const schon = new Set();
+  const raus = [];
+  (alle || []).forEach((m) => {
+    if (!m || !vorratSauber(m.vorrat)) return;
+    const k = schluessel(m.mittel);
+    if (schon.has(k)) return;
+    schon.add(k);
+    raus.push({ m, st: vorratStand(m, { eintraege, alle, schluessel, heute }) });
+  });
+  return raus;
+}
+
+/** Die Mittel, für die jetzt ein Rezept fällig ist – das knappste zuerst. */
+function rezepteFaellig(alle, o) {
+  return vorraete(alle, o).filter((x) => x.st.faellig)
+    .sort((a, b) => a.st.leerAb.localeCompare(b.st.leerAb) || String(a.m.mittel).localeCompare(String(b.m.mittel)));
+}
+
+/**
+ * Der früheste Tag, ab dem für irgendein Mittel ein Rezept fällig ist – oder
+ * null. Das ist das Einzige, was für die Erinnerung ans Rezept an den Server
+ * geht: ein Datum, nie welches Mittel.
+ */
+function rezeptTag(alle, o) {
+  const tage = vorraete(alle, o).map((x) => x.st.rezeptAb).filter(Boolean).sort();
+  return tage[0] || null;
+}
+
+/** „reicht bis ca. Fr, 15.01.“ – oder die passenden Worte bei leer und bei Bedarf. */
+function reichtText(st, fmt, heute) {
+  if (!st || st.beiBedarf) return '';
+  if (!st.bis) return 'aufgebraucht';
+  if (st.bis === heute) return 'reicht noch für heute';
+  return `reicht bis ca. ${fmt(st.bis)}`;
+}
+
+/** Eine neue Packung dazu: was jetzt noch da ist plus `anzahl`, ab jetzt gezählt. */
+function neuePackung(m, anzahl, o, jetzt = Date.now()) {
+  const v = vorratSauber(m && m.vorrat);
+  const n = vorratZahl(anzahl, VORRAT_GRENZEN.packung, 0.25);
+  if (!v || n === null) return null;
+  const st = vorratStand(m, o);
+  return { ...v, stand: Math.min(VORRAT_GRENZEN.stand, rund(st.rest + n)), seit: seitStempel(jetzt) };
+}
+
 /* ===== js/store.js ===== */
 /*
  * Der Speicher. Alles, was eingetragen wird, liegt hier – und nur hier.
@@ -7473,6 +8079,8 @@ function vergleichBalken(mit, ohne, worte = {}) {
  * erinnert die App daran, und deshalb ist der Export eine gewöhnliche
  * JSON-Datei, die man auch ohne diese App noch lesen kann.
  */
+
+
 
 
 
@@ -7722,6 +8330,25 @@ const VORGABE = {
    */
   termine: [],
   /*
+   * Fassung 43 (siehe js/praxis.js und js/rezept.js):
+   *
+   *   aerzte        Ärzte und Praxen: [{ id, name, fach, tel, adresse, notiz }].
+   *                 Ein Mittel unter `standardMittel` nennt seine Praxis mit
+   *                 `praxis` (Kennung) und trägt, wenn eingetragen, `vorrat`
+   *                 { stand, proTag, packung, seit }.
+   *   terminPlan    kommende Termine: [{ id, am, um, praxis, anlass }], der
+   *                 nächste zuerst. Ist einer vorbei, wandert sein Datum zu
+   *                 `termine` (terminePflegen) – für „Seit dem …“ im Bericht.
+   *   eigeneFragen  Fragen für den Termin: [{ id, text, erledigt, am }].
+   *   bundesland    Kürzel für den Giftnotruf auf „Tag“, null = nicht gewählt.
+   *
+   * Ältere Stände haben nichts davon; dann gelten die leeren Vorgaben.
+   */
+  aerzte: [],
+  terminPlan: [],
+  eigeneFragen: [],
+  bundesland: null,
+  /*
    * Gewichtsmessungen: [{ am, kg }], die jüngste zuerst.
    *
    * Bewusst **neben** den Eintragungen und nicht in ihnen. Der Grund ist eine
@@ -7823,7 +8450,7 @@ const VORGABE = {
 const EINSTELLUNGEN = [
   'fenster', 'mindestFaelle', 'tagesfragen', 'theme', 'atemUebung', 'atemRunden',
   'ruheArt', 'waermeMinuten', 'ton', 'abnehmenGewollt', 'unterleibGefragt', 'beschwerdenSeit',
-  'wasserZeigen', 'wasserGlas', 'adhsAn', 'spannungAn', 'v28Gesagt', 'v29Gesagt',
+  'wasserZeigen', 'wasserGlas', 'adhsAn', 'spannungAn', 'v28Gesagt', 'v29Gesagt', 'bundesland',
 ];
 
 /** Die dreiwertigen Schalter – siehe adhsAn in VORGABE. */
@@ -8000,6 +8627,8 @@ function laden() {
     // Die Felder der Fassung 29 – ebenso: fehlt eins, gilt die Vorgabe.
     if (typeof s.v29Gesagt !== 'boolean') s.v29Gesagt = false;
     s.mphRueckfrage = rueckfrageSauber(s.mphRueckfrage);
+    // Die Felder der Fassung 43 – fehlt eins, gilt die leere Vorgabe.
+    praxisFelderSauber(s);
     return s;
   } catch {
     // Unlesbar oder gar kein Speicher: Auch das ist ein neuer Anfang.
@@ -8463,6 +9092,14 @@ function standardSauber(x) {
      * ihr verschwände der Hinweis, der an ihr hängt.
      */
     ...(Object.hasOwn(x, 'form') ? { form: FORM_IDS.includes(x.form) ? x.form : null } : {}),
+    /*
+     * Fassung 43: die verschreibende Praxis und der Vorrat – wie die Form nur,
+     * wenn die Vorlage sie nennt. Ob es die Praxis noch gibt, prüft
+     * praxisFelderSauber; hier nur die Form der Kennung.
+     */
+    ...(Object.hasOwn(x, 'praxis')
+      ? { praxis: typeof x.praxis === 'string' && /^[\w:-]{1,40}$/.test(x.praxis) ? x.praxis : null } : {}),
+    ...(Object.hasOwn(x, 'vorrat') ? { vorrat: vorratSauber(x.vorrat) } : {}),
   };
 }
 
@@ -8891,6 +9528,147 @@ function letzterTermin(bis) {
   return zustand.termine.find((t) => t <= bis) || null;
 }
 
+/* ---------- Praxen, kommende Termine, eigene Fragen (Fassung 43) ---------- */
+
+/**
+ * Die Felder der Fassung 43 in Form bringen – beim Laden, Einlesen und
+ * Zusammenführen. Eine Praxis, die es nicht mehr gibt, fällt aus den Mitteln
+ * und Terminen heraus – die Mittel und Termine selbst bleiben.
+ */
+function praxisFelderSauber(s) {
+  const roh = Array.isArray(s.aerzte) ? s.aerzte : [];
+  s.aerzte = aerzteSauber(roh);
+  const ids = new Set(s.aerzte.map((a) => a.id));
+  s.terminPlan = termineSauber(s.terminPlan, ids);
+  s.eigeneFragen = fragenSauber(s.eigeneFragen);
+  s.bundesland = bundeslandSauber(s.bundesland);
+  s.standardMittel = (Array.isArray(s.standardMittel) ? s.standardMittel : []).map((m) => {
+    if (!m || typeof m !== 'object') return m;
+    const neu = { ...m };
+    if ('praxis' in neu && !(typeof neu.praxis === 'string' && ids.has(neu.praxis))) neu.praxis = null;
+    if ('vorrat' in neu) neu.vorrat = vorratSauber(neu.vorrat);
+    return neu;
+  });
+  return s;
+}
+
+/**
+ * Eine Praxis anlegen oder ändern. { id } bei Erfolg, { fehler: 'leer' }
+ * ohne Namen, { fehler: 'voll' } bei AERZTE_HOECHSTENS.
+ */
+function arztSpeichern(vorlage) {
+  const id = vorlage && typeof vorlage.id === 'string' && zustand.aerzte.some((a) => a.id === vorlage.id)
+    ? vorlage.id : null;
+  const a = arztSauber({ ...vorlage, id: id || `p${neueId()}` });
+  if (!a) return { fehler: 'leer' };
+  if (!id && zustand.aerzte.length >= AERZTE_HOECHSTENS) return { fehler: 'voll' };
+  zustand.aerzte = id ? zustand.aerzte.map((x) => (x.id === id ? a : x)) : [...zustand.aerzte, a];
+  merke();
+  melde();
+  return { id: a.id };
+}
+
+/**
+ * Eine Praxis entfernen. Die Mittel und Termine, die sie nannten, verlieren
+ * nur den Verweis – die Mittel bleiben, die Termine auch.
+ */
+function arztEntfernen(id) {
+  if (!zustand.aerzte.some((a) => a.id === id)) return false;
+  zustand.aerzte = zustand.aerzte.filter((a) => a.id !== id);
+  zustand.standardMittel = zustand.standardMittel.map((m) => (m.praxis === id ? { ...m, praxis: null } : m));
+  zustand.terminPlan = zustand.terminPlan.map((t) => (t.praxis === id ? { ...t, praxis: null } : t));
+  merke();
+  melde();
+  return true;
+}
+
+/** Den Vorrat eines Mittels setzen (oder mit null entfernen). */
+function vorratSetzen(id, vorrat) {
+  const m = zustand.standardMittel.find((x) => x.id === id);
+  if (!m) return false;
+  const v = vorrat === null ? null : vorratSauber(vorrat);
+  if (vorrat !== null && !v) return false;
+  zustand.standardMittel = zustand.standardMittel.map((x) => (x.id === id ? { ...x, vorrat: v } : x));
+  merke();
+  melde();
+  return true;
+}
+
+/** Einen kommenden Termin anlegen oder ändern. { id } oder { fehler }. */
+function terminPlanSpeichern(vorlage) {
+  const ids = new Set(zustand.aerzte.map((a) => a.id));
+  const id = vorlage && typeof vorlage.id === 'string' && zustand.terminPlan.some((t) => t.id === vorlage.id)
+    ? vorlage.id : `t${neueId()}`;
+  const t = terminSauber({ ...vorlage, id }, ids);
+  if (!t) return { fehler: 'datum' };
+  zustand.terminPlan = termineSauber([...zustand.terminPlan.filter((x) => x.id !== id), t], ids);
+  if (!zustand.terminPlan.some((x) => x.id === id)) return { fehler: 'voll' };
+  merke();
+  melde();
+  return { id };
+}
+
+function terminPlanLoeschen(id) {
+  const vorher = zustand.terminPlan.length;
+  zustand.terminPlan = zustand.terminPlan.filter((t) => t.id !== id);
+  if (zustand.terminPlan.length === vorher) return false;
+  merke();
+  melde();
+  return true;
+}
+
+/**
+ * Vorbei ist vorbei: Ein kommender Termin vor `heute` wird zum gewesenen –
+ * sein Datum kommt zu `termine`, für „Seit dem …“ im Bericht. Fiel er aus,
+ * lässt er sich dort löschen. Gibt die Zahl der verschobenen zurück.
+ */
+function terminePflegen(heute) {
+  const vorbei = zustand.terminPlan.filter((t) => t.am < heute);
+  if (!vorbei.length) return 0;
+  zustand.terminPlan = zustand.terminPlan.filter((t) => t.am >= heute);
+  zustand.termine = [...new Set([...zustand.termine, ...vorbei.map((t) => t.am)])].sort().reverse();
+  merke();
+  melde();
+  return vorbei.length;
+}
+
+/** Eine eigene Frage für den Termin. { id } oder { fehler: 'leer' | 'voll' }. */
+function frageAnlegen(text) {
+  const t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, FRAGE_MAX);
+  if (!t) return { fehler: 'leer' };
+  if (zustand.eigeneFragen.some((f) => !f.erledigt && f.text.toLowerCase() === t.toLowerCase())) return { fehler: 'schon' };
+  if (zustand.eigeneFragen.length >= FRAGEN_HOECHSTENS) return { fehler: 'voll' };
+  const id = `f${neueId()}`;
+  zustand.eigeneFragen = fragenSauber([...zustand.eigeneFragen, {
+    id, text: t, erledigt: false, am: heuteISO(),
+  }]);
+  merke();
+  melde();
+  return { id };
+}
+
+function frageUmschalten(id) {
+  if (!zustand.eigeneFragen.some((f) => f.id === id)) return;
+  zustand.eigeneFragen = zustand.eigeneFragen.map((f) => (f.id === id ? { ...f, erledigt: !f.erledigt } : f));
+  merke();
+  melde();
+}
+
+function frageLoeschen(id) {
+  const vorher = zustand.eigeneFragen.length;
+  zustand.eigeneFragen = zustand.eigeneFragen.filter((f) => f.id !== id);
+  if (zustand.eigeneFragen.length === vorher) return;
+  merke();
+  melde();
+}
+
+/** Das Bundesland für den Giftnotruf (oder null). */
+function bundeslandSetzen(code) {
+  zustand.bundesland = bundeslandSauber(code);
+  merke();
+  melde();
+}
+
 /* ---------- Was schon feststeht ---------- */
 
 function befundNotieren(id) {
@@ -9215,6 +9993,9 @@ function sicherungLesen(text) {
   frisch.standardMittel = mittelEindeutig(frisch.standardMittel
     .filter((x) => x && typeof x === 'object' && typeof x.mittel === 'string' && x.mittel.trim())
     .map((x) => ({ ...x, ...standardSauber(x), id: x.id || neueId() })));
+  // Praxen, Termine, Fragen, Bundesland und was die Mittel davon nennen (Fassung 43).
+  frisch.bundesland = gelesen.bundesland;
+  praxisFelderSauber(frisch);
   // Eigene Aktivitäten: eine Kennung mit `a:` und ein Name – sonst stünde im
   // Bogen ein Knopf ohne Beschriftung. Doppelte fallen weg.
   frisch.eigeneAktivitaeten = frisch.eigeneAktivitaeten
@@ -9393,7 +10174,8 @@ function istLeer(s = zustand) {
     && !s.kueche.length && !s.befunde.length && !s.termine.length && !s.gewicht.length
     && !s.eigeneAusloeser.length && !s.versuche.length && !s.provokationen.length
     && !s.stufenplaene.length && !s.versuch && !s.provokation && !s.stufenplan
-    && !(s.standardMittel || []).length && !(s.eigeneAktivitaeten || []).length;
+    && !(s.standardMittel || []).length && !(s.eigeneAktivitaeten || []).length
+    && !(s.aerzte || []).length && !(s.terminPlan || []).length && !(s.eigeneFragen || []).length;
 }
 
 function vorherAblegen() {
@@ -9481,6 +10263,10 @@ function zusammenfuehren(hier, dazu) {
   neu.standardMittel = mittelEindeutig(vereinigt(hier.standardMittel,
     dazu.standardMittel.filter((x) => !hierIds.has(x.id)), mittelSchluessel));
   neu.termine = [...new Set([...hier.termine, ...dazu.termine])].sort().reverse();
+  // Fassung 43: nach Kennung, bei Gleichstand gewinnt, was hier steht.
+  neu.aerzte = vereinigt(hier.aerzte || [], dazu.aerzte || [], (a) => a.id);
+  neu.terminPlan = vereinigt(hier.terminPlan || [], dazu.terminPlan || [], (t) => t.id);
+  neu.eigeneFragen = vereinigt(hier.eigeneFragen || [], dazu.eigeneFragen || [], (f) => f.id);
   neu.gewicht = vereinigt(hier.gewicht, dazu.gewicht, (g) => g.am)
     .sort((a, b) => String(b.am).localeCompare(String(a.am)));
   ['versuche', 'provokationen', 'stufenplaene'].forEach((k) => {
@@ -9507,6 +10293,7 @@ function zusammenfuehren(hier, dazu) {
   // Dieselbe Regel für die Karte „Neu" der Fassung 29.
   if (dazu.v29Gesagt !== true && dazu.eintraege.some((e) => !schonHier.has(e.id))) neu.v29Gesagt = false;
   neu.begruesst = true;
+  praxisFelderSauber(neu);
   return neu;
 }
 
@@ -9748,7 +10535,7 @@ try {
   }
 } catch { /* dann bleibt es, wie es war */ }
 
-const store = { AKTIV_HOECHSTENS, AKTIV_NAME_MAX, FORM_IDS, RUECKFRAGE_NAME, STANDARD_HOECHSTENS, aktivitaetAnlegen, aktivitaetEntfernen, aktivitaetZurueck, allesLoeschen, alsJSON, ausJSON, ausloeserAnlegen, ausloeserLoeschen, befundLoeschen, befundNotieren, einlesen, einnahmeSchluessel, einstellen, eintraegeAm, eintraegeZurueck, eintragAendern, eintragLoeschen, eintragVon, eintragen, gewichtLoeschen, gewichtNotieren, gezeigtLesen, gezeigtMerken, horche, ideeAnlegen, ideeGeschicktMerken, ideeLoeschen, ideeUmschalten, ideenFehlerMerken, ideenGeschicktMerken, ideenOffen, ideenUnterwegs, istLeer, kannSpeichern, kuecheLoeschen, kuecheNotieren, kuecheUmschalten, letzterTag, letzterTermin, letzterZeitpunkt, mittelMerken, planAblegen, planBeenden, planLoeschen, planStarten, provokationAblegen, provokationBeenden, provokationLauf, provokationLaufWeg, provokationLoeschen, provokationStarten, rueckfrageSetzen, rueckfrageZu, rueckgaengig, sicherungFaellig, sicherungNotiert, sicherungVerschieben, sofortSchreiben, speicherGrund, standardAendern, standardEntfernen, standardMerken, standardVon, standardZurueck, stufeStarten, stufeVerwerfen, tagLesen, tagSetzen, terminAnlegen, terminLoeschen, umzugGeholtMerken, umzugJSON, umzugMerken, versuchAblegen, versuchBeenden, versuchLoeschen, versuchProvozieren, versuchStarten, vorherDa, wasserZaehlen, zustandLesen };
+const store = { AKTIV_HOECHSTENS, AKTIV_NAME_MAX, FORM_IDS, RUECKFRAGE_NAME, STANDARD_HOECHSTENS, aktivitaetAnlegen, aktivitaetEntfernen, aktivitaetZurueck, allesLoeschen, alsJSON, arztEntfernen, arztSpeichern, ausJSON, ausloeserAnlegen, ausloeserLoeschen, befundLoeschen, befundNotieren, bundeslandSetzen, einlesen, einnahmeSchluessel, einstellen, eintraegeAm, eintraegeZurueck, eintragAendern, eintragLoeschen, eintragVon, eintragen, frageAnlegen, frageLoeschen, frageUmschalten, gewichtLoeschen, gewichtNotieren, gezeigtLesen, gezeigtMerken, horche, ideeAnlegen, ideeGeschicktMerken, ideeLoeschen, ideeUmschalten, ideenFehlerMerken, ideenGeschicktMerken, ideenOffen, ideenUnterwegs, istLeer, kannSpeichern, kuecheLoeschen, kuecheNotieren, kuecheUmschalten, letzterTag, letzterTermin, letzterZeitpunkt, mittelMerken, planAblegen, planBeenden, planLoeschen, planStarten, provokationAblegen, provokationBeenden, provokationLauf, provokationLaufWeg, provokationLoeschen, provokationStarten, rueckfrageSetzen, rueckfrageZu, rueckgaengig, sicherungFaellig, sicherungNotiert, sicherungVerschieben, sofortSchreiben, speicherGrund, standardAendern, standardEntfernen, standardMerken, standardVon, standardZurueck, stufeStarten, stufeVerwerfen, tagLesen, tagSetzen, terminAnlegen, terminLoeschen, terminPlanLoeschen, terminPlanSpeichern, terminePflegen, umzugGeholtMerken, umzugJSON, umzugMerken, versuchAblegen, versuchBeenden, versuchLoeschen, versuchProvozieren, versuchStarten, vorherDa, vorratSetzen, wasserZaehlen, zustandLesen };
 
 /* ===== js/zufall.js ===== */
 /*
@@ -21858,6 +22645,17 @@ export async function teilenBeenden({ holen = (...a) => fetch(...a) } = {}) {
  * oder die Mahlzeiten aus sind. So bleibt die Anmeldung für die Mahlzeiten
  * dieselbe wie bis zur Fassung 40, auch bevor die Datenbank die neuen
  * Parameter kennt (Migration in der Ablage des Servers).
+ *
+ * ERINNERUNG ANS REZEPT (Fassung 43). Wer unter „Meine Mittel“ einen Vorrat
+ * einträgt (js/rezept.js), kann sich hier daran erinnern lassen, wenn ein
+ * Rezept fällig wird. An den Server geht dafür genau ein Datum: der früheste
+ * Tag, ab dem für irgendein Mittel „Neues Rezept holen“ gilt (p_rezept_tag) –
+ * nie, welches Mittel, nie wie viele. Ab diesem Tag kommt um 9 Uhr ein
+ * allgemeiner Satz, einmal am Tag, bis die App ein neues Datum schickt (etwa
+ * nach „＋ Neue Packung“) oder keins mehr. Den Tag rechnet die App; dieses
+ * Modul bekommt ihn übergeben und kennt den Speicher weiter nicht.
+ * p_rezept_tag geht nur mit, solange die Erinnerung ans Rezept an ist – bis
+ * dahin bleibt jede Anmeldung, wie sie war, auch beim Server der Fassung 41.
  */
 
 const ERINNERN_FUNKTION = 'https://vjyohppohmvhhxgwouti.supabase.co/functions/v1/bodycheck-erinnerung';
@@ -21904,17 +22702,25 @@ function erinnernLesen() {
       kennung: /^[a-z0-9]{20,40}$/.test(z.kennung || '') ? z.kennung : '',
       gemeldet: typeof z.gemeldet === 'string' ? z.gemeldet : '',
       intervall: iv ? { ...iv, an: z.intervall.an === true } : null,
+      rezept: rezeptLesen(z.rezept),
     };
   } catch {
-    return { an: false, zeiten: ERINNERN_STANDARD, kennung: '', gemeldet: '', intervall: null };
+    return { an: false, zeiten: ERINNERN_STANDARD, kennung: '', gemeldet: '', intervall: null, rezept: rezeptLesen(null) };
   }
 }
+
+/** Die Erinnerung ans Rezept: { an, tag } – `tag` ist das zuletzt gemeldete Datum oder ''. */
+function rezeptLesen(roh) {
+  const r = roh && typeof roh === 'object' ? roh : {};
+  return { an: r.an === true, tag: ISO.test(String(r.tag || '')) ? r.tag : '' };
+}
+const rezeptAn = (z) => !!(z.rezept && z.rezept.an);
 function erinnernSchreiben(z) { try { localStorage.setItem(ERINNERN_SCHLUESSEL, JSON.stringify(z)); } catch { /* voll oder gesperrt */ } }
 
 /** { an, zeiten, intervall } – für die Anzeige. `intervall` ist null oder { an, tage, uhr, text, start }. */
 const erinnernZustand = () => {
   const z = erinnernLesen();
-  return { an: z.an, zeiten: z.zeiten, intervall: z.intervall };
+  return { an: z.an, zeiten: z.zeiten, intervall: z.intervall, rezept: z.rezept };
 };
 
 /** Was im Weg steht: '' oder ein Satz. */
@@ -21988,6 +22794,8 @@ function anmeldung(z, abo, tag, erledigt) {
       p_intervall_tage: iv.tage, p_intervall_uhr: iv.uhr, p_intervall_text: iv.text, p_intervall_start: iv.start,
     });
   }
+  // Fassung 43: nur ein Datum, und nur, wenn die Erinnerung ans Rezept an ist.
+  if (rezeptAn(z)) rumpf.p_rezept_tag = z.rezept.tag || null;
   return rumpf;
 }
 
@@ -22035,7 +22843,7 @@ export async function erinnernEin(zeiten, eintraege, tag, { ios = false, holen =
 export async function erinnernAus({ holen = (...a) => fetch(...a) } = {}) {
   const z = erinnernLesen();
   erinnernSchreiben({ ...z, an: false, gemeldet: '' });
-  if (z.intervall && z.intervall.an) {
+  if ((z.intervall && z.intervall.an) || rezeptAn(z)) {
     try {
       const reg = await navigator.serviceWorker.ready;
       const abo = await reg.pushManager.getSubscription();
@@ -22075,15 +22883,74 @@ export async function erinnernIntervallAus(eintraege, tag, { holen = (...a) => f
   const z = erinnernLesen();
   const ohne = { ...z, intervall: z.intervall ? { ...z.intervall, an: false } : null };
   erinnernSchreiben(ohne);
-  if (!z.an) {
+  if (!z.an && !rezeptAn(z)) {
     await ganzAbmelden(z, holen);
     return;
   }
   try {
     const reg = await navigator.serviceWorker.ready;
     const abo = await reg.pushManager.getSubscription();
-    if (abo) await erinnernSchicken(anmeldung(ohne, abo, tag, erinnernErledigt(eintraege, tag)), holen);
+    if (abo) await erinnernSchicken(anmeldung(ohne, abo, tag, z.an ? erinnernErledigt(eintraege, tag) : []), holen);
   } catch { /* beim nächsten Einstellen */ }
+}
+
+/**
+ * Die Erinnerung ans Rezept einschalten – nur nach einem Tipp. `rezeptTag`
+ * ist der früheste fällige Tag (js/rezept.js, rezeptTag) oder null. Wirft
+ * mit einem Satz, wenn es nicht geht.
+ */
+export async function erinnernRezeptEin(rezeptTag, eintraege, tag, { ios = false, holen = (...a) => fetch(...a) } = {}) {
+  const abo = await aboMitErlaubnis(ios, holen);
+  const z = erinnernLesen();
+  z.kennung = z.kennung || neueKennung();
+  z.rezept = { an: true, tag: ISO.test(String(rezeptTag || '')) ? rezeptTag : '' };
+  const erledigt = z.an ? erinnernErledigt(eintraege, tag) : [];
+  try {
+    await erinnernSchicken(anmeldung(z, abo, tag, erledigt), holen);
+  } catch { throw new Error('Der Server ist gerade nicht erreichbar. Gleich noch einmal versuchen.'); }
+  if (z.an) z.gemeldet = `${tag}|${erledigt.join(',')}|${z.zeiten.join(',')}`;
+  erinnernSchreiben(z);
+}
+
+/**
+ * Die Erinnerung ans Rezept ausschalten: sofort aus. Läuft noch etwas
+ * anderes, meldet die App neu an – ohne p_rezept_tag, also beim Server
+ * ohne Datum; sonst ganz ab.
+ */
+export async function erinnernRezeptAus(eintraege, tag, { holen = (...a) => fetch(...a) } = {}) {
+  const z = erinnernLesen();
+  const ohne = { ...z, rezept: { an: false, tag: '' } };
+  erinnernSchreiben(ohne);
+  if (!z.an && !(z.intervall && z.intervall.an)) {
+    await ganzAbmelden(z, holen);
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const abo = await reg.pushManager.getSubscription();
+    if (abo) await erinnernSchicken(anmeldung(ohne, abo, tag, z.an ? erinnernErledigt(eintraege, tag) : []), holen);
+  } catch { /* beim nächsten Einstellen */ }
+}
+
+/**
+ * Den fälligen Tag nachschicken, wenn er sich geändert hat – etwa nach
+ * „＋ Neue Packung“ oder einem neu eingetragenen Vorrat. Nur, wenn die
+ * Erinnerung ans Rezept an ist. Wirft nie.
+ */
+export async function erinnernRezeptStand(rezeptTag, eintraege, tag, { holen = (...a) => fetch(...a) } = {}) {
+  const z = erinnernLesen();
+  if (!rezeptAn(z) || !z.kennung) return false;
+  const neu = ISO.test(String(rezeptTag || '')) ? rezeptTag : '';
+  if (neu === z.rezept.tag) return false;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const abo = await reg.pushManager.getSubscription();
+    if (!abo) return false;
+    const mit = { ...z, rezept: { an: true, tag: neu } };
+    await erinnernSchicken(anmeldung(mit, abo, tag, z.an ? erinnernErledigt(eintraege, tag) : []), holen);
+    erinnernSchreiben({ ...erinnernLesen(), rezept: mit.rezept });
+    return true;
+  } catch { return false; }
 }
 
 /** Andere Uhrzeiten: nur ablegen, wenn eingeschaltet. */
@@ -22119,7 +22986,7 @@ export async function erinnernStand(eintraege, tag, { holen = (...a) => fetch(..
 /** Eine Probe-Mitteilung jetzt gleich. */
 export async function erinnernProbe({ holen = (...a) => fetch(...a) } = {}) {
   const z = erinnernLesen();
-  if (!(z.an || (z.intervall && z.intervall.an)) || !z.kennung) return 'Erst einschalten.';
+  if (!(z.an || (z.intervall && z.intervall.an) || rezeptAn(z)) || !z.kennung) return 'Erst einschalten.';
   try {
     const r = await mitFrist((signal) => holen(ERINNERN_FUNKTION, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ art: 'probe', kennung: z.kennung }), signal,
@@ -22156,6 +23023,8 @@ export async function erinnernProbe({ holen = (...a) => fetch(...a) } = {}) {
  *            wird. Der Knopf schließt das Pop-up und merkt die Fassung wie
  *            „Verstanden“. Mit `bericht: true` öffnet er dort zuerst den
  *            Bericht (Fassung 42), wie „Seit dem …“ oder „Letzte 30 Tage“.
+ *   aktionen freiwillig statt `aktion`: mehrere solche Knöpfe nebeneinander
+ *            (Fassung 43).
  *
  * Gemerkt wird die zuletzt gezeigte Fassung im Gerätespeicher unter einem
  * eigenen Schlüssel, getrennt vom Tagebuch: Sie gehört zu diesem Gerät, nicht
@@ -22173,6 +23042,19 @@ export async function erinnernProbe({ holen = (...a) => fetch(...a) } = {}) {
 
 /** Die Neuerungen, die neueste oben. Neue Fassungen ergänzen hier einen Eintrag. */
 const NEUERUNGEN = [
+  {
+    fassung: 43,
+    titel: 'Praxen, Vorrat, Termine, Notrufnummern',
+    text: 'Unter „Mehr“ › „Meine Mittel“ legst du Praxen mit Telefonnummer an; beim Mittel steht dann, '
+      + 'wer es verschreibt, mit „📞 Anrufen“. Trägst du ein, wie viele noch da sind, zählt die App mit '
+      + 'und sagt eine Woche vorher auf „Tag“: Neues Rezept holen. Kommende Arzttermine mit eigenen '
+      + 'Fragen stehen unter „Arzttermine“, auf Wunsch im Kalender. Und oben auf „Tag“ die Notrufnummern.',
+    aktionen: [
+      { knopf: 'Zu den Praxen', reiter: 'mehr', ziel: 'aerzte-teil' },
+      { knopf: 'Zu den Terminen', reiter: 'mehr', ziel: 'termin-plan' },
+      { knopf: 'Zum Giftnotruf', reiter: 'mehr', ziel: 'notruf-karte' },
+    ],
+  },
   {
     fassung: 42,
     titel: 'Der Bericht als PDF',
@@ -22234,13 +23116,13 @@ const NEUERUNGEN = [
 ];
 
 /*
- * Die laufende Fassung, wie VERSION in sw.js (Fassung 42). Der Service Worker
+ * Die laufende Fassung, wie VERSION in sw.js (Fassung 43). Der Service Worker
  * nennt sie auch, aber erst, wenn er läuft – ohne ihn (Einzeldatei, gesperrte
  * Service Worker) und beim allerersten Öffnen gäbe es sonst keine. Beim Teilen
  * geht sie mit (js/app.js, teilenSenden). tests/test-stand.mjs prüft, dass sie
  * gleich VERSION ist; wer VERSION hochzählt, zählt sie mit.
  */
-const FASSUNG = 'v42';
+const FASSUNG = 'v43';
 
 /** Unter diesem Schlüssel steht im Gerätespeicher die zuletzt gezeigte Fassung. */
 const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';
@@ -22296,6 +23178,7 @@ function neuGezeigtMerken(fassung) {
  * Der Bericht behauptet nichts. Er zählt, und er sagt dazu, wie oft. Die
  * Einordnung macht die Praxis.
  */
+
 
 
 
@@ -23948,6 +24831,16 @@ function arztBericht(zustand, von, bis) {
   kurzZeilen.push('');
   zeilen.splice(kopfMarke, 0, ...kurzZeilen);
 
+  // Fassung 43: der nächste Termin und die eigenen Fragen – nur, wenn es
+  // welche gibt. Ein Tagebuch ohne sie bekommt Zeichen für Zeichen denselben
+  // Bericht wie vorher.
+  const termin = terminAbschnitt(zustand, bis);
+  if (termin) {
+    sag(termin.titel);
+    termin.zeilen.forEach((zl) => sag(zl));
+    sag();
+  }
+
   sag('---');
   sag('Selbst geführtes Tagebuch. Die Zahlen sind gezählt, nicht gedeutet;');
   sag('„auffällig" heißt hier nur: nach diesen Mahlzeiten stand im Mittel ein');
@@ -23959,6 +24852,31 @@ function arztBericht(zustand, von, bis) {
   sag('Verlauf in gebräuchliche Begriffe ein und stellt keine Diagnose – die');
   sag('genannten Möglichkeiten unterscheidet eine Untersuchung, nicht ein Tagebuch.');
   return zeilen.flatMap(berZeileKuerzen).join('\n');
+}
+
+/**
+ * Der Abschnitt „Termin und eigene Fragen“ (Fassung 43): der nächste
+ * kommende Termin ab `bis` und die offenen eigenen Fragen, in Ich-Form, wie
+ * sie eingetragen sind – oder null. Textbericht und PDF nehmen beide diesen
+ * Wortlaut.
+ *
+ * @returns {{titel: string, zeilen: string[]}|null}
+ */
+function terminAbschnitt(zustand, bis) {
+  const info = terminFuerBericht(zustand, bis);
+  if (!info) return null;
+  const zeilen = [];
+  if (info.termin) {
+    const t = info.termin;
+    zeilen.push(`  Nächster Termin: ${fmtDatum(t.am, true)}${t.um ? `, ${t.um} Uhr` : ''}`);
+    if (info.praxis) umbrochen(`Praxis: ${praxisName(info.praxis)}`, 66).forEach((zl, i) => zeilen.push(`  ${i ? '  ' : ''}${zl}`));
+    if (t.anlass) umbrochen(`Anlass: ${t.anlass}`, 66).forEach((zl, i) => zeilen.push(`  ${i ? '  ' : ''}${zl}`));
+  }
+  if (info.fragen.length) {
+    zeilen.push(`  ${info.termin ? 'Meine Fragen dazu' : 'Meine Fragen für den Termin'}:`);
+    info.fragen.forEach((f) => umbrochen(f, 64).forEach((zl, j) => zeilen.push(`  ${j ? '  ' : '- '}${zl}`)));
+  }
+  return { titel: 'TERMIN UND EIGENE FRAGEN', zeilen };
 }
 
 /** Dateiname für den Bericht – ohne Umlaute, damit ihn jedes System annimmt. */
@@ -24428,6 +25346,8 @@ const BP_ESSEN = [
 ];
 // Die Notizen stehen vollständig in der Tagestabelle.
 const BP_TABELLE = [/^NOTIZEN$/];
+// Fassung 43: Termin und eigene Fragen stehen als eigener Kasten oben.
+const BP_TERMIN = [/^TERMIN UND EIGENE FRAGEN$/];
 
 const bpPasst = (muster, titel) => muster.some((m) => m.test(titel));
 
@@ -24478,6 +25398,7 @@ function berichtPdfDaten(zustand, von, bis) {
     mittel: eingenommeneMittel(imZeitraum).map((v) => ({ ...v, form: mittelForm(v.name, zustand, imZeitraum, bis) })),
     paare: mittelPaare({ ...zustand, eintraege }, bis),
     tageListe: bpTage(imZeitraum, tageImZeitraum, blutungWorte, zustand),
+    termin: terminAbschnitt(zustand, bis),
   };
 }
 
@@ -25053,6 +25974,40 @@ function bpTabelle(s, b) {
   s.y += 10;
 }
 
+/* ---------- Termin und eigene Fragen (Fassung 43) ---------- */
+
+/** Der Kasten „Termin und eigene Fragen“ – im Wortlaut des Textberichts (terminAbschnitt). */
+function bpTermin(s, b) {
+  const p = s.pdf;
+  const f = s.f;
+  // Zeilen des Textberichts zu Absätzen: „- “ beginnt eine Frage, vier
+  // Leerzeichen setzen die vorige fort, alles andere steht für sich.
+  const teile = [];
+  b.termin.zeilen.forEach((zl) => {
+    if (zl.startsWith('  - ')) teile.push({ strich: true, text: zl.slice(4) });
+    else if (zl.startsWith('    ') && teile.length) teile[teile.length - 1].text += ` ${zl.trim()}`;
+    else teile.push({ strich: false, text: zl.trim() });
+  });
+  const hoehe = teile.reduce((h, t) => h + p.umbrechen(t.text, BP_IW - 40, 8.8).length * 11.4 + 2, 0) + 24;
+  s.ueberschrift('Termin und eigene Fragen', 'selbst eingetragen');
+  s.platz(Math.min(hoehe, (BP_UNTEN - BP_OBEN) * 0.6));
+  const start = s.y - 4;
+  const seite = p.aktuell;
+  s.y += 10;
+  teile.forEach((t) => {
+    if (t.strich) {
+      s.platz(11.4);
+      p.kreis(BP_M + 17, s.y - 3, 1.6, { fuellung: f.akzent });
+      s.absatz(t.text, { x: BP_M + 24, breite: BP_IW - 36 });
+    } else {
+      s.absatz(t.text, { x: BP_M + 12, breite: BP_IW - 24, fett: /^(Nächster Termin|Meine Fragen)/.test(t.text) });
+    }
+    s.y += 2;
+  });
+  if (p.aktuell === seite) p.rechteck(BP_M, start, BP_IW, s.y - start, { rand: f.akzent, linie: 0.9, radius: 6 });
+  s.y += 14;
+}
+
 /* ---------- Fußzeile ---------- */
 
 function bpFusszeilen(pdf, b, f) {
@@ -25083,15 +26038,22 @@ function berichtPdf(zustand, von, bis, { datum = new Date() } = {}) {
   bpKopf(s, b, datum);
   if (b.leer) {
     s.absatz(BP_LEER, { groesse: 11, farbe: f.leise });
+    if (b.termin) {
+      s.y += 10;
+      bpTermin(s, b);
+    }
   } else {
     const ab = b.teile.abschnitte;
     const genommen = new Set();
     const nimm = (muster) => ab.filter((a) => !genommen.has(a) && bpPasst(muster, a.titel)).map((a) => { genommen.add(a); return a; });
     ab.filter((a) => bpPasst(BP_UEBERBLICK, a.titel)).forEach((a) => genommen.add(a));
     ab.filter((a) => bpPasst(BP_TABELLE, a.titel)).forEach((a) => genommen.add(a));
+    ab.filter((a) => bpPasst(BP_TERMIN, a.titel)).forEach((a) => genommen.add(a));
     const oben = nimm(BP_OBEN_WORTLAUT);
     // Warnzeichen und Waage ganz oben, wie im Textbericht – vor den Zahlen.
     oben.filter((a) => /WARNZEICHEN|GEWICHT/.test(a.titel)).forEach((a) => bpWortlaut(s, a, { rahmen: a.titel.startsWith('!!') ? null : f.linie }));
+    // Dann der nächste Termin und die eigenen Fragen (Fassung 43), wenn es sie gibt.
+    if (b.termin) bpTermin(s, b);
     bpKacheln(s, b);
     bpVerlauf(s, b);
     bpStufen(s, b);
@@ -25279,8 +26241,17 @@ const ui = {
   // Flüchtig: Wer „Mehr" antippt, landet wieder auf „Mehr".
   anleitung: false,
   // Das offene Formular in der Karte „Meine Mittel" unter „Mehr":
-  // { id, mittel, dosis, tageszeit, bezug }, id null für ein neues.
+  // { id, mittel, dosis, tageszeit, bezug }, id null für ein neues. Seit der
+  // Fassung 43 dazu { praxis, stand, proTag, packung, vorher } (mittelFormVon).
   mittelForm: null,
+  // Fassung 43: die offenen Formulare für eine Praxis ({ id, name, fach, tel,
+  // adresse, notiz }) und einen kommenden Termin ({ am, um, praxis, anlass }),
+  // der Entwurf einer eigenen Frage und die Fragen aus „Muster“ zum
+  // Übernehmen (null, solange nicht geholt).
+  arztForm: null,
+  terminForm: null,
+  frageEntwurf: '',
+  fragenVorschlag: null,
   // Welcher Löschknopf gerade „Löschen?" fragt, als '<act>:<id>' – siehe
   // zweiterTipp(). Flüchtig: Eine Frage, die einen Neustart überlebt, wäre
   // eine, auf die man nach Tagen versehentlich antwortet.
@@ -25949,7 +26920,7 @@ function mittelFeldFokus() {
 function meineMittelZeigen({ formular = true } = {}) {
   store.einstellen('tab', 'mehr');
   Object.assign(ui, { bericht: null, sicherung: null, mittel: false, anleitung: false });
-  if (formular) ui.mittelForm = { id: null, mittel: '', dosis: '', tageszeit: null, bezug: null };
+  if (formular) ui.mittelForm = neueMittelForm();
   else if (ui.mittelForm && !ui.mittelForm.id) ui.mittelForm = null;
   zeichne();
   setTimeout(() => {
@@ -25992,6 +26963,12 @@ function fokusNachEntfernen(hatteFokus) {
 }
 
 /* ==================== Bausteine ==================== */
+
+/** Das leere Formular für ein neues Mittel unter „Meine Mittel“. */
+const neueMittelForm = () => ({
+  id: null, mittel: '', dosis: '', tageszeit: null, bezug: null, praxis: '', stand: '', proTag: '', packung: '',
+  vorher: { stand: '', proTag: '', packung: '' },
+});
 
 const knopf = (act, text, klasse = '', extra = '') => `<button type="button" class="btn ${klasse}" data-act="${act}" ${extra}>${text}</button>`;
 
@@ -26443,7 +27420,10 @@ function tagAnsicht(s) {
     ? { am: heuteISO(), rueckfrage: mitFrage ? frage.alleDran : [], neu: mitNeu } : null;
 
   return alterNameKarte(s) + umzugErgebnisKarte() + umzugHolenKarte(s) + startbildschirmKarte(s, 'tag')
-    + kopf + jetztZeile(s, iso) + sicherungKarte(iso) + wechselKarte(s, iso)
+    + kopf + jetztZeile(s, iso) + sicherungKarte(iso)
+    // Fassung 43: „Neues Rezept holen“ und der nächste Termin, nur heute.
+    + (heute ? rezeptKarten(s) + terminTagKarte(s) : '')
+    + wechselKarte(s, iso)
     + (mitFrage ? rueckfrageKarte(frage, s) : '') + (mitNeu ? v29Karte(s) : '')
     + planZeile(s, iso) + versuchZeile(s, iso)
     + provokationZeile(s, iso) + bilanz + zyklusZeile + kopfNachtragKarte(s, iso)
@@ -31439,6 +32419,27 @@ function erinnernKarte() {
     ? `${knopf('erinnern-zeiten', 'Uhrzeiten übernehmen')}${knopf('erinnern-probe', 'Probe schicken')}${knopf('erinnern-aus', 'Ausschalten', 'btn-ghost')}`
     : knopf('erinnern-ein', 'Einschalten', 'btn-primary')}</div>
     ${intervallTeil(z)}
+    ${rezeptErinnernTeil(z)}
+  </div>`;
+}
+
+/*
+ * Erinnerung ans Rezept (Fassung 43, js/erinnern.js): eine Mitteilung um 9 Uhr
+ * ab dem Tag, an dem für ein Mittel mit Vorrat ein Rezept fällig ist. An den
+ * Server geht nur dieses Datum.
+ */
+function rezeptErinnernTeil(z) {
+  const s = store.zustandLesen();
+  const an = !!(z.rezept && z.rezept.an);
+  const tag = rezeptTagJetzt(s);
+  const mitVorrat = vorraete(s.standardMittel, vorratOpt(s)).some((x) => !x.st.beiBedarf);
+  return `<div class="intervall" id="rezept-erinnern">
+    <p class="feld-name">Erinnerung ans Rezept</p>
+    <p class="klein">${an ? `Eingeschaltet${tag ? ` – ab ${esc(fmtDatum(tag, true))} um 9 Uhr, jeden Tag bis zur neuen Packung` : ''}.`
+    : 'Aus.'} Steht unter „Meine Mittel“ ein Vorrat, erinnert Body Check mit einer Mitteilung, sobald ein
+    Rezept fällig wird. Dafür geht nur ein Datum an den Server – nie, welches Mittel.</p>
+    ${mitVorrat ? '' : '<p class="klein">Noch bei keinem Mittel ein Vorrat mit „am Tag“ eingetragen.</p>'}
+    <div class="reihe">${an ? knopf('rezept-aus', 'Ausschalten', 'btn-ghost') : knopf('rezept-ein', 'Einschalten')}</div>
   </div>`;
 }
 
@@ -31631,7 +32632,11 @@ function mehrAnsicht(s) {
         <button type="button" class="strang-weg" data-act="termin-weg"
                 data-iso="${t}" aria-label="Termin löschen">×</button></span>
     </li>`).join('')}</ul>` : '<p class="klein">Noch keiner eingetragen.</p>'}
+    ${terminPlanTeil(s)}
+    ${fragenTeil(s)}
   </div>
+
+  ${notrufKarte(s)}
 
   <div class="karte">
     <h3>Auswertung</h3>
@@ -31911,6 +32916,367 @@ function wasserKarte(s) {
   </div>`;
 }
 
+/* ==================== Praxen, Vorrat, Termine, Notrufe (Fassung 43) ==================== */
+
+/*
+ * Was die Fassung 43 anzeigt – gerechnet wird in js/praxis.js und
+ * js/rezept.js, gespeichert im Tagebuch (store.js), damit Sicherung, Teilen
+ * und „Alles löschen“ es mitnehmen:
+ *
+ *   * oben auf „Tag“ die Notrufleiste (außerhalb von #view, in der Kopfleiste)
+ *   * auf „Tag“ die Karte „Neues Rezept holen“ und der nächste Termin
+ *   * unter „Meine Mittel“ die Praxis und der Vorrat je Mittel, darunter
+ *     „Ärzte und Praxen“
+ *   * unter „Arzttermine“ die kommenden Termine und die eigenen Fragen,
+ *     darunter die Karte „Notrufnummern“ mit dem Bundesland
+ *   * unter „Erinnerungen“ die Erinnerung ans Rezept
+ *
+ * Wer nichts davon einträgt, sieht unter „Tag“, „Verlauf“ und „Muster“ dieselbe
+ * App wie vorher (tests/test-gleich-v27.mjs).
+ */
+
+const praxisVon = (s, id) => (id ? (s.aerzte || []).find((a) => a.id === id) || null : null);
+
+/** Ein tel:-Link als Knopf – gewählt wird vom Telefon, nicht von der App. */
+function anrufKnopf(a, { text = '📞', klasse = 'btn btn-klein anruf' } = {}) {
+  if (!a || !a.tel) return '';
+  return `<a class="${klasse}" href="${esc(telLink(a.tel))}" aria-label="${esc(`${a.name} anrufen, ${a.tel}`)}">${esc(text)}</a>`;
+}
+
+/** Was die Vorratsrechnung braucht – derselbe Schlüssel wie bei „Noch eine Einnahme?“. */
+const vorratOpt = (s) => ({
+  eintraege: s.eintraege, alle: s.standardMittel, schluessel: store.einnahmeSchluessel, heute: heuteISO(),
+});
+
+/** Der früheste Tag, ab dem ein Rezept fällig ist – das Einzige, was an den Server geht. */
+const rezeptTagJetzt = (s) => rezeptTag(s.standardMittel, vorratOpt(s));
+
+/** „noch 8 Stück · reicht bis ca. Fr, 15.01.“ – oder ''. */
+function vorratSatz(st) {
+  if (!st) return '';
+  if (st.beiBedarf) return `bei Bedarf · ${stueckText(st.rest)} Stück notiert`;
+  return `noch ${stueckText(st.rest)} Stück · ${reichtText(st, (iso) => fmtDatum(iso), heuteISO())}`;
+}
+
+/** Eine Zahl fürs Eingabefeld: „0,5“ statt „½“. */
+const zahlFeld = (n) => (n === null || n === undefined || n === '' ? '' : String(n).replace('.', ','));
+
+/** Das Formular unter „Meine Mittel“ für ein bestehendes Mittel, mit Praxis und Vorrat. */
+function mittelFormVon(s, m) {
+  const st = m.vorrat ? vorratStand(m, vorratOpt(s)) : null;
+  const vorher = {
+    stand: st ? zahlFeld(st.rest) : '',
+    proTag: st ? zahlFeld(st.proTag) : '',
+    packung: st && st.packung ? zahlFeld(st.packung) : '',
+  };
+  return {
+    id: m.id,
+    mittel: m.mittel,
+    dosis: m.dosis || '',
+    tageszeit: m.tageszeit || null,
+    bezug: m.bezug || null,
+    praxis: m.praxis || '',
+    ...vorher,
+    vorher,
+  };
+}
+
+/** Die Felder für Praxis und Vorrat im Formular unter „Meine Mittel“. */
+function mittelFormPraxis(s, f) {
+  const praxen = s.aerzte || [];
+  const wahl = praxen.length ? `<label class="feld-name" for="mmPraxis">Wer verschreibt es?</label>
+    <select class="feld feld-breit" id="mmPraxis" data-act="mm-feld" data-feld="praxis">
+      <option value="">keine Praxis angegeben</option>
+      ${praxen.map((a) => `<option value="${esc(a.id)}"${f.praxis === a.id ? ' selected' : ''}>${esc(praxisName(a))}</option>`).join('')}
+    </select>` : '<p class="klein">Wer es verschreibt, lässt sich wählen, sobald unten unter „Ärzte und Praxen“ eine Praxis steht.</p>';
+  const feld = (id, feldName, text, wert) => `<label class="vorrat-feld">${text}
+      <input type="text" inputmode="decimal" class="feld" id="${id}" data-act="mm-feld" data-feld="${feldName}"
+             value="${esc(wert || '')}" autocomplete="off"></label>`;
+  return `${wahl}
+    <p class="feld-name">Vorrat – freiwillig</p>
+    <div class="vorrat-felder">
+      ${feld('mmStand', 'stand', 'Wie viele noch da', f.stand)}
+      ${feld('mmProTag', 'proTag', 'Wie viele am Tag', f.proTag)}
+      ${feld('mmPackung', 'packung', 'Packungsgröße', f.packung)}
+    </div>
+    <p class="klein">Halbe als 0,5. 0 am Tag heißt bei Bedarf – dann rechnet die App nichts vorher.
+    Sonst zählt sie jede Einnahme dieses Mittels ab jetzt mit; die App nimmt an, dass du es nimmst
+    wie eingetragen. Sieben Tage, bevor es aufgebraucht wäre, steht auf „Tag“ „Neues Rezept holen“.</p>`;
+}
+
+/**
+ * Den Vorrat aus dem Formular lesen: { vorrat } (auch null = entfernen),
+ * { gleich: true } wenn nichts geändert wurde, oder { fehler: Satz }.
+ */
+function vorratAusForm(f) {
+  const v = f.vorher || { stand: '', proTag: '', packung: '' };
+  const leer = (x) => !String(x || '').trim();
+  if (String(f.stand || '').trim() === v.stand && String(f.proTag || '').trim() === v.proTag
+    && String(f.packung || '').trim() === v.packung) return { gleich: true };
+  if (leer(f.stand) && leer(f.proTag) && leer(f.packung)) return { vorrat: null };
+  const stand = vorratZahl(f.stand, VORRAT_GRENZEN.stand);
+  const proTag = vorratZahl(f.proTag, VORRAT_GRENZEN.proTag);
+  const packung = leer(f.packung) ? null : vorratZahl(f.packung, VORRAT_GRENZEN.packung, 1);
+  if (stand === null) return { fehler: 'Wie viele sind noch da? Bitte eine Zahl, Halbe als 0,5.' };
+  if (proTag === null) return { fehler: 'Wie viele am Tag? Bitte eine Zahl – 0 heißt bei Bedarf.' };
+  if (!leer(f.packung) && packung === null) return { fehler: 'Die Packungsgröße bitte als Zahl ab 1.' };
+  return { vorrat: { stand, proTag, packung, seit: seitStempel() } };
+}
+
+/** Unter dem Namen eines Mittels: Praxis, Vorrat, Anrufen und „＋ Neue Packung“. */
+function mittelPraxisTeil(s, m, vorrat) {
+  const p = praxisVon(s, m.praxis);
+  const x = vorrat.find((v) => v.m.id === m.id);
+  const zeilen = [
+    p ? `<span class="zeile-tags">🩺 ${esc(praxisName(p))}</span>` : '',
+    x ? `<span class="zeile-tags vorrat-zeile${x.st.faellig ? ' warnend' : ''}">${esc(vorratSatz(x.st))}</span>` : '',
+  ].join('');
+  const knoepfe = [
+    p ? anrufKnopf(p, { text: '📞 Anrufen' }) : '',
+    x && x.st.packung ? knopf('vorrat-packung', `＋ Neue Packung (${esc(stueckText(x.st.packung))})`, 'btn-ghost btn-klein',
+      `data-id="${esc(m.id)}" aria-label="${esc(`Neue Packung von ${mittelName(m)}: ${stueckText(x.st.packung)} Stück dazu`)}"`) : '',
+  ].filter(Boolean).join('');
+  return { zeilen, knoepfe: knoepfe ? `<div class="mm-unter">${knoepfe}</div>` : '' };
+}
+
+/* ----- Ärzte und Praxen (in der Karte „Meine Mittel“) ----- */
+
+function arztFormular(f) {
+  const feld = (id, name, text, typ = 'text', extra = '') => `<label class="feld-name" for="${id}">${text}</label>
+    <input type="${typ}" class="feld feld-breit" id="${id}" data-act="arzt-feld" data-feld="${name}"
+           value="${esc(f[name] || '')}" autocomplete="off" ${extra}>`;
+  return `<div class="mittel-formular arzt-formular">
+    ${feld('arztName', 'name', 'Name der Praxis oder Ärztin, des Arztes', 'text', `maxlength="${ARZT_GRENZEN.name}" placeholder="z. B. Praxis am Markt"`)}
+    ${feld('arztFach', 'fach', 'Fach', 'text', `maxlength="${ARZT_GRENZEN.fach}" placeholder="z. B. Allgemeinmedizin"`)}
+    ${feld('arztTel', 'tel', 'Telefon', 'tel', `maxlength="${ARZT_GRENZEN.tel}" inputmode="tel"`)}
+    ${feld('arztAdresse', 'adresse', 'Adresse – freiwillig', 'text', `maxlength="${ARZT_GRENZEN.adresse}"`)}
+    ${feld('arztNotiz', 'notiz', 'Notiz – freiwillig', 'text', `maxlength="${ARZT_GRENZEN.notiz}" placeholder="z. B. Sprechzeiten"`)}
+    <div class="reihe">
+      ${knopf('arzt-speichern', f.id ? 'Speichern' : 'Hinzufügen', 'btn-primary')}
+      ${knopf('arzt-abbrechen', 'Abbrechen', 'btn-ghost')}
+    </div>
+  </div>`;
+}
+
+function aerzteTeil(s) {
+  const f = ui.arztForm;
+  const liste = (s.aerzte || []).map((a) => (f && f.id === a.id ? `<li class="mm-offen">${arztFormular(f)}</li>` : `<li>
+    <span>${esc(a.name)}<span class="zeile-tags">${[a.fach ? esc(a.fach) : '', a.tel ? `<span class="tel-nr">${esc(a.tel)}</span>` : '']
+    .filter(Boolean).join(' · ') || 'ohne Telefonnummer'}</span>${
+  a.adresse ? `<span class="zeile-tags">${esc(a.adresse)}</span>` : ''}${a.notiz ? `<span class="zeile-tags">${esc(a.notiz)}</span>` : ''}</span>
+    <span class="mm-knoepfe">
+      ${anrufKnopf(a)}
+      ${knopf('arzt-aendern', 'Ändern', 'btn-ghost btn-klein', `data-id="${esc(a.id)}" aria-label="${esc(a.name)} ändern"`)}
+      <span class="strang-weg-platz">${loeschKnopf('arzt-weg', a.id, {
+    normal: '×', frage: 'Entfernen?', sagt: `${a.name} entfernen`, klasse: 'strang-weg',
+  })}</span>
+    </span>
+  </li>`)).join('');
+  const voll = (s.aerzte || []).length >= AERZTE_HOECHSTENS;
+  return `<div class="praxis-teil" id="aerzte-teil">
+    <h4 class="teil-titel">Ärzte und Praxen</h4>
+    <p class="klein">Wer was verschreibt, mit Telefonnummer. Beim Mittel steht dann die Praxis, und
+    „📞 Anrufen“ wählt die Nummer.</p>
+    ${liste ? `<ul class="wartend meine-mittel">${liste}</ul>` : '<p class="klein">Noch keine angelegt.</p>'}
+    ${f && !f.id ? arztFormular(f) : ''}
+    ${f ? '' : (voll ? `<p class="klein">Mehr als ${AERZTE_HOECHSTENS} passen nicht hinein.</p>`
+    : `<div class="reihe">${knopf('arzt-neu', 'Praxis hinzufügen')}</div>`)}
+  </div>`;
+}
+
+/* ----- Kommende Termine und eigene Fragen (in der Karte „Arzttermine“) ----- */
+
+function terminFormular(s, f) {
+  const praxen = s.aerzte || [];
+  return `<div class="mittel-formular termin-formular">
+    <div class="vorrat-felder">
+      <label class="vorrat-feld">Tag
+        <input type="date" class="feld" id="terminAm" data-act="termin-feld" data-feld="am" min="${heuteISO()}" value="${esc(f.am || '')}"></label>
+      <label class="vorrat-feld">Uhrzeit
+        <input type="time" class="feld" id="terminUm" data-act="termin-feld" data-feld="um" value="${esc(f.um || '')}"></label>
+    </div>
+    ${praxen.length ? `<label class="feld-name" for="terminPraxis">Praxis</label>
+    <select class="feld feld-breit" id="terminPraxis" data-act="termin-feld" data-feld="praxis">
+      <option value="">keine angegeben</option>
+      ${praxen.map((a) => `<option value="${esc(a.id)}"${f.praxis === a.id ? ' selected' : ''}>${esc(praxisName(a))}</option>`).join('')}
+    </select>` : '<p class="klein">Praxen legst du unter „Meine Mittel“ › „Ärzte und Praxen“ an.</p>'}
+    <label class="feld-name" for="terminAnlass">Anlass – freiwillig</label>
+    <input type="text" class="feld feld-breit" id="terminAnlass" data-act="termin-feld" data-feld="anlass"
+           maxlength="${TERMIN_ANLASS_MAX}" value="${esc(f.anlass || '')}" placeholder="z. B. Kontrolle, Befund besprechen" autocomplete="off">
+    <div class="reihe">
+      ${knopf('termin-plan-speichern', 'Termin speichern', 'btn-primary')}
+      ${knopf('termin-plan-abbrechen', 'Abbrechen', 'btn-ghost')}
+    </div>
+  </div>`;
+}
+
+function terminPlanTeil(s) {
+  const heute = heuteISO();
+  const plan = kommendeTermine(s.terminPlan, heute);
+  const f = ui.terminForm;
+  const zeile = (t) => {
+    const p = praxisVon(s, t.praxis);
+    const unter = [p ? praxisName(p) : '', t.anlass].filter(Boolean).join(' · ');
+    return `<li class="mm-mit-form">
+      <span>${esc(fmtDatum(t.am, true))}${t.um ? `, ${esc(t.um)} Uhr` : ''}${unter ? `<span class="zeile-tags">${esc(unter)}</span>` : ''}</span>
+      <span class="mm-knoepfe"><span class="strang-weg-platz">${loeschKnopf('termin-plan-weg', t.id, {
+    normal: '×', frage: 'Löschen?', sagt: `Termin am ${fmtDatum(t.am, true)} löschen`, klasse: 'strang-weg',
+  })}</span></span>
+      <div class="mm-unter">
+        ${knopf('termin-ics', '📅 In den Kalender', 'btn-ghost btn-klein', `data-id="${esc(t.id)}"`)}
+        ${anrufKnopf(p, { text: '📞 Anrufen' })}
+      </div>
+    </li>`;
+  };
+  return `<div class="praxis-teil" id="termin-plan">
+    <h4 class="teil-titel">Kommende Termine</h4>
+    <p class="klein">In den ${TERMIN_VORLAUF} Tagen davor steht der Termin auf „Tag“. „In den Kalender“
+    legt ihn mit einer Erinnerung am Vortag in deinen Kalender. Ist er vorbei, steht sein Datum oben bei
+    den gewesenen.</p>
+    ${plan.length ? `<ul class="wartend meine-mittel">${plan.map(zeile).join('')}</ul>` : ''}
+    ${f ? terminFormular(s, f) : `<div class="reihe">${knopf('termin-plan-neu', 'Termin hinzufügen')}</div>`}
+  </div>`;
+}
+
+function fragenTeil(s) {
+  const fragen = s.eigeneFragen || [];
+  const vorschlag = ui.fragenVorschlag;
+  const zeile = (q) => `<li class="eigene-frage${q.erledigt ? ' erledigt' : ''}">
+    <button type="button" class="frage-haken" data-act="frage-umschalten" data-id="${esc(q.id)}"
+            aria-pressed="${q.erledigt}" aria-label="${esc(`${q.text} – ${q.erledigt ? 'besprochen, wieder öffnen' : 'abhaken'}`)}">
+      <span class="haken${q.erledigt ? ' ja' : ''}" aria-hidden="true">${q.erledigt ? '✓' : ''}</span><span class="frage-text">${esc(q.text)}</span>
+    </button>
+    <span class="strang-weg-platz">${loeschKnopf('frage-weg', q.id, {
+    normal: '×', frage: 'Löschen?', sagt: `Frage „${q.text}“ löschen`, klasse: 'strang-weg',
+  })}</span>
+  </li>`;
+  return `<div class="praxis-teil" id="eigene-fragen">
+    <h4 class="teil-titel">Fragen für den Termin</h4>
+    <p class="klein">Was du beim nächsten Termin ansprechen willst. Abgehakt heißt besprochen; die offenen
+    stehen im Bericht und im PDF unter „Termin und eigene Fragen“.</p>
+    ${fragen.length ? `<ul class="fragen-eigen">${fragen.map(zeile).join('')}</ul>` : ''}
+    <div class="frage-neu-reihe">
+      <input type="text" class="feld" id="frageNeu" data-act="frage-text" maxlength="${FRAGE_MAX}"
+             value="${esc(ui.frageEntwurf || '')}" placeholder="Eine Frage eintippen" autocomplete="off"
+             aria-label="Neue Frage für den Termin">
+      ${knopf('frage-neu', 'Hinzufügen')}
+    </div>
+    ${vorschlag ? (vorschlag.length ? `<p class="feld-name">Aus „Muster“ › „Fragen für den nächsten Termin“</p>
+      <ul class="wartend">${vorschlag.map((v, i) => `<li><span>${esc(v)}</span>
+        <span class="klein">${knopf('frage-uebernehmen', '＋', 'btn-ghost btn-klein', `data-i="${i}" aria-label="${esc(`Übernehmen: ${v}`)}"`)}</span></li>`).join('')}</ul>`
+    : '<p class="klein">Unter „Muster“ steht gerade keine Frage, die nicht schon hier ist.</p>')
+    : `<div class="reihe">${knopf('fragen-vorschlag', 'Fragen aus „Muster“ holen', 'btn-ghost')}</div>`}
+  </div>`;
+}
+
+/** Die Karte „Notrufnummern“ unter „Mehr“ – mit dem Bundesland für den Giftnotruf. */
+function notrufKarte(s) {
+  const gift = giftnotrufVon(s.bundesland);
+  return `<div class="karte" id="notruf-karte">
+    <h3>Notrufnummern</h3>
+    <p class="klein">Oben auf „Tag“ steht eine schmale Leiste zum Anrufen: 112 für den Notruf,
+    116 117 für den ärztlichen Bereitschaftsdienst außerhalb der Sprechzeiten, der Giftnotruf deines
+    Bundeslands und die TelefonSeelsorge (0800 111 0 111, kostenfrei, rund um die Uhr).</p>
+    <label class="feld-name" for="bundesland">Bundesland für den Giftnotruf</label>
+    <select class="feld feld-breit" id="bundesland" data-act="bundesland">
+      <option value="">bitte wählen</option>
+      ${BUNDESLAENDER.map(([k, name]) => `<option value="${k}"${s.bundesland === k ? ' selected' : ''}>${esc(name)}</option>`).join('')}
+    </select>
+    <p class="klein">${gift ? `Giftnotruf ${esc(gift.land)}: <a class="tel-link" href="tel:${esc(gift.waehlen)}">${esc(gift.zeigen)}</a>.`
+    : 'Die Giftinformationszentren sind nach Ländern aufgeteilt. Bis du wählst, führt „Giftnotruf“ in der Leiste hierher.'}
+    Bei Atemnot oder Bewusstlosigkeit immer 112.</p>
+  </div>`;
+}
+
+/** Die Notrufleiste oben auf „Tag“ (in der Kopfleiste, außerhalb von #view). */
+function notfallLeiste(s) {
+  const gift = giftnotrufVon(s.bundesland);
+  const nr = (n) => NOTRUFE.find((x) => x.id === n);
+  const tel = (waehlen, zeigen, name, klasse = '') => `<a class="notfall-nr${klasse}" href="tel:${esc(waehlen)}"
+      aria-label="${esc(`${name} anrufen`)}">${esc(zeigen)}</a>`;
+  return `${tel(nr('notruf').waehlen, '112', nr('notruf').name, ' notfall-112')}
+    ${tel(nr('bereitschaft').waehlen, '116 117', nr('bereitschaft').name)}
+    ${gift ? tel(gift.waehlen, 'Giftnotruf', `Giftnotruf ${gift.land} ${gift.zeigen}`)
+    : `<button type="button" class="notfall-nr" data-act="notfall-land"
+        aria-label="Giftnotruf – zuerst unter „Mehr“ das Bundesland wählen">Giftnotruf</button>`}
+    ${tel(nr('seelsorge').waehlen, 'Seelsorge', nr('seelsorge').name)}`;
+}
+
+/* ----- Auf „Tag“ ----- */
+
+/** „Neues Rezept holen: …“ – je Mittel, dessen Vorrat in REZEPT_VORLAUF Tagen aufgebraucht ist. */
+function rezeptKarten(s) {
+  return rezepteFaellig(s.standardMittel, vorratOpt(s)).map(({ m, st }) => {
+    const p = praxisVon(s, m.praxis);
+    return `<div class="karte rezept-karte">
+      <h3>Neues Rezept holen: ${esc(mittelName(m))}</h3>
+      <p class="klein">${esc(vorratSatz(st))}${p ? ` · verschreibt ${esc(praxisName(p))}` : ''}. Gezählt aus
+      deinen Einträgen seit ${esc(fmtDatum(st.seit.slice(0, 10)))} – die App nimmt an, dass du es nimmst
+      wie eingetragen.</p>
+      <div class="reihe">
+        ${anrufKnopf(p, { text: '📞 Anrufen', klasse: 'btn btn-klein btn-primary anruf' })}
+        ${st.packung ? knopf('vorrat-packung', `＋ Neue Packung (${esc(stueckText(st.packung))})`, 'btn-klein',
+    `data-id="${esc(m.id)}"`) : ''}
+        ${knopf('vorrat-aendern', 'Vorrat ändern', 'btn-ghost btn-klein', `data-id="${esc(m.id)}"`)}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/** Der nächste Termin, wenn er in den nächsten TERMIN_VORLAUF Tagen liegt. */
+function terminTagKarte(s) {
+  const t = baldigeTermine(s.terminPlan, heuteISO())[0];
+  if (!t) return '';
+  const p = praxisVon(s, t.praxis);
+  const offen = offeneFragen(s.eigeneFragen).length;
+  const unter = [p ? praxisName(p) : '', t.anlass, offen ? mehrzahl(offen, 'offene Frage', 'offene Fragen') : '']
+    .filter(Boolean).join(' · ');
+  return `<div class="karte termin-karte">
+    <h3>Termin ${esc(terminAbstand(t.tage))}: ${esc(fmtDatum(t.am))}${t.um ? `, ${esc(t.um)} Uhr` : ''}</h3>
+    ${unter ? `<p class="klein">${esc(unter)}</p>` : ''}
+    <div class="reihe">
+      ${anrufKnopf(p, { text: '📞 Anrufen' })}
+      ${knopf('termin-zeigen', 'Termin und Fragen', 'btn-ghost btn-klein')}
+    </div>
+  </div>`;
+}
+
+/** Nach „Mehr“ zu einer Stelle, unter die Kopfleiste gerollt. */
+function mehrZeigen(zielId) {
+  store.einstellen('tab', 'mehr');
+  Object.assign(ui, { bericht: null, sicherung: null, mittel: false, anleitung: false });
+  zeichne();
+  setTimeout(() => {
+    const ziel = document.getElementById(zielId);
+    if (!ziel) return;
+    const leiste = document.querySelector('.topbar');
+    const oben = leiste ? leiste.getBoundingClientRect().bottom : 0;
+    window.scrollTo(0, Math.max(0, ziel.getBoundingClientRect().top + window.scrollY - oben - 8));
+    const titel = ziel.querySelector('h3, h4') || ziel;
+    titel.setAttribute('tabindex', '-1');
+    titel.focus({ preventScroll: true });
+  }, 0);
+}
+
+/** Eine Datei teilen – im Tipp, ohne await davor; sonst herunterladen. */
+function dateiTeilen(inhalt, name, typ, titel) {
+  let datei = null;
+  try { datei = new File([inhalt], name, { type: typ }); } catch { datei = null; }
+  if (datei && navigator.share && navigator.canShare && navigator.canShare({ files: [datei] })) {
+    beschaeftigt += 1;
+    navigator.share({ files: [datei], title: titel })
+      .catch((fehler) => {
+        if (fehler && fehler.name === 'AbortError') return;
+        datenAusgeben(inhalt, name, typ);
+        melden('Das Teilen ging nicht – die Datei wurde stattdessen heruntergeladen.');
+      })
+      .finally(() => { beschaeftigt -= 1; });
+    return 'geteilt';
+  }
+  datenAusgeben(inhalt, name, typ);
+  return 'geladen';
+}
+
 /* ---------- Was die Mittel bewirken ---------- */
 
 /*
@@ -31939,6 +33305,7 @@ function meineMittelKarte(s) {
     ${wahl(ESSENSBEZUG, 'mm-bezug', f.bezug)}
     <p class="klein">Ohne Zeit trägt ein Tipp heute mit der jetzigen Uhrzeit ein,
     an einem anderen Tag öffnet sich der Bogen.</p>
+    ${mittelFormPraxis(s, f)}
     <div class="reihe">
       ${knopf('mm-speichern', f.id ? 'Speichern' : 'Hinzufügen', 'btn-primary')}
       ${knopf('mm-abbrechen', 'Abbrechen', 'btn-ghost')}
@@ -31966,16 +33333,22 @@ function meineMittelKarte(s) {
                 data-mittel="${esc(m.id)}" data-id="${x.id}" aria-pressed="${m.form === x.id}">${esc(x.name)}</button>`).join('')}</div>
     </div>`;
   };
-  const zeile = (m) => (f && f.id === m.id ? `<li class="mm-offen">${formular()}</li>` : `<li class="${formWahl(m) ? 'mm-mit-form' : ''}">
-    <span>${esc(mittelName(m))}<span class="zeile-tags">${esc(vorlageText(m) || 'ohne übliche Zeit')}</span></span>
+  // Fassung 43: Praxis und Vorrat unter dem Namen, Anrufen und „＋ Neue Packung“ darunter.
+  const vorrat = vorraete(s.standardMittel, vorratOpt(s));
+  const zeile = (m) => {
+    const pt = mittelPraxisTeil(s, m, vorrat);
+    return f && f.id === m.id ? `<li class="mm-offen">${formular()}</li>` : `<li class="${formWahl(m) || pt.knoepfe ? 'mm-mit-form' : ''}">
+    <span>${esc(mittelName(m))}<span class="zeile-tags">${esc(vorlageText(m) || 'ohne übliche Zeit')}</span>${pt.zeilen}</span>
     <span class="mm-knoepfe">
       ${knopf('meinmittel-aendern', 'Ändern', 'btn-ghost btn-klein', `data-id="${esc(m.id)}" aria-label="${esc(mittelName(m))} ändern"`)}
       <span class="strang-weg-platz">${loeschKnopf('meinmittel-weg', m.id, {
     normal: '×', frage: 'Entfernen?', sagt: `${mittelName(m)} entfernen`, klasse: 'strang-weg',
   })}</span>
     </span>
+    ${pt.knoepfe}
     ${formWahl(m)}
-  </li>`);
+  </li>`;
+  };
   // Alle Hinweise zu Paaren, auch die schon gelesenen und die der Stufen B
   // und C – hier ist die Stelle, an der man sie wiederfindet.
   const hinweise = wechselHinweise(s.standardMittel, s.eintraege, heuteISO());
@@ -31996,6 +33369,7 @@ function meineMittelKarte(s) {
     ${f ? '' : (voll
     ? `<p class="klein">${vollSatzHier(s)}</p>`
     : `<div class="reihe">${knopf('meinmittel-neu', 'Mittel hinzufügen')}</div>`)}
+    ${aerzteTeil(s)}
   </div>`;
 }
 
@@ -33400,6 +34774,8 @@ function neuHTML(liste) {
           <h3>${esc(x.titel)}</h3>
           <p class="klein">${esc(x.text)}</p>
           ${x.aktion ? knopf('neu-aktion', esc(x.aktion.knopf), 'btn-ghost', `data-fassung="${Number(x.fassung)}"`) : ''}
+          ${Array.isArray(x.aktionen) ? `<div class="reihe">${x.aktionen.map((a, i) => knopf('neu-aktion', esc(a.knopf), 'btn-ghost',
+    `data-fassung="${Number(x.fassung)}" data-i="${i}"`)).join('')}</div>` : ''}
         </div>`).join('')}
       </div>
       <div class="neu-fuss">${knopf('neu-verstanden', 'Verstanden', 'btn-primary btn-block', 'id="neu-verstanden"')}</div>
@@ -33648,6 +35024,18 @@ function male() {
   ui.gezeigt = null;
   const s = store.zustandLesen();
   themaSetzen(themaVon(s.theme));
+
+  // Fassung 43: die Notrufnummern oben, nur auf „Tag“ – in der Kopfleiste
+  // neben dem Namen (statt „bleibt auf diesem Gerät“), außerhalb von #view.
+  // Die Kopfleiste wird dadurch nicht höher, und nichts darunter rutscht.
+  const notfallEl = document.getElementById('notfall');
+  const notfallZeigen = !!s.begruesst && (REITER.some((r) => r.id === s.tab) ? s.tab : 'heute') === 'heute';
+  if (notfallEl) {
+    notfallEl.hidden = !notfallZeigen;
+    notfallEl.innerHTML = notfallZeigen ? notfallLeiste(s) : '';
+    const kopf = notfallEl.closest('.topbar');
+    if (kopf) kopf.classList.toggle('mit-notfall', notfallZeigen);
+  }
 
   if (!s.begruesst) {
     viewEl.innerHTML = willkommen();
@@ -34317,7 +35705,9 @@ const AKTION = {
   'neu-verstanden': () => neuSchliessen(),
   'neu-aktion': (el) => {
     const x = (ui.neu || []).find((n) => String(n.fassung) === el.dataset.fassung);
-    neuSchliessen(x ? x.aktion : null);
+    // Fassung 43: mehrere Knöpfe je Neuerung, unterschieden an data-i.
+    const a = x && el.dataset.i != null && Array.isArray(x.aktionen) ? x.aktionen[Number(el.dataset.i)] : null;
+    neuSchliessen(a || (x ? x.aktion : null));
   },
   los: () => {
     // Ein neues Tagebuch braucht kein „Neu in Body Check“ – die Begrüßung
@@ -34882,16 +36272,14 @@ const AKTION = {
   // Vom Satz auf dem Tag-Reiter direkt zur Karte unter „Mehr" (siehe meineMittelZeigen).
   'meine-mittel-zeigen': () => meineMittelZeigen(),
   'meinmittel-neu': () => {
-    ui.mittelForm = { id: null, mittel: '', dosis: '', tageszeit: null, bezug: null };
+    ui.mittelForm = neueMittelForm();
     zeichne();
     mittelFeldFokus();
   },
   'meinmittel-aendern': (el) => {
     const m = store.zustandLesen().standardMittel.find((x) => x.id === el.dataset.id);
     if (!m) return;
-    ui.mittelForm = {
-      id: m.id, mittel: m.mittel, dosis: m.dosis || '', tageszeit: m.tageszeit || null, bezug: m.bezug || null,
-    };
+    ui.mittelForm = mittelFormVon(store.zustandLesen(), m);
     zeichne();
     mittelFeldFokus();
   },
@@ -34928,8 +36316,17 @@ const AKTION = {
   'mm-speichern': () => {
     const f = ui.mittelForm;
     if (!f) return;
+    // Fassung 43: Praxis und Vorrat. Der Vorrat nur, wenn sich daran etwas
+    // geändert hat – sonst zählt er weiter ab dem Zeitpunkt, an dem er
+    // eingetragen wurde.
+    const v = vorratAusForm(f);
+    if (v.fehler) { melden(v.fehler); return; }
+    const vorlage = {
+      mittel: f.mittel, dosis: f.dosis, tageszeit: f.tageszeit, bezug: f.bezug, praxis: f.praxis || null,
+      ...(v.gleich ? {} : { vorrat: v.vorrat }),
+    };
     const wechselVorher = wechselStand();
-    const r = f.id ? store.standardAendern(f.id, f) : store.standardMerken(f);
+    const r = f.id ? store.standardAendern(f.id, vorlage) : store.standardMerken(vorlage);
     if (r.fehler === 'leer') { melden('Wie heißt das Mittel?'); return; }
     if (r.fehler === 'voll') {
       melden(vollMeldung(store.zustandLesen()));
@@ -34942,6 +36339,138 @@ const AKTION = {
       : 'Bei deinen Mitteln gemerkt. Eingetragen ist damit noch nichts – das macht ein Tipp auf dem Tag-Reiter.')
       + wechselZusatz(wechselVorher));
     zeichne();
+  },
+  /* ----- Fassung 43: Praxen, Vorrat, Termine, Fragen, Notrufe ----- */
+  'arzt-neu': () => {
+    ui.arztForm = { id: null, name: '', fach: '', tel: '', adresse: '', notiz: '' };
+    zeichne();
+    setTimeout(() => { const f = document.getElementById('arztName'); if (f) f.focus(); }, 0);
+  },
+  'arzt-aendern': (el) => {
+    const a = (store.zustandLesen().aerzte || []).find((x) => x.id === el.dataset.id);
+    if (!a) return;
+    ui.arztForm = { ...a };
+    zeichne();
+    setTimeout(() => { const f = document.getElementById('arztName'); if (f) f.focus(); }, 0);
+  },
+  'arzt-abbrechen': () => { ui.arztForm = null; zeichne(); },
+  'arzt-speichern': () => {
+    const f = ui.arztForm;
+    if (!f) return;
+    if (String(f.tel || '').trim() && !telSauber(f.tel)) {
+      melden('Die Telefonnummer bitte nur mit Ziffern, Leerzeichen, + , / oder -.');
+      return;
+    }
+    const r = store.arztSpeichern(f);
+    if (r.fehler === 'leer') { melden('Wie heißt die Praxis?'); return; }
+    if (r.fehler === 'voll') { melden(`Mehr als ${AERZTE_HOECHSTENS} Praxen passen nicht hinein.`); return; }
+    ui.arztForm = null;
+    melden(f.id ? 'Geändert.' : 'Praxis angelegt. Beim Mittel wählst du sie unter „Ändern“.');
+    zeichne();
+  },
+  'arzt-weg': (el) => {
+    if (!zweiterTipp(el)) return;
+    store.arztEntfernen(el.dataset.id);
+    if (ui.arztForm && ui.arztForm.id === el.dataset.id) ui.arztForm = null;
+    melden('Praxis entfernt. Mittel und Termine bleiben, nur ohne Praxis.');
+    zeichne();
+  },
+  'vorrat-packung': (el) => {
+    const s = store.zustandLesen();
+    const m = s.standardMittel.find((x) => x.id === el.dataset.id);
+    const st = m && m.vorrat ? vorratStand(m, vorratOpt(s)) : null;
+    if (!st || !st.packung) return;
+    const neu = neuePackung(m, st.packung, vorratOpt(s));
+    if (!neu || !store.vorratSetzen(m.id, neu)) return;
+    const nachher = vorratStand({ ...m, vorrat: neu }, vorratOpt(store.zustandLesen()));
+    melden(`${stueckText(st.packung)} Stück dazu – ${vorratSatz(nachher)}.`);
+    zeichne();
+  },
+  'vorrat-aendern': (el) => {
+    const s = store.zustandLesen();
+    const m = s.standardMittel.find((x) => x.id === el.dataset.id);
+    if (!m) return;
+    ui.mittelForm = mittelFormVon(s, m);
+    meineMittelZeigen({ formular: false });
+    setTimeout(() => { const f = document.getElementById('mmStand'); if (f) { insBild(f, f); f.focus({ preventScroll: true }); } }, 0);
+  },
+  'termin-plan-neu': () => {
+    ui.terminForm = { am: '', um: '', praxis: '', anlass: '' };
+    zeichne();
+    setTimeout(() => { const f = document.getElementById('terminAm'); if (f) f.focus(); }, 0);
+  },
+  'termin-plan-abbrechen': () => { ui.terminForm = null; zeichne(); },
+  'termin-plan-speichern': () => {
+    const f = ui.terminForm;
+    if (!f) return;
+    if (!istISO(f.am) || f.am < heuteISO()) { melden('Welcher Tag? Bitte heute oder einen späteren Tag wählen.'); return; }
+    if (f.um && !istUhr(f.um)) { melden('Die Uhrzeit bitte als Stunde und Minute.'); return; }
+    const r = store.terminPlanSpeichern({ am: f.am, um: f.um, praxis: f.praxis || null, anlass: f.anlass });
+    if (r.fehler) { melden(r.fehler === 'voll' ? 'Mehr Termine passen nicht hinein.' : 'Das ging nicht – bitte einen Tag wählen.'); return; }
+    ui.terminForm = null;
+    melden(`Termin am ${fmtDatum(f.am, true)} gespeichert.`);
+    zeichne();
+  },
+  'termin-plan-weg': (el) => {
+    if (!zweiterTipp(el)) return;
+    store.terminPlanLoeschen(el.dataset.id);
+    melden('Termin gelöscht.');
+    zeichne();
+  },
+  // Im Tipp gebaut und geteilt, ohne await davor – sonst öffnet iOS kein Teilen-Blatt.
+  'termin-ics': (el) => {
+    const s = store.zustandLesen();
+    const t = (s.terminPlan || []).find((x) => x.id === el.dataset.id);
+    if (!t) return;
+    const ics = terminIcs(t, praxisVon(s, t.praxis), Date.now());
+    if (dateiTeilen(ics, terminIcsName(t), 'text/calendar', 'Arzttermin') === 'geladen') {
+      melden('Kalenderdatei erstellt – öffnen, dann „Hinzufügen“.');
+    }
+  },
+  'termin-zeigen': () => mehrZeigen('termin-plan'),
+  'frage-neu': () => {
+    const feld = document.getElementById('frageNeu');
+    const text = feld ? feld.value : ui.frageEntwurf;
+    const r = store.frageAnlegen(text);
+    if (r.fehler === 'leer') { melden('Erst die Frage eintippen.'); return; }
+    if (r.fehler === 'schon') { melden('Diese Frage steht schon da.'); return; }
+    if (r.fehler === 'voll') { melden('Mehr Fragen passen nicht hinein – erledigte löschen.'); return; }
+    ui.frageEntwurf = '';
+    zeichne();
+    setTimeout(() => { const f = document.getElementById('frageNeu'); if (f) f.focus({ preventScroll: true }); }, 0);
+  },
+  'frage-umschalten': (el) => { store.frageUmschalten(el.dataset.id); zeichne(); },
+  'frage-weg': (el) => {
+    if (!zweiterTipp(el)) return;
+    store.frageLoeschen(el.dataset.id);
+    zeichne();
+  },
+  // Die Fragen, die „Muster“ aus dem Tagebuch ableitet, zum Übernehmen – nur die noch nicht eigenen.
+  'fragen-vorschlag': () => {
+    const s = store.zustandLesen();
+    const da = new Set((s.eigeneFragen || []).map((f) => f.text.toLowerCase()));
+    let fragen = [];
+    try { fragen = musterDaten(s).bild.fragen || []; } catch { fragen = []; }
+    ui.fragenVorschlag = fragen.filter((f) => !da.has(String(f).toLowerCase()));
+    zeichne();
+  },
+  'frage-uebernehmen': (el) => {
+    const text = (ui.fragenVorschlag || [])[Number(el.dataset.i)];
+    if (!text) return;
+    store.frageAnlegen(text);
+    ui.fragenVorschlag = ui.fragenVorschlag.filter((x) => x !== text);
+    zeichne();
+  },
+  'notfall-land': () => mehrZeigen('notruf-karte'),
+  'rezept-ein': () => {
+    const s = store.zustandLesen();
+    erinnernRezeptEin(rezeptTagJetzt(s), s.eintraege, heuteISO(), { ios: istApfel() })
+      .then(() => melden('Die Erinnerung ans Rezept ist an.'), (e) => melden(e && e.message ? e.message : 'Ging nicht.'))
+      .then(() => zeichne());
+  },
+  'rezept-aus': () => {
+    erinnernRezeptAus(store.zustandLesen().eintraege, heuteISO())
+      .then(() => { melden('Die Erinnerung ans Rezept ist aus.'); zeichne(); });
   },
   'zeit-tageszeit': (el) => {
     const t = TAGESZEITEN.find((x) => x.id === el.dataset.id);
@@ -36185,6 +37714,15 @@ function eingabe(ev) {
     // Der Name in der Rückfrage – wie oben ohne Neuzeichnen.
     case 'rueckfrage-feld': if (ui.rueckfrage) ui.rueckfrage.eigen = wert; break;
     case 'mm-dosis': if (ui.mittelForm) ui.mittelForm.dosis = wert; break;
+    // Fassung 43: Praxis und Vorrat im Formular, die Formulare für eine Praxis
+    // und einen Termin, die neue Frage – alle ohne Neuzeichnen.
+    case 'mm-feld': if (ui.mittelForm) ui.mittelForm[el.dataset.feld] = wert; break;
+    case 'arzt-feld': if (ui.arztForm) ui.arztForm[el.dataset.feld] = wert; break;
+    case 'termin-feld': if (ui.terminForm) ui.terminForm[el.dataset.feld] = wert; break;
+    case 'frage-text': ui.frageEntwurf = wert; break;
+    case 'bundesland':
+      if (ev.type === 'change') { store.bundeslandSetzen(wert || null); zeichne(); }
+      break;
     case 'tag-datum':
       if (istISO(wert)) { ui.tag = wert; zeichne(); }
       break;
@@ -36450,11 +37988,23 @@ store.horche(() => teilenSenden());
 let erinnernUhr = 0;
 function erinnernMelden() {
   clearTimeout(erinnernUhr);
-  erinnernUhr = setTimeout(() => { erinnernStand(store.zustandLesen().eintraege, heuteISO()); }, 3000);
+  erinnernUhr = setTimeout(() => {
+    const s = store.zustandLesen();
+    // Nacheinander: Beide schreiben denselben Gerätespeicher. Das Rezept nur
+    // mit eingeschalteter Erinnerung (erinnernRezeptStand fragt selbst).
+    erinnernStand(s.eintraege, heuteISO())
+      .then(() => erinnernRezeptStand(rezeptTagJetzt(store.zustandLesen()), store.zustandLesen().eintraege, heuteISO()));
+  }, 3000);
 }
 store.horche(erinnernMelden);
 window.addEventListener('online', erinnernMelden);
 erinnernMelden();
+// Fassung 43: Geplante Termine, deren Tag vorbei ist, wandern in die Liste
+// der gewesenen Arzttermine – beim Start und beim Wiederöffnen.
+store.terminePflegen(heuteISO());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') store.terminePflegen(heuteISO());
+});
 window.addEventListener('online', () => teilenSenden(true));
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') teilenSenden(true);

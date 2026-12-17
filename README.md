@@ -1708,6 +1708,74 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 43
+
+Für alle, die regelmäßig etwas verschrieben bekommen, mehrere Praxen im Blick
+behalten und im Notfall nicht erst suchen wollen. Vier Teile, alle freiwillig;
+wer nichts davon einträgt, sieht unter „Tag“, „Verlauf“ und „Muster“ dieselbe
+App wie vorher.
+
+**Ärzte und Praxen mit Anruf.** Unter „Mehr“ › „Meine Mittel“ steht unten
+„Ärzte und Praxen“: Name, Fach, Telefon, auf Wunsch Adresse und Notiz,
+anlegen, ändern, entfernen (höchstens 20). Beim Ändern eines Mittels lässt
+sich wählen, wer es verschreibt; beim Mittel steht dann „🩺 Name · Fach“ und
+ein Knopf „📞 Anrufen“ – ein gewöhnlicher `tel:`-Link, gewählt wird vom
+Telefon. Wird eine Praxis entfernt, bleiben Mittel und Termine, nur ohne sie.
+
+**Vorrat und Rezept – reines Zählen.** Ebenfalls beim Mittel, freiwillig:
+wie viele noch da sind, wie viele am Tag (Halbe als 0,5; 0 heißt bei Bedarf,
+dann rechnet die App nichts vorher) und die Packungsgröße. Ab dann zählt
+jede Einnahme dieses Mittels im Tagebuch – mit demselben Schlüssel wie die
+Frage „Noch eine Einnahme?“ (`einnahmeSchluessel`), zwei Knöpfe desselben
+Mittels sind ein Vorrat, an einem Tag zählt höchstens die Menge „am Tag“.
+Beim Mittel steht „noch N Stück · reicht bis ca. …“. Sieben Tage, bevor es
+aufgebraucht wäre, steht auf „Tag“ die Karte „Neues Rezept holen: …“ mit
+dem Anruf bei der Praxis und „＋ Neue Packung“ (zählt die Packungsgröße
+dazu). Die App nimmt an, dass du es nimmst wie eingetragen; ein Tag ohne
+Eintrag verbraucht nichts. Sie sagt nie, wie viel genommen werden soll.
+Gerechnet wird in `js/rezept.js`.
+
+**Erinnerung ans Rezept.** Unter „Mehr“ › „Erinnerungen“ lässt sie sich
+einschalten. An den Server geht dafür nur ein Datum – der früheste Tag, an
+dem ein Rezept fällig wird (`p_rezept_tag`), nie welches Mittel; die
+Mitteilung sagt allgemein „Ein Mittel geht bald zur Neige – Zeit fürs neue
+Rezept.“ Ab diesem Tag kommt sie um 9 Uhr, einmal am Tag, bis die App ein
+neues Datum schickt (etwa nach „＋ Neue Packung“) oder sie ausgeschaltet
+wird. Ist sie aus, schickt die App das Feld gar nicht – so läuft sie auch
+mit einem Server, der es noch nicht kennt.
+
+**Termine und eigene Fragen.** In der Karte „Arzttermine“ stehen unter den
+gewesenen jetzt die kommenden: Tag, Uhrzeit, Praxis aus der Liste, Anlass.
+Liegt einer in den nächsten 14 Tagen, steht er auf „Tag“. „📅 In den
+Kalender“ legt eine `.ics`-Datei an (Ortszeit ohne Zeitzone, feste UID je
+Termin, Erinnerung am Vortag) und teilt sie, ohne Teilen-Blatt als Download –
+ohne Netz. Die eigenen Fragen stehen nicht darin. Darunter „Fragen für den
+Termin“: eintippen, abhaken, löschen; „Fragen aus „Muster“ holen“ übernimmt
+auf Wunsch die Fragen, die „Muster“ schon vorschlägt, statt eine zweite
+Liste daneben zu führen. Der nächste Termin und die offenen Fragen stehen
+im PDF und im Textbericht als „Termin und eigene Fragen“ – nur, wenn es sie
+gibt; sonst ist der Bericht Zeichen für Zeichen derselbe (Gold). Ist ein
+Termin vorbei, wandert sein Datum zu den gewesenen.
+
+**Notrufnummern.** Oben auf „Tag“, in der Kopfleiste neben dem Namen (an
+Stelle von „bleibt auf diesem Gerät“): 112, 116 117 (ärztlicher
+Bereitschaftsdienst), Giftnotruf und TelefonSeelsorge (0800 111 0 111) –
+alles `tel:`-Links. Die Kopfleiste wird dadurch nicht höher, nichts darunter
+rutscht; auf schmalen Telefonen lässt sich die Reihe seitlich wischen. Der Giftnotruf hängt vom Bundesland
+ab; gewählt wird es einmal unter „Mehr“ › „Notrufnummern“, bis dahin führt
+„Giftnotruf“ dorthin. Die Nummern der Giftinformationszentren stehen in
+`js/praxis.js`. Die Warnzeichen mit 112 bleiben, wie sie waren.
+
+Alles steht im Tagebuch (`aerzte`, `terminPlan`, `eigeneFragen`,
+`bundesland`, je Mittel `praxis` und `vorrat`) und zieht damit mit
+Sicherung, Teilen und „Alles löschen“ um; ältere Stände laden ohne sie.
+`tests/test-gleich-v27.mjs` nimmt die neuen Teile unter „Mehr“ wie bei den
+Fassungen 31 und 36 vor dem Vergleich heraus und prüft für sich, dass sie
+dastehen.
+
+Neue Tests `test-vorrat.mjs` und `test-praxis.mjs`; `test-neu.mjs` kennt die
+Neuerung und ihre drei Knöpfe.
+
 ### Neu in der Fassung 42
 
 **Der Bericht als PDF.** Für alle, die ihrer Ärztin oder ihrem Arzt eine
@@ -3587,6 +3655,8 @@ den Rückgabewert.
 | `test-erinnern.mjs` | Erinnerungen: aus ohne Anfrage; Einschalten legt Abo und drei Uhrzeiten ab; danach nur, welche Mahlzeiten erledigt sind, nie was; Ausschalten meldet ab; „Alle X Tage“ mit Vorgaben, nur 7–90 Tage, Text ohne Steuerzeichen, allein oder mit den Mahlzeiten, Ausschalten nimmt sie heraus, beides aus meldet ab |
 | `test-doppelt.mjs` | Noch eine Einnahme? Gleicher Name in anderer Schreibweise und Stärke fragt, mit Uhrzeiten und ohne Dosis; „Abbrechen“ und Escape speichern nichts und lassen den Bogen, wie er war; „Ja, noch eine“ speichert genau einmal; ein Nachtrag fragt mit seinem Tag; ein anderes Mittel und das Ändern fragen nicht; ein echter Dialog mit gefangenem Fokus; keine Anfrage nach draußen |
 | `test-bericht-pdf.mjs` | der Bericht als PDF: gültiger Aufbau (xref, Seitenzahl wie `/Count`), fünf Seiten für einen Monat, Titel, Zeitraum, Beschwerden, Mittel und Notiz im Text, Fußzeile mit „keine Diagnose“ und Seitenzahl auf jeder Seite, nirgends NaN oder undefined, keine Empfehlung; dieselben Zahlen wie der Textbericht und jede Zeile seiner Abschnitte mit Spalten wörtlich; leeres Tagebuch eine Seite, 90 Tage mit der Tabelle über mehrere Seiten und jedem Tag darin; in der App „Als PDF teilen“ erst in der Karte des Berichts, für dessen Zeitraum, mit `navigator.share` und einer Datei vom Typ `application/pdf` noch im Tipp, ohne Teilen als Download, auch in der Ein-Datei-Fassung, ohne Anfrage nach draußen |
+| `test-vorrat.mjs` | Fassung 43 ohne Browser: Vorrat zählen ab „seit“ mit `einnahmeSchluessel`, höchstens „am Tag“ je Tag, 0,5 am Tag, zwei Knöpfe, bei Bedarf ohne Vorhersage, „reicht bis“, Rezept sieben Tage vorher, ＋ Neue Packung; `tel:`-Links, Notrufnummern und Giftnotruf je Land; kommende Termine, `.ics` (VCALENDAR, Ortszeit, feste UID, VALARM, 75 Bytes je Zeile); „Termin und eigene Fragen“ in Textbericht und PDF nur mit Daten |
+| `test-praxis.mjs` | Fassung 43 in der App: Notrufleiste oben auf „Tag“, Bundesland für den Giftnotruf, „Neues Rezept holen“ mit Anruf und ＋ Neue Packung, Termin auf „Tag“, Praxen anlegen, ändern, entfernen, Praxis und Vorrat beim Mittel (0,5 und bei Bedarf), „In den Kalender“ per `navigator.share` noch im Tipp und als Download, eigene Fragen, Erinnerung ans Rezept mit `p_rezept_tag` nur eingeschaltet, Sicherung und „Alles löschen“, Ein-Datei-Fassung |
 | `test-wobei.mjs` | „Wann?“ und „Dabei?“ im Beschwerdebogen: mehrfach wählbar, gespeichert, abwählbar beim Ändern, in der Zeile genannt; die Karte „Wann und wobei“ zählt ab der ersten Angabe mit Anteil und ohne Schluss; dasselbe Tagebuch ohne die Angaben ergibt unter „Muster“ denselben Text |
 | `test-ruhe.mjs` | die vier Übungen unter „Ruhe“ außer dem Atmen: Wahl, Start, Schrittfolge mit nachgestellter Uhr, „Beenden“, Reiterwechsel, stummer Betrieb, Timer der Wärme mit 10, 20 und 30 Minuten, keine Anfrage nach draußen |
 | `test-neu.mjs` | das Pop-up „Neu in Body Check“: erscheint mit Einträgen und nicht ohne, nie nach der Begrüßung; ein echter Dialog mit gefangenem Fokus und inertem Hintergrund; „Verstanden“ hält es weg, auch nach dem Neuladen, und nichts davon steht in der Sicherung; eine nachgestellte künftige Neuerung bringt es mit nur ihr zurück; Escape schließt; die Knöpfe führen zu „Ruhe“, zur Karte „Erinnerungen“, zur Karte „Farbe“, zu „Alle X Tage“ und in den geöffneten Bericht mit „Als PDF teilen“; über einem offenen Bogen wartet es, nach der Frage zum Teilen kommt es erst beim nächsten Öffnen; auch in der Ein-Datei-Fassung; keine Anfrage nach draußen |

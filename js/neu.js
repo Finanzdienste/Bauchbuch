@@ -23,6 +23,8 @@
  *            wird. Der Knopf schließt das Pop-up und merkt die Fassung wie
  *            „Verstanden“. Mit `bericht: true` öffnet er dort zuerst den
  *            Bericht (Fassung 42), wie „Seit dem …“ oder „Letzte 30 Tage“.
+ *   aktionen freiwillig statt `aktion`: mehrere solche Knöpfe nebeneinander
+ *            (Fassung 43).
  *
  * Gemerkt wird die zuletzt gezeigte Fassung im Gerätespeicher unter einem
  * eigenen Schlüssel, getrennt vom Tagebuch: Sie gehört zu diesem Gerät, nicht
@@ -40,6 +42,19 @@
 
 /** Die Neuerungen, die neueste oben. Neue Fassungen ergänzen hier einen Eintrag. */
 export const NEUERUNGEN = [
+  {
+    fassung: 43,
+    titel: 'Praxen, Vorrat, Termine, Notrufnummern',
+    text: 'Unter „Mehr“ › „Meine Mittel“ legst du Praxen mit Telefonnummer an; beim Mittel steht dann, '
+      + 'wer es verschreibt, mit „📞 Anrufen“. Trägst du ein, wie viele noch da sind, zählt die App mit '
+      + 'und sagt eine Woche vorher auf „Tag“: Neues Rezept holen. Kommende Arzttermine mit eigenen '
+      + 'Fragen stehen unter „Arzttermine“, auf Wunsch im Kalender. Und oben auf „Tag“ die Notrufnummern.',
+    aktionen: [
+      { knopf: 'Zu den Praxen', reiter: 'mehr', ziel: 'aerzte-teil' },
+      { knopf: 'Zu den Terminen', reiter: 'mehr', ziel: 'termin-plan' },
+      { knopf: 'Zum Giftnotruf', reiter: 'mehr', ziel: 'notruf-karte' },
+    ],
+  },
   {
     fassung: 42,
     titel: 'Der Bericht als PDF',
@@ -101,13 +116,13 @@ export const NEUERUNGEN = [
 ];
 
 /*
- * Die laufende Fassung, wie VERSION in sw.js (Fassung 42). Der Service Worker
+ * Die laufende Fassung, wie VERSION in sw.js (Fassung 43). Der Service Worker
  * nennt sie auch, aber erst, wenn er läuft – ohne ihn (Einzeldatei, gesperrte
  * Service Worker) und beim allerersten Öffnen gäbe es sonst keine. Beim Teilen
  * geht sie mit (js/app.js, teilenSenden). tests/test-stand.mjs prüft, dass sie
  * gleich VERSION ist; wer VERSION hochzählt, zählt sie mit.
  */
-export const FASSUNG = 'v42';
+export const FASSUNG = 'v43';
 
 /** Unter diesem Schlüssel steht im Gerätespeicher die zuletzt gezeigte Fassung. */
 export const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';

@@ -30,8 +30,8 @@
  * dem Startbildschirm.
  */
 
-const VERSION = 'v42';
-const STAND = '79696a0da3ca';
+const VERSION = 'v43';
+const STAND = 'e15dee643b04';
 const CACHE = `bauchbuch-${VERSION}-${STAND}`;
 
 const SHELL = [
@@ -44,6 +44,8 @@ const SHELL = [
   './js/wasser.js',
   './js/daten.js',
   './js/chart.js',
+  './js/praxis.js',
+  './js/rezept.js',
   './js/store.js',
   './js/auswertung.js',
   './js/vergleich.js',

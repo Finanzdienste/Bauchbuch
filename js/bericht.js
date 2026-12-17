@@ -51,6 +51,7 @@ import {
   istGegenmittel,
 } from './aktivitaet.js';
 import { befund, mittelBilanz } from './ansprechen.js';
+import { praxisName, terminFuerBericht } from './praxis.js';
 import { ergebnis } from './versuch.js';
 import { provokationsBild } from './provokation.js';
 import { planBild } from './stufenplan.js';
@@ -1686,6 +1687,16 @@ export function arztBericht(zustand, von, bis) {
   kurzZeilen.push('');
   zeilen.splice(kopfMarke, 0, ...kurzZeilen);
 
+  // Fassung 43: der nächste Termin und die eigenen Fragen – nur, wenn es
+  // welche gibt. Ein Tagebuch ohne sie bekommt Zeichen für Zeichen denselben
+  // Bericht wie vorher.
+  const termin = terminAbschnitt(zustand, bis);
+  if (termin) {
+    sag(termin.titel);
+    termin.zeilen.forEach((zl) => sag(zl));
+    sag();
+  }
+
   sag('---');
   sag('Selbst geführtes Tagebuch. Die Zahlen sind gezählt, nicht gedeutet;');
   sag('„auffällig" heißt hier nur: nach diesen Mahlzeiten stand im Mittel ein');
@@ -1697,6 +1708,31 @@ export function arztBericht(zustand, von, bis) {
   sag('Verlauf in gebräuchliche Begriffe ein und stellt keine Diagnose – die');
   sag('genannten Möglichkeiten unterscheidet eine Untersuchung, nicht ein Tagebuch.');
   return zeilen.flatMap(berZeileKuerzen).join('\n');
+}
+
+/**
+ * Der Abschnitt „Termin und eigene Fragen“ (Fassung 43): der nächste
+ * kommende Termin ab `bis` und die offenen eigenen Fragen, in Ich-Form, wie
+ * sie eingetragen sind – oder null. Textbericht und PDF nehmen beide diesen
+ * Wortlaut.
+ *
+ * @returns {{titel: string, zeilen: string[]}|null}
+ */
+export function terminAbschnitt(zustand, bis) {
+  const info = terminFuerBericht(zustand, bis);
+  if (!info) return null;
+  const zeilen = [];
+  if (info.termin) {
+    const t = info.termin;
+    zeilen.push(`  Nächster Termin: ${fmtDatum(t.am, true)}${t.um ? `, ${t.um} Uhr` : ''}`);
+    if (info.praxis) umbrochen(`Praxis: ${praxisName(info.praxis)}`, 66).forEach((zl, i) => zeilen.push(`  ${i ? '  ' : ''}${zl}`));
+    if (t.anlass) umbrochen(`Anlass: ${t.anlass}`, 66).forEach((zl, i) => zeilen.push(`  ${i ? '  ' : ''}${zl}`));
+  }
+  if (info.fragen.length) {
+    zeilen.push(`  ${info.termin ? 'Meine Fragen dazu' : 'Meine Fragen für den Termin'}:`);
+    info.fragen.forEach((f) => umbrochen(f, 64).forEach((zl, j) => zeilen.push(`  ${j ? '  ' : '- '}${zl}`)));
+  }
+  return { titel: 'TERMIN UND EIGENE FRAGEN', zeilen };
 }
 
 /** Dateiname für den Bericht – ohne Umlaute, damit ihn jedes System annimmt. */

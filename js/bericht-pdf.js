@@ -31,7 +31,7 @@ import {
 import { kopfZahlen } from './kopf.js';
 import { aktivitaetName, aktivitaetenVon } from './aktivitaet.js';
 import {
-  arztBericht, eingenommeneMittel, mittelForm, mittelPaare,
+  arztBericht, eingenommeneMittel, mittelForm, mittelPaare, terminAbschnitt,
 } from './bericht.js';
 
 /* ---------- Farben ---------- */
@@ -140,6 +140,8 @@ const BP_ESSEN = [
 ];
 // Die Notizen stehen vollständig in der Tagestabelle.
 const BP_TABELLE = [/^NOTIZEN$/];
+// Fassung 43: Termin und eigene Fragen stehen als eigener Kasten oben.
+const BP_TERMIN = [/^TERMIN UND EIGENE FRAGEN$/];
 
 const bpPasst = (muster, titel) => muster.some((m) => m.test(titel));
 
@@ -190,6 +192,7 @@ export function berichtPdfDaten(zustand, von, bis) {
     mittel: eingenommeneMittel(imZeitraum).map((v) => ({ ...v, form: mittelForm(v.name, zustand, imZeitraum, bis) })),
     paare: mittelPaare({ ...zustand, eintraege }, bis),
     tageListe: bpTage(imZeitraum, tageImZeitraum, blutungWorte, zustand),
+    termin: terminAbschnitt(zustand, bis),
   };
 }
 
@@ -765,6 +768,40 @@ function bpTabelle(s, b) {
   s.y += 10;
 }
 
+/* ---------- Termin und eigene Fragen (Fassung 43) ---------- */
+
+/** Der Kasten „Termin und eigene Fragen“ – im Wortlaut des Textberichts (terminAbschnitt). */
+function bpTermin(s, b) {
+  const p = s.pdf;
+  const f = s.f;
+  // Zeilen des Textberichts zu Absätzen: „- “ beginnt eine Frage, vier
+  // Leerzeichen setzen die vorige fort, alles andere steht für sich.
+  const teile = [];
+  b.termin.zeilen.forEach((zl) => {
+    if (zl.startsWith('  - ')) teile.push({ strich: true, text: zl.slice(4) });
+    else if (zl.startsWith('    ') && teile.length) teile[teile.length - 1].text += ` ${zl.trim()}`;
+    else teile.push({ strich: false, text: zl.trim() });
+  });
+  const hoehe = teile.reduce((h, t) => h + p.umbrechen(t.text, BP_IW - 40, 8.8).length * 11.4 + 2, 0) + 24;
+  s.ueberschrift('Termin und eigene Fragen', 'selbst eingetragen');
+  s.platz(Math.min(hoehe, (BP_UNTEN - BP_OBEN) * 0.6));
+  const start = s.y - 4;
+  const seite = p.aktuell;
+  s.y += 10;
+  teile.forEach((t) => {
+    if (t.strich) {
+      s.platz(11.4);
+      p.kreis(BP_M + 17, s.y - 3, 1.6, { fuellung: f.akzent });
+      s.absatz(t.text, { x: BP_M + 24, breite: BP_IW - 36 });
+    } else {
+      s.absatz(t.text, { x: BP_M + 12, breite: BP_IW - 24, fett: /^(Nächster Termin|Meine Fragen)/.test(t.text) });
+    }
+    s.y += 2;
+  });
+  if (p.aktuell === seite) p.rechteck(BP_M, start, BP_IW, s.y - start, { rand: f.akzent, linie: 0.9, radius: 6 });
+  s.y += 14;
+}
+
 /* ---------- Fußzeile ---------- */
 
 function bpFusszeilen(pdf, b, f) {
@@ -795,15 +832,22 @@ export function berichtPdf(zustand, von, bis, { datum = new Date() } = {}) {
   bpKopf(s, b, datum);
   if (b.leer) {
     s.absatz(BP_LEER, { groesse: 11, farbe: f.leise });
+    if (b.termin) {
+      s.y += 10;
+      bpTermin(s, b);
+    }
   } else {
     const ab = b.teile.abschnitte;
     const genommen = new Set();
     const nimm = (muster) => ab.filter((a) => !genommen.has(a) && bpPasst(muster, a.titel)).map((a) => { genommen.add(a); return a; });
     ab.filter((a) => bpPasst(BP_UEBERBLICK, a.titel)).forEach((a) => genommen.add(a));
     ab.filter((a) => bpPasst(BP_TABELLE, a.titel)).forEach((a) => genommen.add(a));
+    ab.filter((a) => bpPasst(BP_TERMIN, a.titel)).forEach((a) => genommen.add(a));
     const oben = nimm(BP_OBEN_WORTLAUT);
     // Warnzeichen und Waage ganz oben, wie im Textbericht – vor den Zahlen.
     oben.filter((a) => /WARNZEICHEN|GEWICHT/.test(a.titel)).forEach((a) => bpWortlaut(s, a, { rahmen: a.titel.startsWith('!!') ? null : f.linie }));
+    // Dann der nächste Termin und die eigenen Fragen (Fassung 43), wenn es sie gibt.
+    if (b.termin) bpTermin(s, b);
     bpKacheln(s, b);
     bpVerlauf(s, b);
     bpStufen(s, b);
