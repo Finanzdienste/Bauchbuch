@@ -102,7 +102,7 @@ MODULES = ['js/datum.js', 'js/text.js', 'js/mittel.js', 'js/zusammen.js', 'js/wa
            'js/lage.js',
            'js/unterleib.js', 'js/bild.js',
            'js/rat.js', 'js/tresor.js', 'js/briefkasten.js', 'js/teilen.js', 'js/erinnern.js', 'js/neu.js',
-           'js/bericht.js', 'js/app.js']
+           'js/bericht.js', 'js/pdf.js', 'js/bericht-pdf.js', 'js/app.js']
 
 IMPORT_RE = re.compile(r'^\s*import\s.+?;\s*$', re.MULTILINE | re.DOTALL)
 IMPORT_BLOCK_RE = re.compile(r'^\s*import\s+\{[^}]*\}\s+from\s+\'[^\']+\';\s*$',

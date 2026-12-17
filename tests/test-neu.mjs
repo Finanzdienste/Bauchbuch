@@ -73,7 +73,7 @@ check(!(await sichtbar()), 'erster Start: kein Pop-up über der Begrüßung');
 await page.locator('[data-act="los"]').click();
 await ruhig();
 check(!(await sichtbar()), 'nach „Anfangen“ auch nicht');
-check(Number(await gemerkt()) === 41, `„Anfangen“ bei leerem Tagebuch merkt die neueste Fassung (${await gemerkt()})`);
+check(Number(await gemerkt()) === 42, `„Anfangen“ bei leerem Tagebuch merkt die neueste Fassung (${await gemerkt()})`);
 await page.evaluate(([k, z]) => localStorage.setItem(k, JSON.stringify(z)), [KEY, MIT]);
 await page.reload({ waitUntil: 'networkidle' });
 await ruhig();
@@ -88,14 +88,14 @@ check(await pop().getAttribute('role') === 'dialog' && await pop().getAttribute(
 check((await page.locator('#neu-titel').innerText()).trim() === 'Neu in Body Check', 'Überschrift „Neu in Body Check“');
 const titel = await page.locator('.neu-punkt h3').allInnerTexts();
 check(JSON.stringify(titel) === JSON.stringify([
-  'Noch eine Einnahme? Alle X Tage. Wann und wobei.', 'Neue Farben', 'Mehr unter „Ruhe“', 'Erinnerungen zu den Mahlzeiten', 'Periodenkrämpfe', 'Schluckauf', 'Warnzeichen',
-]), `alle sieben Neuerungen ab v33, die neueste zuerst (${titel.join(' | ')})`);
+  'Der Bericht als PDF', 'Noch eine Einnahme? Alle X Tage. Wann und wobei.', 'Neue Farben', 'Mehr unter „Ruhe“', 'Erinnerungen zu den Mahlzeiten', 'Periodenkrämpfe', 'Schluckauf', 'Warnzeichen',
+]), `alle acht Neuerungen ab v33, die neueste zuerst (${titel.join(' | ')})`);
 const alles = (await pop().innerText()).replace(/\s+/g, ' ');
 check(alles.includes('Notaufnahme oder 112') && alles.includes('Regelschmerz') && alles.includes('Home-Bildschirm'),
   'die Texte sagen, was sie sollen');
 check(await page.locator('.neu-pop').count() === 1 && await page.locator('#view .neu-pop').count() === 0,
   'genau EIN Pop-up, außerhalb des Inhalts');
-check(await page.locator('[data-act="neu-aktion"]').count() === 4, 'vier Neuerungen mit Knopf daneben (Alle X Tage, Farbe, Ruhe, Erinnerungen)');
+check(await page.locator('[data-act="neu-aktion"]').count() === 5, 'fünf Neuerungen mit Knopf daneben (Bericht, Alle X Tage, Farbe, Ruhe, Erinnerungen)');
 check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'neu-dialog'),
   'der Fokus steht im Dialog');
 check(await page.evaluate(() => document.getElementById('view').inert && document.getElementById('tabbar').inert),
@@ -127,7 +127,7 @@ check(drin, 'Shift+Tab auch nicht');
 await page.locator('#neu-verstanden').click();
 await ruhig();
 check(!(await sichtbar()) && await page.locator('.neu-pop').count() === 0, '„Verstanden“ schließt das Pop-up');
-check(await gemerkt() === '41', `und merkt die Fassung 41 im Gerätespeicher (${await gemerkt()})`);
+check(await gemerkt() === '42', `und merkt die Fassung 42 im Gerätespeicher (${await gemerkt()})`);
 check(await page.evaluate(() => !document.getElementById('view').inert), 'danach ist der Inhalt wieder bedienbar');
 const sicherung = await page.evaluate(async () => (await import('/js/store.js')).alsJSON());
 check(!sicherung.includes('bodycheck.neu') && !/neu.?gezeigt/i.test(sicherung),
@@ -170,7 +170,7 @@ await ruhig();
 check(!(await sichtbar()), '„Zu „Ruhe““ schließt das Pop-up');
 check(await tab() === 'tab-ruhe' && await page.locator('.ruhe-wahl').count() === 1,
   `und führt zum Reiter „Ruhe“ mit der Wahl der Übungen (${await tab()})`);
-check(await gemerkt() === '41', `und merkt die Fassung (${await gemerkt()})`);
+check(await gemerkt() === '42', `und merkt die Fassung (${await gemerkt()})`);
 
 await laden(MIT);
 await page.locator('[data-act="neu-aktion"]', { hasText: 'Zu den Erinnerungen' }).click();
@@ -185,7 +185,7 @@ const lage = await page.evaluate(() => {
 });
 check(lage && lage.rollt > 0 && lage.oben >= lage.kopf - 1 && lage.oben < lage.hoehe / 2,
   `dort zur Karte „Erinnerungen“ gerollt, nicht hinter die Kopfleiste (${JSON.stringify(lage)})`);
-check(await gemerkt() === '41', 'und die Fassung ist gemerkt');
+check(await gemerkt() === '42', 'und die Fassung ist gemerkt');
 
 // Fassung 40: „Neue Farben“ führt wie die Erinnerungen zu „Mehr“, an die Karte „Farbe“.
 await laden(MIT);
@@ -219,6 +219,28 @@ const iv = await page.evaluate(() => {
   return { oben: Math.round(r.top), hoehe: window.innerHeight, in: !!k.closest('#erinnern-karte') };
 });
 check(iv && iv.in && iv.oben >= 0 && iv.oben < iv.hoehe / 2, `dort zu „Alle X Tage“ gerollt (${JSON.stringify(iv)})`);
+
+// Fassung 42: „Zum Bericht“ führt zu „Mehr“ und öffnet den Bericht, mit „Als PDF teilen“.
+await laden(MIT);
+const v42 = (await pop().innerText()).replace(/\s+/g, ' ');
+check(v42.includes('Der Bericht als PDF') && v42.includes('Überblick mit Grafiken') && v42.includes('„Als PDF teilen“'),
+  'die Neuerung der Fassung 42 nennt das PDF und den Knopf „Als PDF teilen“');
+await page.locator('[data-act="neu-aktion"]', { hasText: 'Zum Bericht' }).click();
+await ruhig();
+check(!(await sichtbar()) && await tab() === 'tab-mehr', `„Zum Bericht“ führt zu „Mehr“ (${await tab()})`);
+const arzt = await page.evaluate(() => {
+  const k = document.getElementById('bericht-karte');
+  if (!k) return null;
+  const r = k.getBoundingClientRect();
+  const kopf = document.querySelector('.topbar').getBoundingClientRect().bottom;
+  return {
+    oben: Math.round(r.top), kopf: Math.round(kopf), hoehe: window.innerHeight,
+    pdf: !!k.querySelector('[data-act="bericht-pdf"]'),
+    text: !!k.querySelector('textarea.bericht'),
+  };
+});
+check(arzt && arzt.pdf && arzt.text && arzt.oben >= arzt.kopf - 1 && arzt.oben < arzt.hoehe / 2,
+  `dort der Bericht geöffnet und hingerollt, mit „Als PDF teilen“ (${JSON.stringify(arzt)})`);
 
 /* ---------- 8. Über einem offenen Bogen wartet es ---------- */
 
@@ -281,7 +303,7 @@ await ruhig();
 check(await sichtbar(), 'auch in dist/bauchbuch.html');
 await page.locator('#neu-verstanden').click();
 await ruhig();
-check(!(await sichtbar()) && await gemerkt() === '41', 'und „Verstanden“ merkt es dort');
+check(!(await sichtbar()) && await gemerkt() === '42', 'und „Verstanden“ merkt es dort');
 
 check(fremd.length === 0, `keine Anfrage nach draußen (${fremd.join(' | ')})`);
 check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);

@@ -1708,6 +1708,73 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 42
+
+**Der Bericht als PDF.** Für alle, die ihrer Ärztin oder ihrem Arzt eine
+Übersicht zeigen oder per Mail schicken wollen: Wer unter „Mehr“ › „Für
+den Arzttermin“ einen Zeitraum wählt („Seit dem …“, „Letzte 30 Tage“,
+„90 Tage“), findet in der Karte des Berichts oben „Als PDF teilen“ – für
+genau diesen Zeitraum. Der Knopf öffnet das Teilen-Blatt mit einer echten
+PDF-Datei – Mail, Nachricht, „Dateien“, AirDrop –, und wo ein Browser keine
+Dateien teilen kann, wird sie heruntergeladen. Darunter steht der
+Textbericht wie bisher, mit „Kopieren“ und „Als Datei“. Die Karte „Für den
+Arzttermin“ selbst bleibt Wort für Wort, wie sie war; „Zum Bericht“ in
+„Neu in Body Check“ öffnet den Bericht gleich (seit dem letzten Termin,
+sonst die letzten 30 Tage).
+
+Im PDF:
+
+1. **Überblick mit Grafiken.** Titel „Body Check – Bericht für die Praxis“,
+   der Zeitraum, Warnzeichen und Waage zuerst (wie im Textbericht), Kacheln
+   mit den Zahlen der Übersicht (Tage mit Eintragung, mit Beschwerden,
+   Stärke im Mittel, höchster Wert, Mahlzeiten, Einnahmen, dazu
+   Kopfschmerztage und Tage mit Periode, wenn es sie gibt), ein Balken je
+   Tag in den Farben des Verlaufs (0 grün, 1–3, 4–6, 7–10, Lücken grau,
+   Periode und Kopfschmerz als Punkte darunter), die Verteilung der Stärken,
+   Beschwerden nach Art und nach Tageszeit, „Wann und wobei“ (Fassung 41)
+   mit seinem Vorbehalt, dann „In Kürze“ und „Richtung“ im Wortlaut.
+2. **Eingenommene Mittel** als Tabelle: wie eingetragen, Zahl der Einnahmen
+   und der Tage, ein Strich je Einnahmetag über den Zeitraum, zuletzt; bei
+   Methylphenidat die Form, die Paare aus „Zusammen eingetragen“ mit ihrer
+   Frage und „Hat es etwas bewirkt?“ wie im Textbericht. Keine Bewertung,
+   keine Menge, kein Rat.
+3. **Mahlzeiten und mögliche Auslöser**: die Abschnitte des Textberichts
+   (Auffällig, Erst nach dem Fenster, Im rohen Vergleich, Nach Wirkweise,
+   Wie lange nach dem Essen, Versuche) wörtlich, mit dem Satz zum
+   Zufallsspielraum und dem Schluss „gezählt, nicht gedeutet … stellt keine
+   Diagnose“.
+4. **Weitere Abschnitte** des Textberichts wörtlich (Stuhlgang, Kopfschmerz,
+   Aktivitäten, Zyklus, Kriterien, Muster, Fragen …).
+5. **Tag für Tag**: je Tag mit Einträgen Mahlzeiten (mit Zutaten),
+   Beschwerden mit Uhrzeit und Stärke (farbiger Punkt), Mittel, Notizen,
+   Stuhlgang, Aktivitäten und Periode – mit Seitenumbrüchen und dem
+   Tabellenkopf auf jeder Seite.
+
+Unten auf jeder Seite steht klein „erstellt mit Body Check · keine Diagnose –
+die Einordnung macht die Praxis“, der Zeitraum und die Seitenzahl. Die Farbe
+folgt dem Farbschema der App, immer in der hellen Fassung (gedruckt wird auf
+Weiß); die Vorgabe ist Rosa.
+
+**Nichts Neues gerechnet, nichts Neues behauptet.** Jede Zahl stammt aus
+derselben Funktion wie im Textbericht (`gesamtZahlen`, `verlaufReihe`,
+`nachArt`, `nachTageszeit`, `beschwerdeUmstaende`, `kopfZahlen`), und jeder
+einordnende Satz steht wörtlich so im Textbericht: `js/bericht-pdf.js` ruft
+`arztBericht` auf und setzt dessen Abschnitte (`berichtAbschnitte`) – mit
+Spalten in Courier, damit sie stehen bleiben, Fließtext in Helvetica. Die
+drei Teile von „Eingenommene Mittel“ sind dafür eigene Funktionen in
+`js/bericht.js` geworden (`eingenommeneMittel`, `mittelForm`,
+`mittelPaare`); der Textbericht ist Zeichen für Zeichen derselbe (das Gold
+bleibt, und über 320 erfundene Berichte vorher und nachher verglichen).
+
+**Ohne Netz und ohne Bibliothek.** `js/pdf.js` ist ein kleiner PDF-Schreiber
+(Helvetica und Courier mit WinAnsi, Text, Linien, Flächen, Kreise), die
+Datei entsteht im Speicher. Sie wird im Tipp gebaut, ohne `await` davor:
+Auf dem iPhone öffnet `navigator.share` nur gleich nach dem Tippen. Nichts
+davon geht ins Netz; `tools/pruefung/keine-leitung.py` bleibt grün.
+
+Neuer Test `test-bericht-pdf.mjs`; `test-neu.mjs` kennt die Neuerung und
+ihren Knopf „Zum Bericht“.
+
 ### Neu in der Fassung 41
 
 **Noch eine Einnahme?** Wird ein Medikament eingetragen, das an diesem Tag
@@ -3437,6 +3504,9 @@ js/briefkasten.js   die einzige Stelle, die nach draußen spricht –
 js/tresor.js        die Sicherung mit Passwort – PBKDF2 und AES-GCM aus
                     dem Browser, ohne Bibliothek
 js/bericht.js       der Zettel für den Arzttermin, als reiner Text
+js/pdf.js           ein kleiner PDF-Schreiber ohne Bibliothek
+js/bericht-pdf.js   der Bericht als PDF: Überblick mit Grafiken, Mittel,
+                    Abschnitte des Textberichts im Wortlaut, Tag für Tag
 js/app.js           die Anzeige: ein Zustand, eine Zeichenfunktion,
                     ein Klick-Empfänger für alles
 sw.js               Service Worker – ohne Netz benutzbar
@@ -3450,7 +3520,7 @@ in einer der Listen, geht genau eine der beiden Fassungen still kaputt.
 
 ### Tests
 
-Dreiundachtzig Dateien, über 4600 Prüfungen, alle in einem echten Chromium. Kein
+Vierundachtzig Dateien, über 4650 Prüfungen, alle in einem echten Chromium. Kein
 Rahmenwerk: Jeder Test ist ein eigenes Programm und meldet sein Ergebnis über
 den Rückgabewert.
 
@@ -3516,9 +3586,10 @@ den Rückgabewert.
 | `test-loeschen-schmal.mjs` | als iPhone mit 320 Pixeln und dem Finger: „Löschen?" verschiebt die Zeile nicht, der zweite Tipp an derselben Stelle löscht – auch im oberen Drittel des ×; danach steht der Fokus auf „Rückgängig" und nach dem Zurückholen auf der Zeile |
 | `test-erinnern.mjs` | Erinnerungen: aus ohne Anfrage; Einschalten legt Abo und drei Uhrzeiten ab; danach nur, welche Mahlzeiten erledigt sind, nie was; Ausschalten meldet ab; „Alle X Tage“ mit Vorgaben, nur 7–90 Tage, Text ohne Steuerzeichen, allein oder mit den Mahlzeiten, Ausschalten nimmt sie heraus, beides aus meldet ab |
 | `test-doppelt.mjs` | Noch eine Einnahme? Gleicher Name in anderer Schreibweise und Stärke fragt, mit Uhrzeiten und ohne Dosis; „Abbrechen“ und Escape speichern nichts und lassen den Bogen, wie er war; „Ja, noch eine“ speichert genau einmal; ein Nachtrag fragt mit seinem Tag; ein anderes Mittel und das Ändern fragen nicht; ein echter Dialog mit gefangenem Fokus; keine Anfrage nach draußen |
+| `test-bericht-pdf.mjs` | der Bericht als PDF: gültiger Aufbau (xref, Seitenzahl wie `/Count`), fünf Seiten für einen Monat, Titel, Zeitraum, Beschwerden, Mittel und Notiz im Text, Fußzeile mit „keine Diagnose“ und Seitenzahl auf jeder Seite, nirgends NaN oder undefined, keine Empfehlung; dieselben Zahlen wie der Textbericht und jede Zeile seiner Abschnitte mit Spalten wörtlich; leeres Tagebuch eine Seite, 90 Tage mit der Tabelle über mehrere Seiten und jedem Tag darin; in der App „Als PDF teilen“ erst in der Karte des Berichts, für dessen Zeitraum, mit `navigator.share` und einer Datei vom Typ `application/pdf` noch im Tipp, ohne Teilen als Download, auch in der Ein-Datei-Fassung, ohne Anfrage nach draußen |
 | `test-wobei.mjs` | „Wann?“ und „Dabei?“ im Beschwerdebogen: mehrfach wählbar, gespeichert, abwählbar beim Ändern, in der Zeile genannt; die Karte „Wann und wobei“ zählt ab der ersten Angabe mit Anteil und ohne Schluss; dasselbe Tagebuch ohne die Angaben ergibt unter „Muster“ denselben Text |
 | `test-ruhe.mjs` | die vier Übungen unter „Ruhe“ außer dem Atmen: Wahl, Start, Schrittfolge mit nachgestellter Uhr, „Beenden“, Reiterwechsel, stummer Betrieb, Timer der Wärme mit 10, 20 und 30 Minuten, keine Anfrage nach draußen |
-| `test-neu.mjs` | das Pop-up „Neu in Body Check“: erscheint mit Einträgen und nicht ohne, nie nach der Begrüßung; ein echter Dialog mit gefangenem Fokus und inertem Hintergrund; „Verstanden“ hält es weg, auch nach dem Neuladen, und nichts davon steht in der Sicherung; eine nachgestellte künftige Neuerung bringt es mit nur ihr zurück; Escape schließt; die Knöpfe führen zu „Ruhe“, zur Karte „Erinnerungen“, zur Karte „Farbe“ und zu „Alle X Tage“; über einem offenen Bogen wartet es, nach der Frage zum Teilen kommt es erst beim nächsten Öffnen; auch in der Ein-Datei-Fassung; keine Anfrage nach draußen |
+| `test-neu.mjs` | das Pop-up „Neu in Body Check“: erscheint mit Einträgen und nicht ohne, nie nach der Begrüßung; ein echter Dialog mit gefangenem Fokus und inertem Hintergrund; „Verstanden“ hält es weg, auch nach dem Neuladen, und nichts davon steht in der Sicherung; eine nachgestellte künftige Neuerung bringt es mit nur ihr zurück; Escape schließt; die Knöpfe führen zu „Ruhe“, zur Karte „Erinnerungen“, zur Karte „Farbe“, zu „Alle X Tage“ und in den geöffneten Bericht mit „Als PDF teilen“; über einem offenen Bogen wartet es, nach der Frage zum Teilen kommt es erst beim nächsten Öffnen; auch in der Ein-Datei-Fassung; keine Anfrage nach draußen |
 | `test-farbe.mjs` | die Farbschemas: ohne Wahl und mit dem alten `'rosa'` das helle Rosa, `'flieder'`, `'koralle'`, `'salbei'` bleiben dunkel; Wechsel in der Karte „Farbe“ mit Speicher, `aria-pressed` und `meta theme-color`; der Kontrast der wichtigsten Paare in allen drei hellen Schemas aus `getComputedStyle` (Schrift 4,5:1, Ränder 3:1); Bildschirmfotos in Hell-Rosa bei 390×844 (Tag, Verlauf, Muster, Ruhe, Mehr, Beschwerdebogen) nach `.testlauf/`; keine Anfrage nach draußen |
 | `test-periode.mjs` | Periodenkrämpfe aus dem Beschwerdebogen landen als Regelschmerz am Tag, nicht als Bauchbeschwerde; Erinnerung an die Periode nur, wenn sie fehlt |
 | `test-provokation.mjs` | derselbe Schmerz an den Test- *und* an den Leermorgen darf nicht der Milch angelastet werden – und wer im Fenster frühstückt, hat keinen Durchgang gemacht |

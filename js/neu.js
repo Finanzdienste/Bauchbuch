@@ -21,7 +21,8 @@
  *            einer der Reiter (heute, verlauf, muster, ruhe, ideen, mehr),
  *            `ziel` freiwillig die id eines Elements dort, zu dem gerollt
  *            wird. Der Knopf schließt das Pop-up und merkt die Fassung wie
- *            „Verstanden“.
+ *            „Verstanden“. Mit `bericht: true` öffnet er dort zuerst den
+ *            Bericht (Fassung 42), wie „Seit dem …“ oder „Letzte 30 Tage“.
  *
  * Gemerkt wird die zuletzt gezeigte Fassung im Gerätespeicher unter einem
  * eigenen Schlüssel, getrennt vom Tagebuch: Sie gehört zu diesem Gerät, nicht
@@ -39,6 +40,14 @@
 
 /** Die Neuerungen, die neueste oben. Neue Fassungen ergänzen hier einen Eintrag. */
 export const NEUERUNGEN = [
+  {
+    fassung: 42,
+    titel: 'Der Bericht als PDF',
+    text: 'Den Bericht unter „Mehr“ › „Für den Arzttermin“ gibt es jetzt auch als PDF: '
+      + 'vorne ein Überblick mit Grafiken, danach Mittel, Mahlzeiten und jeder Tag als Tabelle. '
+      + '„Als PDF teilen“ schickt ihn per Mail oder Nachricht oder legt ihn in „Dateien“.',
+    aktion: { knopf: 'Zum Bericht', reiter: 'mehr', ziel: 'bericht-karte', bericht: true },
+  },
   {
     fassung: 41,
     titel: 'Noch eine Einnahme? Alle X Tage. Wann und wobei.',
@@ -92,13 +101,13 @@ export const NEUERUNGEN = [
 ];
 
 /*
- * Die laufende Fassung, wie VERSION in sw.js (Fassung 41). Der Service Worker
+ * Die laufende Fassung, wie VERSION in sw.js (Fassung 42). Der Service Worker
  * nennt sie auch, aber erst, wenn er läuft – ohne ihn (Einzeldatei, gesperrte
  * Service Worker) und beim allerersten Öffnen gäbe es sonst keine. Beim Teilen
  * geht sie mit (js/app.js, teilenSenden). tests/test-stand.mjs prüft, dass sie
  * gleich VERSION ist; wer VERSION hochzählt, zählt sie mit.
  */
-export const FASSUNG = 'v41';
+export const FASSUNG = 'v42';
 
 /** Unter diesem Schlüssel steht im Gerätespeicher die zuletzt gezeigte Fassung. */
 export const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';

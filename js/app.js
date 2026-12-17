@@ -46,6 +46,7 @@ import {
 import { luecken } from './luecken.js';
 import { vergleichBalken, verlaufTafel } from './chart.js';
 import { arztBericht, berichtName } from './bericht.js';
+import { berichtPdf, berichtPdfName } from './bericht-pdf.js';
 import {
   ADHS_MITTEL, ANDERE_MITTEL, MITTEL_WISSEN, MPH_FORMEN, REIZSTOFFE, SONSTIGE_MITTEL, WEITERE_MITTEL,
   formAusName, istAdhsMittel, mphForm, wissenZu,
@@ -199,6 +200,7 @@ const ui = {
   zeitraum: 30,
   bogen: null,      // { art, id, entwurf } – der offene Eingabebogen
   bericht: null,    // erzeugter Berichtstext, solange er angezeigt wird
+  berichtZeit: null, // sein Zeitraum { von, bis } – für „Als PDF teilen“ daneben
   // Die Sicherung als Text, solange sie offen steht. Sie gibt es zusätzlich
   // zur Datei, weil ein Herunterladen nicht überall geht: eingebettete
   // Ansichten, der Browser in einer Messenger-App, manche Verwaltungsgeräte.
@@ -6495,11 +6497,26 @@ function mehrAnsicht(s) {
   const alt = s.lastBackup ? tageDazwischen(s.lastBackup.on, heuteISO()) : 999;
   const seit = store.letzterTermin(heuteISO());
 
-  const bericht = ui.bericht ? `<div class="karte">
+  /*
+   * Fassung 42: „Als PDF teilen“ steht oben in der Karte des Berichts, für
+   * genau dessen Zeitraum – also nach der Wahl „Seit dem …“, „Letzte 30 Tage“
+   * oder „90 Tage“. Die Karte „Für den Arzttermin“ bleibt Wort für Wort, wie
+   * sie war (tests/test-gleich-v27.mjs vergleicht „Mehr“ Zeile für Zeile mit
+   * der Fassung 27). Den Weg zeigt „Neu in Body Check“: Sein Knopf öffnet
+   * den Bericht gleich (berichtZeigen).
+   */
+  const z = ui.berichtZeit;
+  const bericht = ui.bericht ? `<div class="karte" id="bericht-karte">
     <h3>Bericht</h3>
+    ${z ? `<p class="klein">Als PDF für die Praxis: vorne ein Überblick mit Grafiken, danach
+    Mittel, Mahlzeiten und jeder Tag als Tabelle – zum Verschicken per Mail oder
+    Nachricht oder zum Sichern in „Dateien“.</p>
+    <div class="reihe">${knopf('bericht-pdf', 'Als PDF teilen', 'btn-primary',
+    `data-von="${esc(z.von)}" data-bis="${esc(z.bis)}"`)}</div>
+    <p class="klein">Und als Text zum Kopieren:</p>` : ''}
     <textarea class="bericht" readonly rows="16">${esc(ui.bericht)}</textarea>
     <div class="reihe">
-      ${knopf('bericht-kopieren', 'Kopieren', 'btn-primary')}
+      ${knopf('bericht-kopieren', 'Kopieren', z ? '' : 'btn-primary')}
       ${knopf('bericht-laden', 'Als Datei')}
       ${knopf('bericht-zu', 'Schließen', 'btn-ghost')}
     </div>
@@ -6552,7 +6569,7 @@ function mehrAnsicht(s) {
 
   ${mittelKarte(s)}
 
-  <div class="karte">
+  <div class="karte" id="arzt-karte">
     <h3>Für den Arzttermin</h3>
     <p class="klein">Ein Blatt Text mit Zeitraum, Häufigkeit, Tageszeiten und
     dem, was auffällt. Zum Kopieren oder Ausdrucken.</p>
@@ -8430,6 +8447,12 @@ function popFokusZurueck(ziel = null) {
 }
 
 /** „Neu“ schließen und merken; mit `aktion` danach dorthin, wohin sie führt. */
+/** Den Textbericht über von–bis anzeigen; sein Zeitraum gilt auch für „Als PDF teilen“. */
+function berichtZeigen(s, von, bis) {
+  ui.bericht = arztBericht(s, von, bis);
+  ui.berichtZeit = { von, bis };
+}
+
 function neuSchliessen(aktion = null) {
   if (!ui.neu) return;
   neuGezeigtMerken(neuNeueste());
@@ -8438,6 +8461,13 @@ function neuSchliessen(aktion = null) {
   if (aktion && REITER.some((r) => r.id === aktion.reiter)) {
     AKTION.tab({ dataset: { tab: aktion.reiter } });
     window.scrollTo(0, 0);
+  }
+  // Fassung 42: „Zum Bericht“ öffnet ihn gleich, über denselben Zeitraum wie
+  // der erste Knopf der Karte – seit dem letzten Termin, sonst 30 Tage.
+  if (aktion && aktion.bericht) {
+    const bis = heuteISO();
+    berichtZeigen(store.zustandLesen(), store.letzterTermin(bis) || plusTage(bis, -29), bis);
+    zeichne();
   }
   // Nach dem Zeichnen: zum Ziel rollen, der Fokus auf den Inhalt.
   setTimeout(() => popFokusZurueck(aktion && aktion.ziel ? document.getElementById(aktion.ziel) : null), 0);
@@ -9150,6 +9180,7 @@ function aktivEigenDazu() {
 
 /* ---------- Sicherung ---------- */
 
+/** Text oder Bytes (das PDF) als Datei herunterladen. */
 function datenAusgeben(text, name, typ) {
   const blob = new Blob([text], { type: typ });
   const url = URL.createObjectURL(blob);
@@ -10767,7 +10798,7 @@ const AKTION = {
   bericht: (el) => {
     const s = store.zustandLesen();
     const bis = heuteISO();
-    ui.bericht = arztBericht(s, plusTage(bis, -(Number(el.dataset.n) - 1)), bis);
+    berichtZeigen(s, plusTage(bis, -(Number(el.dataset.n) - 1)), bis);
     zeichne();
   },
   // Der Bericht seit dem letzten Termin. Genau das fragt eine Ärztin beim
@@ -10777,8 +10808,45 @@ const AKTION = {
     const bis = heuteISO();
     const seit = store.letzterTermin(bis);
     if (!seit) return;
-    ui.bericht = arztBericht(store.zustandLesen(), seit, bis);
+    berichtZeigen(store.zustandLesen(), seit, bis);
     zeichne();
+  },
+  /*
+   * Fassung 42: der Bericht als PDF-Datei über das Teilen-Blatt – Mail,
+   * Nachricht, „Dateien“, AirDrop. Das PDF entsteht hier im Tipp, ohne await
+   * davor (js/bericht-pdf.js rechnet synchron): Auf dem iPhone öffnet
+   * navigator.share nur gleich nach dem Tippen. Wo Dateien nicht geteilt
+   * werden können (am Rechner, in manchen Browsern), wird die Datei
+   * heruntergeladen – wie „Als Datei“ beim Text. Nichts davon geht ins Netz.
+   */
+  'bericht-pdf': (el) => {
+    const { von, bis } = el.dataset;
+    if (!istISO(von) || !istISO(bis) || von > bis) return;
+    let bytes;
+    try {
+      bytes = berichtPdf(store.zustandLesen(), von, bis, { datum: new Date() });
+    } catch (fehler) {
+      melden(`Das PDF ging nicht: ${fehler.message}`);
+      return;
+    }
+    const name = berichtPdfName(von, bis);
+    let datei = null;
+    try { datei = new File([bytes], name, { type: 'application/pdf' }); } catch { datei = null; }
+    if (datei && navigator.share && navigator.canShare && navigator.canShare({ files: [datei] })) {
+      beschaeftigt += 1;
+      navigator.share({ files: [datei], title: 'Body Check – Bericht für die Praxis' })
+        .catch((fehler) => {
+          // Abgebrochen heißt abgebrochen; nur wenn das Teilen selbst nicht
+          // ging, kommt die Datei auf dem gewöhnlichen Weg.
+          if (fehler && fehler.name === 'AbortError') return;
+          datenAusgeben(bytes, name, 'application/pdf');
+          melden('Das Teilen ging nicht – das PDF wurde stattdessen heruntergeladen.');
+        })
+        .finally(() => { beschaeftigt -= 1; });
+      return;
+    }
+    datenAusgeben(bytes, name, 'application/pdf');
+    melden('PDF erstellt.');
   },
   'bericht-zu': () => { ui.bericht = null; zeichne(); },
   'termin-weg': (el) => { store.terminLoeschen(el.dataset.iso); zeichne(); },

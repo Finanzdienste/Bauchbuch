@@ -6,9 +6,11 @@
  * Eintragungen eine Seite Text: Zeitraum, wie viele Tage mit Beschwerden, wie
  * stark, wann, was auffällig war, welche Mittel genommen wurden.
  *
- * Bewusst reiner Text und kein PDF: Text lässt sich in jede Mail einfügen, auf
- * jedem Gerät ausdrucken und vorher noch ändern. Und was man ändern kann,
- * liest man vorher – bei einem erzeugten PDF tut das erfahrungsgemäß niemand.
+ * Bewusst reiner Text: Text lässt sich in jede Mail einfügen, auf jedem Gerät
+ * ausdrucken und vorher noch ändern. Und was man ändern kann, liest man
+ * vorher. Das PDF der Fassung 42 (js/bericht-pdf.js) kommt dazu, nicht an
+ * seine Stelle: Es setzt die Abschnitte dieses Textes wörtlich und rechnet
+ * nichts Eigenes.
  *
  * Der Bericht behauptet nichts. Er zählt, und er sagt dazu, wie oft. Die
  * Einordnung macht die Praxis.
@@ -238,6 +240,55 @@ function berPaarName(name, standardMittel, eintraege, bis) {
   if (!g || g.id !== 'mph') return name;
   const form = berFormText(name, standardMittel, eintraege, bis) || 'Form nicht angegeben';
   return /methylphenidat/i.test(name) ? `${name} (${form})` : `${name} (Methylphenidat, ${form})`;
+}
+
+/*
+ * Die drei Teile von „EINGENOMMENE MITTEL“ als eigene Funktionen (Fassung 42):
+ * Der Textbericht und das PDF (js/bericht-pdf.js) zählen damit dasselbe und
+ * sagen es mit denselben Worten.
+ */
+
+/**
+ * Die eingenommenen Mittel im Zeitraum, je Name und Dosis gezählt; groß und
+ * klein geschrieben ist derselbe Name. Die häufigsten zuerst. `tage` sind die
+ * Tage mit einer Einnahme, aufsteigend.
+ *
+ * @returns {{name: string, text: string, n: number, tage: string[]}[]}
+ */
+export function eingenommeneMittel(imZeitraum) {
+  const mittel = new Map();
+  imZeitraum.filter((e) => e.art === 'medikament').forEach((e) => {
+    const name = String(e.mittel || '').trim() || 'ohne Angabe';
+    const dosis = String(e.dosis || '').trim();
+    const k = `${name.toLowerCase()}|${dosis.toLowerCase()}`;
+    const v = mittel.get(k) || { name, text: dosis ? `${name} ${dosis}` : name, n: 0, tage: [] };
+    v.n += 1;
+    if (!v.tage.includes(e.am)) v.tage.push(e.am);
+    mittel.set(k, v);
+  });
+  return [...mittel.values()].map((v) => ({ ...v, tage: v.tage.sort() })).sort((a, b) => b.n - a.n);
+}
+
+/** Bei Methylphenidat die Form in Worten („nicht angegeben“, wenn keine), sonst null. */
+export function mittelForm(name, zustand, imZeitraum, bis) {
+  const g = wissenZu(name);
+  if (!g || g.id !== 'mph') return null;
+  return berFormText(name, zustand.standardMittel, imZeitraum, bis) || 'nicht angegeben';
+}
+
+/**
+ * Die Mittel, die zusammen eine Frage aufwerfen (js/zusammen.js): je Paar der
+ * Satz „Zusammen eingetragen: …“ und die Frage für die Sprechstunde, dazu
+ * der Hinweis selbst (wechselHinweise in js/zusammen.js).
+ *
+ * @returns {{hinweis: object, satz: string, frage: string}[]}
+ */
+export function mittelPaare(zustand, bis) {
+  const eintraege = zustand.eintraege || [];
+  return wechselHinweise(zustand.standardMittel, eintraege, bis).map((h) => {
+    const [a, b] = h.namen.map((n) => berPaarName(n, zustand.standardMittel, eintraege, bis));
+    return { hinweis: h, satz: `Zusammen eingetragen: ${a} und ${b}. ${berPaarKern(h)}`, frage: `Frage: ${h.frage}` };
+  });
 }
 
 /**
@@ -1166,15 +1217,7 @@ export function arztBericht(zustand, von, bis) {
    * ob das 20 oder 40 mg waren, und genau danach wird in der Sprechstunde
    * zuerst gefragt. Groß und klein geschrieben ist derselbe Name.
    */
-  const mittel = new Map();
-  imZeitraum.filter((e) => e.art === 'medikament').forEach((e) => {
-    const name = String(e.mittel || '').trim() || 'ohne Angabe';
-    const dosis = String(e.dosis || '').trim();
-    const k = `${name.toLowerCase()}|${dosis.toLowerCase()}`;
-    const v = mittel.get(k) || { name, text: dosis ? `${name} ${dosis}` : name, n: 0 };
-    v.n += 1;
-    mittel.set(k, v);
-  });
+  const mittel = eingenommeneMittel(imZeitraum);
   /*
    * Und welche der eingetragenen Mittel zusammen eine Frage aufwerfen (alle
    * Stufen aus js/zusammen.js, ohne Schalter): ein Satz, was die
@@ -1182,24 +1225,21 @@ export function arztBericht(zustand, von, bis) {
    * Eingetragen heißt wie auf „Tag": unter „Meine Mittel" oder in den 30
    * Tagen bis zum Ende des Berichts eingenommen.
    */
-  const paare = wechselHinweise(zustand.standardMittel, eintraege, bis);
-  if (mittel.size || paare.length) {
+  const paare = mittelPaare(zustand, bis);
+  if (mittel.length || paare.length) {
     sag('EINGENOMMENE MITTEL');
     // Name und Dosis in voller Länge, umbrochen statt abgeschnitten: Die
     // Dosis ist das, wonach in der Sprechstunde zuerst gefragt wird.
-    [...mittel.values()].sort((a, b) => b.n - a.n).forEach((v) => {
+    mittel.forEach((v) => {
       berAbsatz(`${v.text} – ${mehrzahl(v.n, 'Mal', 'Mal')}`, '  ', '    ', 66).forEach(sag);
       // Bei Methylphenidat die Form: Für Magen und Säureblocker ist sie das
       // eigentliche Mittel.
-      const g = wissenZu(v.name);
-      if (g && g.id === 'mph') {
-        sag(`    Form: ${berFormText(v.name, zustand.standardMittel, imZeitraum, bis) || 'nicht angegeben'}`);
-      }
+      const form = mittelForm(v.name, zustand, imZeitraum, bis);
+      if (form) sag(`    Form: ${form}`);
     });
-    paare.forEach((h) => {
-      const [a, b] = h.namen.map((n) => berPaarName(n, zustand.standardMittel, eintraege, bis));
-      berAbsatz(`Zusammen eingetragen: ${a} und ${b}. ${berPaarKern(h)}`).forEach(sag);
-      berAbsatz(`Frage: ${h.frage}`).forEach(sag);
+    paare.forEach((p) => {
+      berAbsatz(p.satz).forEach(sag);
+      berAbsatz(p.frage).forEach(sag);
     });
     sag();
   }
@@ -1636,7 +1676,7 @@ export function arztBericht(zustand, von, bis) {
     gewicht: waage,
     mittel: ansprechen,
     notierteTage: z.notierteTage,
-    paare: paare.filter((h) => h.stufe === 'A'),
+    paare: paare.map((p) => p.hinweis).filter((h) => h.stufe === 'A'),
   });
   const kurzZeilen = ['IN KÜRZE'];
   kurz.saetze.forEach((x) => {

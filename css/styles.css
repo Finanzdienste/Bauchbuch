@@ -1162,7 +1162,7 @@ body.neu-auf .toast.an { transform: translateX(-50%) translateY(0); }
 /* Sprungziele landen sonst unter der feststehenden Kopfleiste – samt
    Überschrift. Der Sprung zu „Meine Mittel" misst die Leiste ohnehin; das
    hier gilt für alles andere, das dorthin scrollt. */
-#meineMittel, #erinnern-karte, #farbe-karte { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
+#meineMittel, #erinnern-karte, #farbe-karte, #arzt-karte, #bericht-karte { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
 
 /* ---------- Ungefähre Zeiten im Bogen ---------- */
 .zeit-knoepfe { margin: -2px 0 12px; }
