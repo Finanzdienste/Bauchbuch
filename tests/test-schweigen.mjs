@@ -120,7 +120,16 @@ for (const tab of ['heute', 'verlauf', 'muster', 'ruhe', 'ideen', 'mehr']) {
 // Aktivitätsbogen, Löschen mit zwei Tipps samt „Rückgängig", Ändern.
 await page.locator('[data-act="tab"][data-tab="heute"]').click();
 await page.waitForTimeout(200);
-const tippe = async (sel) => { await page.locator(sel).first().click(); await page.waitForTimeout(150); };
+// Fassung 41: Steht ein Mittel heute schon, fragt ein Pop-up – auch das wird angefasst, mit „Ja, noch eine“.
+let doppeltGefragt = 0;
+const nochEineHier = async () => {
+  if (!(await page.locator('#doppelt-dialog').count())) return;
+  doppeltGefragt += 1;
+  await page.waitForTimeout(600);
+  await page.locator('#doppelt-ja').click();
+  await page.waitForTimeout(150);
+};
+const tippe = async (sel) => { await page.locator(sel).first().click(); await page.waitForTimeout(150); await nochEineHier(); };
 await tippe('#wasserMehr');
 await tippe('#wasserMehr');
 await tippe('#wasserWeniger');
@@ -222,6 +231,7 @@ async function tippeNeu(sel, n = 1) {
   for (let i = 0; i < Math.min(n, da); i++) {
     await el.first().click();
     await page.waitForTimeout(150);
+    await nochEineHier();
   }
 }
 const reiter = async (id) => {
@@ -305,6 +315,7 @@ async function stand(z) {
 const fehlen = [...gefunden.entries()].filter(([, n]) => !n).map(([sel]) => sel);
 check(!fehlen.length, `jeder neue Knopf war da und wurde angetippt (${gefunden.size} Selektoren)${fehlen.length ? ` – fehlt: ${fehlen.join(', ')}` : ''}`);
 check(fremd.length === 0, `auch dabei null Anfragen${fremd.length ? `: ${fremd.slice(0, 3).join(' | ')}` : ''}`);
+check(doppeltGefragt >= 1, `die Frage vor einer zweiten Einnahme kam vor und wurde beantwortet (${doppeltGefragt}×)`);
 
 // Neu laden – auch der Start darf nichts melden.
 await page.reload({ waitUntil: 'networkidle' });

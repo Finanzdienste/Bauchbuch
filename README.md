@@ -1708,6 +1708,109 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 41
+
+**Noch eine Einnahme?** Wird ein Medikament eingetragen, das an diesem Tag
+schon dasteht – im Bogen oder mit einem Knopf unter „Meine Mittel“ –, fragt
+die App vorher: „Pantoprazol ist heute schon um 07:30 eingetragen. Noch eine
+Einnahme eintragen?“, mit „Ja, noch eine“ und „Abbrechen“. Gleich ist derselbe
+Name ohne Dosis, übliche Zeit und Stärke am Ende (`einnahmeSchluessel` in
+`js/store.js`, die Namenshälfte von `mittelSchluessel`): „Pantoprazol 40 mg ·
+morgens“ und „· abends“ sind zwei Knöpfe, aber dasselbe Mittel. Gefragt wird
+auch bei Mitteln, die man mehrmals am Tag nimmt; die Frage zeigt nur, was
+schon dasteht, nennt keine Menge und bewertet nichts, und „Ja, noch eine“ ist
+der erste Knopf. Ein Nachtrag fragt mit seinem Tag („gestern“, „am …“). Beim
+Ändern eines Eintrags kommt keine Frage, denn es kommt keine Einnahme dazu. Die
+Frage steht im selben Overlay wie „Neu in Body Check“, auch über einem
+offenen Bogen; „Abbrechen“ und Escape lassen den Bogen, wie er war. Ein Tipp
+gleich nach dem Erscheinen zählt noch nicht – der zweite Tipp eines
+Doppeltipps soll nicht „Ja“ sagen. Im Modus „jetzt genommen“ (ADHS) ersetzt
+das Pop-up am selben Tag die Frage im Knopf; die bleibt nur für eine Einnahme
+vom Vorabend keine zwei Stunden her.
+
+**Erinnerung alle X Tage.** Unter „Mehr“ › „Erinnerungen“ steht unter den
+Mahlzeiten eine eigene Erinnerung in festem Abstand – für alle, die etwas
+alle paar Wochen brauchen, etwa eine Spritze. Abstand 7 bis 90 Tage (Vorgabe
+28), Uhrzeit, der Tag des nächsten Mals und ein eigener Text (Vorgabe „Zeit
+für deine Spritze“, höchstens 80 Zeichen, ohne Steuerzeichen). Aus, bis man
+sie einschaltet; Ausschalten nimmt sie beim Server heraus. Mahlzeiten und
+„Alle X Tage“ lassen sich getrennt ein- und ausschalten und teilen sich das
+Abo des Geräts. Die neuen Felder gehen nur mit, wenn „Alle X Tage“ an ist
+oder die Mahlzeiten aus sind; sonst bleibt die Anmeldung die der Fassung 40.
+Auf dem Server braucht das eine Migration der Tabelle
+`bodycheck_erinnerung` (Spalten `intervall_tage`, `intervall_uhr`,
+`intervall_text`, `intervall_start`, `intervall_gesendet`), eine erweiterte
+`bodycheck_erinnerung_melden` (prüft Abstand, Uhrzeit, Tag und Text) und
+`bodycheck_erinnerung_anstossen`, dazu eine neue `lauf.js` der Edge Function:
+fällig an jedem Tag, an dem seit dem Starttag ein Vielfaches des Abstands
+vergangen ist, ab der Uhrzeit für 90 Minuten, einmal je Fälligkeitstag – auch
+wenn die App dazwischen nicht geöffnet wurde. Der Text geht wie jede
+Mitteilung verschlüsselt an den Push-Dienst. Migration und Edge Function
+gehören vor dieser Fassung eingespielt; bis dahin lehnt der Server das
+Einschalten von „Alle X Tage“ ab, die Mahlzeiten laufen weiter.
+
+**Wann und wobei bei Beschwerden.** Im Beschwerdebogen steht „Wann?“ mit
+„nach dem Aufstehen“ und „im Liegen“ und „Dabei?“ mit „Stress oder Panik“ –
+freiwillig, mehrfach wählbar, gespeichert als `wann` und `umstaende`. „Stress
+oder Panik“ trägt die Kennung der Tagesfrage „Anspannung“ (`stress`), ist aber
+kein Umstand einer Mahlzeit und geht in keine Auslöserbilanz ein. Unter
+„Muster“ zählt die Karte „Wann und wobei“ die Beschwerden mit jeder Angabe,
+mit Anteil, ab der ersten Beschwerde, die eine trägt (`beschwerdeUmstaende` in
+`js/auswertung.js`) – ohne Schluss auf eine Ursache. Ohne jede Angabe steht
+sie nicht da; dasselbe Tagebuch ohne die Angaben ergibt unter „Muster“
+denselben Text, und das Gold bleibt, wie es war.
+
+**Vorschläge für „Meine Mittel“.** Wer das Teilen eingeschaltet hat, fragt
+beim Öffnen – höchstens alle sechs Stunden – beim gekoppelten Projekt nach
+(`bodycheck_vorschlag_holen`), ob die Vertrauensperson Mittel vorbereitet hat.
+Erst nach dem Versand des Stands, denn die Funktion antwortet nur einem Gerät,
+das schon geteilt hat. Kommt ein Vorschlag, erscheint „… hat dir Mittel für
+‚Meine Mittel‘ vorbereitet“: jedes Mittel mit Häkchen (vorausgewählt) und
+seinen Angaben. „Übernehmen“ legt die angehakten über `standardMerken` an –
+was so schon dasteht, nicht noch einmal, und nie mehr als zwölf –, „Nicht
+übernehmen“ legt nichts an; beide melden `bodycheck_vorschlag_erledigt`.
+„Später“ und Escape schließen nur; beim nächsten Öffnen kommt er wieder, ohne
+neue Anfrage. Der Versand steht in `js/teilen.js`, der Tür, die schon zu
+diesem Projekt spricht; jede Funktion dort beginnt mit `const kp =
+teilenAktiv();` und bricht ohne Kopplung ab, und
+`tools/pruefung/keine-leitung.py` prüft das für jede solche Funktion. Was
+kommt, wird gekürzt und von Markup befreit, bevor es angezeigt wird. Ohne
+Teilen: keine Anfrage.
+
+**Mittel.** Neu erkannt und erklärt: Sertralin (SSRI) und Dimenhydrinat (Vomex),
+unter „Sonst noch“; Gastrotuss, ein Medizinprodukt mit Magnesiumalginat, bei
+den Alginaten wie Gaviscon Advance. Metoclopramid (MCP), Gaviscon Dual und
+Erenumab (Aimovig) waren schon zugeordnet; bei Erenumab steht jetzt, dass
+Verstopfung laut Fachinformation eine häufige Nebenwirkung ist. Neuer Hinweis
+zu zwei Mitteln: Sertralin und ein Triptan (W12, Stufe C) – die
+Fachinformationen nennen ein Serotoninsyndrom; der Text verweist auf Praxis
+oder Apotheke und rät zu keiner Änderung.
+
+**Vertippte Namen.** Unter „Meine Mittel“ steht ein Name so, wie er einmal
+getippt wurde – „Methylphendidat“ fand keine Gruppe, und damit fehlten die
+Rückfrage zur Form und die Hinweise W1/W1u. Findet die genaue Suche nichts,
+vergleicht `wissenZu` jetzt jedes Wort ab acht Buchstaben mit den Beispielen
+ab acht Buchstaben (Damerau-Levenshtein, höchstens zwei Fehler). Kurze Namen
+und Kürzel („Ibu“, „ASS“, „MCP“) gehen nie über die Ähnlichkeit, und liegen
+zwei Gruppen gleich nah, bleibt der Name ohne Gruppe. Gegenbeispiele
+(Melatonin, Metformin, Cetirizin, Fluoxetin, Nortriptylin …) bleiben ohne
+Gruppe, und jedes lange Beispiel, um einen Buchstaben verkürzt oder mit zwei
+vertauschten Buchstaben, landet nie über die Ähnlichkeit in einer fremden
+Gruppe (`tests/test-mittel.mjs`). Das Gold bleibt unverändert.
+
+**Die Fassung beim Teilen.** Mit dem Stand ging bisher fest `'v31'` mit. Jetzt
+ist es die laufende Fassung: die des Service Workers, sonst `FASSUNG` aus
+`js/neu.js`, die `tests/test-stand.mjs` gegen `VERSION` in `sw.js` hält.
+
+**Zwei wacklige Tests weniger.** `tests/test-persist.mjs` („er überlebt das
+Neuladen“) und Fall j von `tests/test-auffrischen.mjs` scheiterten etwa jedes
+zweite Mal, auch mit der Fassung 40. Schuld war nicht die App, sondern die
+Vorbelegung von „Neu“ aus `tests/umgebung.mjs`: Nach dem Zugriff ihres
+Skripts beim Laden verlor Chromium auf `file://` oft alles, was die Seite
+selbst gespeichert hatte. Auf `file://` setzt das Skript jetzt nichts mehr –
+die Einzeldatei-Tests brauchen es nicht, ihre Tagebücher sind neu oder leer.
+Ohne das Skript lief `test-persist` zwölfmal von zwölf durch.
+
 ### Neu in der Fassung 40
 
 **Farbschemas, und Rosa ist jetzt hell.** Unter „Mehr“ › „Farbe“ stehen
@@ -2080,7 +2183,9 @@ steht seine Quelle mit Abschnitt und Stand. Benutzt wurden:
   Intuniv und Ritalin LA; für die Magen-, Schmerz- und Migränemittel die
   Fach- und Gebrauchsinformationen der Präparate, die `js/mittel.js` bei jeder
   Gruppe nennt (etwa Pantozol, Nexium, Antra MUPS, Famotidin, IBU-ratiopharm,
-  ben-u-ron, Novalgin, Imigran); für die Erkennung der Namen die
+  ben-u-ron, Novalgin, Imigran); seit der Fassung 41 Sertralin-ratiopharm und
+  Zoloft, Vomex A Dragees, Aimovig, Imigran und Maxalt (Serotoninsyndrom mit
+  SSRI); für die Erkennung der Namen die
   Gebrauchsinformationen von Spalt plus Coffein N, Vivimed mit Coffein,
   Thomapyrin, Neuralgin, Rifun, Omep und Esomep;
 * EMA: Produktinformationen (etwa PANTOZOL Control, Intuniv, Vydura, Aquipta,
@@ -2100,7 +2205,8 @@ steht seine Quelle mit Abschnitt und Stand. Benutzt wurden:
 * Zusammenfassungen von Fachartikeln auf PubMed: Rom IV und Rom V, GerdQ, die
   Ernährung ohne vergärbare Kohlenhydrate (FODMAP) und ihre Wiedereinführung,
   Atemtests auf Milch- und Fruchtzucker, Fruktane, reaktive Gastropathie,
-  Cameron-Läsionen, Erwartungseffekte bei Gluten;
+  Cameron-Läsionen, Erwartungseffekte bei Gluten, Gastrotuss als
+  Alginat-Medizinprodukt;
 * FDA: die Tabelle der Rom-IV-Kriterien für das Reizdarmsyndrom in einem
   Zulassungsbericht;
 * für die Absätze „Was dazu bekannt ist“ Übersichtsarbeiten und Studien:
@@ -2955,6 +3061,7 @@ sie ist einmal enger gefasst worden:
 | **früher** | Die App sendet nichts. |
 | **dann** | Die App sendet nichts außer den Ideen, die du unter „Ideen" einträgst. |
 | **seit Fassung 31** | Dazu, nur wenn du selbst zustimmst: dein Tagebuch an eine Person, die dir einen Teilen-Link geschickt hat (siehe „Neu in der Fassung 31“). |
+| **seit Fassung 41** | Wer so teilt, fragt beim selben Projekt höchstens alle sechs Stunden, ob diese Person Mittel für „Meine Mittel“ vorbereitet hat – mit nichts als der Kopplung und der Zufallskennung des Geräts (siehe „Neu in der Fassung 41“). Ohne Teilen: keine Anfrage. |
 
 Der Grund war kein Sinneswandel, sondern eine Sackgasse: Der Reiter „Ideen"
 nahm Verbesserungsvorschläge entgegen, und niemand bekam sie je zu sehen. Wer
@@ -3343,7 +3450,7 @@ in einer der Listen, geht genau eine der beiden Fassungen still kaputt.
 
 ### Tests
 
-Achtzig Dateien, über 4300 Prüfungen, alle in einem echten Chromium. Kein
+Dreiundachtzig Dateien, über 4600 Prüfungen, alle in einem echten Chromium. Kein
 Rahmenwerk: Jeder Test ist ein eigenes Programm und meldet sein Ergebnis über
 den Rückgabewert.
 
@@ -3359,7 +3466,7 @@ den Rückgabewert.
 | `test-persist.mjs` | die Ein-Datei-Fassung übersteht Neuladen und Neustart |
 | `test-offline.mjs` | Service Worker, offline eintragen, offline auswerten – ohne Netz auch für den Service Worker, keine einzige Anfrage am Server |
 | `test-ideen.mjs` | eintragen, abhaken, kopieren, die Erinnerung ans Verschicken – und Ideen bleiben aus der Auswertung heraus |
-| `test-mittel.mjs` | die Zuordnung freier Namen zur Wirkstoffgruppe, und der Ton der Texte; die gestrichenen, nicht belegten Wendungen kommen nicht wieder, und ein Warnzeichen der Stufe „sofort“ steht im Wortlaut der Warnkarte |
+| `test-mittel.mjs` | die Zuordnung freier Namen zur Wirkstoffgruppe, und der Ton der Texte; die gestrichenen, nicht belegten Wendungen kommen nicht wieder, und ein Warnzeichen der Stufe „sofort“ steht im Wortlaut der Warnkarte; Sertralin, Vomex, MCP, Gastrotuss, Gaviscon Dual und Aimovig in ihrer Gruppe, W12 bei Sertralin und Triptan; vertippte lange Namen finden ihre Gruppe (auch mit Rückfrage und W1/W1u), kurze und fremde nie, und kein vertipptes Beispiel landet in einer fremden Gruppe |
 | `test-zutaten.mjs` | Reihenfolge nach Häufigkeit, Rollen statt Gramm, Umrechnung alter Stände |
 | `test-zyklus.mjs` | Zyklen, Phasen – und das Schweigen ohne Grundlage |
 | `test-bild.mjs` | Warnzeichen kommen durch; Nüchternschmerz wird nicht mit Völlegefühl verwechselt |
@@ -3377,7 +3484,7 @@ den Rückgabewert.
 | `test-termin.mjs` | das Fenster fängt am Termin an und die Richtung rechnet nicht von davor mit |
 | `test-schnell.mjs` | ein Tipp legt dieselbe Mahlzeit an, nichts Erfundenes – und die Versuchs-Historie bleibt stehen |
 | `test-still.mjs` | bis zum Tastendruck null Anfragen; danach genau eine, ohne ein Wort aus dem Tagebuch – auch keins aus den Teilen zum Einschalten |
-| `test-teilen.mjs` | Teilen mit einer Vertrauensperson: ohne Link null Anfragen, vor dem Ja nichts, nach dem Ja genau der Stand an genau die gekoppelte Funktion, Unverändertes nicht doppelt, „Teilen beenden“ bittet ums Löschen, fremde Ziele werden abgelehnt, Code in der App einfügen |
+| `test-teilen.mjs` | Teilen mit einer Vertrauensperson: ohne Link null Anfragen, vor dem Ja nichts, nach dem Ja genau der Stand an genau die gekoppelte Funktion, mit der laufenden Fassung, Unverändertes nicht doppelt, „Teilen beenden“ bittet ums Löschen, fremde Ziele werden abgelehnt, Code in der App einfügen; Vorschläge für „Meine Mittel“: ohne Teilen keine Anfrage, sonst eine mit Kopplung und Gerätekennung, das Pop-up mit vorausgewählten Mitteln und ihren Angaben, „Übernehmen“ legt nur die angehakten an (nichts doppelt, höchstens zwölf), „Nicht übernehmen“ nichts, beide melden erledigt, „Später“ und Escape fragen beim nächsten Öffnen wieder, nach sechs Stunden eine neue Anfrage, fremder Text wird kein Markup |
 | `test-schweigen.mjs` | volles Tagebuch, alles angefasst – und trotzdem null Anfragen |
 | `test-unterleib.mjs` | die Fragen bleiben aus, bis jemand sie einschaltet; und Regelschmerz allein ergibt noch kein Muster |
 | `test-vorschlaege.mjs` | fremder Text bricht nicht aus seinem Block aus, und ein Bot-Zweig kommt nicht an die Wächter |
@@ -3398,7 +3505,7 @@ den Rückgabewert.
 | `test-zeitknoepfe.mjs` | „morgens" und „vor dem Essen" ergeben eine Uhrzeit, die als ungefähr gilt – und eine ungefähre Zeit zählt bei „wie lange nach dem Essen" nicht mit |
 | `test-standardmittel.mjs` | ein Mittel mit Dosis einmal anlegen, dann mit einem Tipp eintragen – ohne Dubletten und höchstens zwölf, zwei nacheinander mit dem Finger auch dann, wenn die Meldung des ersten über dem zweiten liegt; die Form bleibt bei einer neuen Dosis und geht bei einem anderen Mittel oder Namen, auch beim Ändern eines Eintrags |
 | `test-zeit-mittel.mjs` | als iPhone mit 320 Pixeln: „abends" rastet nicht am Frühstück ein – auch ohne gewählte Tageszeit und in jeder Reihenfolge des Nachtragens –, eine Mahlzeit zieht ungefähre Einträge nach, gleiche Minute ergibt keinen Nüchternschmerz, „nach dem Essen" ohne Mahlzeit auch nicht, ein Auslöser im Knopf-Abendessen fällt auf, dasselbe Mittel morgens und abends, „Meine Mittel" unter „Mehr" ohne Einnahme, die Dosis im Bericht – und alte Stände laden weiter |
-| `test-stand.mjs` | jede Datei des Offline-Vorrats zählt mit ihrem Inhalt, `sw.js` selbst auch – und ein vertippter Aufruf des Bauskripts baut nichts |
+| `test-stand.mjs` | jede Datei des Offline-Vorrats zählt mit ihrem Inhalt, `sw.js` selbst auch – und ein vertippter Aufruf des Bauskripts baut nichts; `FASSUNG` in `js/neu.js` ist `VERSION` |
 | `test-ideen-einzeln.mjs` | jede Idee genau einmal, die älteste zuerst; was während eines Versands dazukommt, geht mit, was gelöscht wird, nicht – und wer gerade tippt, tippt weiter |
 | `test-anfang.mjs` | die Frühphase ist kürzer, sagt aber genauso genau, was fehlt – und die Warnzeichen überleben die Kürzung |
 | `test-kalender.mjs` | CRLF, 75 Oktette, maskierte Kommas: eine `.ics`, die der Kalender nicht annimmt, sieht im Browser aus wie eine, die er annimmt |
@@ -3407,9 +3514,11 @@ den Rückgabewert.
 | `test-aktivitaet.mjs` | als iPhone mit 320 Pixeln: Bogen mit eigenen Aktivitäten, „Zuletzt gemacht" mit einem Tipp, Ändern, Löschen, „Als Mahlzeit eintragen" mit „Auswärts gegessen"; dasselbe Tagebuch mit und ohne Aktivitäten ergibt in achtundzwanzig Rechnungen und im Bericht dasselbe; Gym an jedem dritten Tag mit Beschwerden danach fällt auf, drei Feiern, Lücken, laufende Fenster und ungeklärte Reihenfolgen nicht, und Zufall auch nicht – und alte Stände laden weiter |
 | `test-umstand-muster.mjs` | als iPhone mit 320 Pixeln: große Portion, spät und auswärts als stärkster Fund – „Muster" zeichnet ohne Fehler, „Was Sache ist" nennt den Umstand ohne Mengensatz; bei einer Zutat steht die Menge weiter da |
 | `test-loeschen-schmal.mjs` | als iPhone mit 320 Pixeln und dem Finger: „Löschen?" verschiebt die Zeile nicht, der zweite Tipp an derselben Stelle löscht – auch im oberen Drittel des ×; danach steht der Fokus auf „Rückgängig" und nach dem Zurückholen auf der Zeile |
-| `test-erinnern.mjs` | Erinnerungen: aus ohne Anfrage; Einschalten legt Abo und drei Uhrzeiten ab; danach nur, welche Mahlzeiten erledigt sind, nie was; Ausschalten meldet ab |
+| `test-erinnern.mjs` | Erinnerungen: aus ohne Anfrage; Einschalten legt Abo und drei Uhrzeiten ab; danach nur, welche Mahlzeiten erledigt sind, nie was; Ausschalten meldet ab; „Alle X Tage“ mit Vorgaben, nur 7–90 Tage, Text ohne Steuerzeichen, allein oder mit den Mahlzeiten, Ausschalten nimmt sie heraus, beides aus meldet ab |
+| `test-doppelt.mjs` | Noch eine Einnahme? Gleicher Name in anderer Schreibweise und Stärke fragt, mit Uhrzeiten und ohne Dosis; „Abbrechen“ und Escape speichern nichts und lassen den Bogen, wie er war; „Ja, noch eine“ speichert genau einmal; ein Nachtrag fragt mit seinem Tag; ein anderes Mittel und das Ändern fragen nicht; ein echter Dialog mit gefangenem Fokus; keine Anfrage nach draußen |
+| `test-wobei.mjs` | „Wann?“ und „Dabei?“ im Beschwerdebogen: mehrfach wählbar, gespeichert, abwählbar beim Ändern, in der Zeile genannt; die Karte „Wann und wobei“ zählt ab der ersten Angabe mit Anteil und ohne Schluss; dasselbe Tagebuch ohne die Angaben ergibt unter „Muster“ denselben Text |
 | `test-ruhe.mjs` | die vier Übungen unter „Ruhe“ außer dem Atmen: Wahl, Start, Schrittfolge mit nachgestellter Uhr, „Beenden“, Reiterwechsel, stummer Betrieb, Timer der Wärme mit 10, 20 und 30 Minuten, keine Anfrage nach draußen |
-| `test-neu.mjs` | das Pop-up „Neu in Body Check“: erscheint mit Einträgen und nicht ohne, nie nach der Begrüßung; ein echter Dialog mit gefangenem Fokus und inertem Hintergrund; „Verstanden“ hält es weg, auch nach dem Neuladen, und nichts davon steht in der Sicherung; eine nachgestellte künftige Neuerung bringt es mit nur ihr zurück; Escape schließt; die Knöpfe führen zu „Ruhe“, zur Karte „Erinnerungen“ und zur Karte „Farbe“; über einem offenen Bogen wartet es, nach der Frage zum Teilen kommt es erst beim nächsten Öffnen; auch in der Ein-Datei-Fassung; keine Anfrage nach draußen |
+| `test-neu.mjs` | das Pop-up „Neu in Body Check“: erscheint mit Einträgen und nicht ohne, nie nach der Begrüßung; ein echter Dialog mit gefangenem Fokus und inertem Hintergrund; „Verstanden“ hält es weg, auch nach dem Neuladen, und nichts davon steht in der Sicherung; eine nachgestellte künftige Neuerung bringt es mit nur ihr zurück; Escape schließt; die Knöpfe führen zu „Ruhe“, zur Karte „Erinnerungen“, zur Karte „Farbe“ und zu „Alle X Tage“; über einem offenen Bogen wartet es, nach der Frage zum Teilen kommt es erst beim nächsten Öffnen; auch in der Ein-Datei-Fassung; keine Anfrage nach draußen |
 | `test-farbe.mjs` | die Farbschemas: ohne Wahl und mit dem alten `'rosa'` das helle Rosa, `'flieder'`, `'koralle'`, `'salbei'` bleiben dunkel; Wechsel in der Karte „Farbe“ mit Speicher, `aria-pressed` und `meta theme-color`; der Kontrast der wichtigsten Paare in allen drei hellen Schemas aus `getComputedStyle` (Schrift 4,5:1, Ränder 3:1); Bildschirmfotos in Hell-Rosa bei 390×844 (Tag, Verlauf, Muster, Ruhe, Mehr, Beschwerdebogen) nach `.testlauf/`; keine Anfrage nach draußen |
 | `test-periode.mjs` | Periodenkrämpfe aus dem Beschwerdebogen landen als Regelschmerz am Tag, nicht als Bauchbeschwerde; Erinnerung an die Periode nur, wenn sie fehlt |
 | `test-provokation.mjs` | derselbe Schmerz an den Test- *und* an den Leermorgen darf nicht der Milch angelastet werden – und wer im Fenster frühstückt, hat keinen Durchgang gemacht |

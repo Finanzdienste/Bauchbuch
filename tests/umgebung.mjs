@@ -98,6 +98,12 @@ export function neuNichtVorbelegen() { neuVorbelegen = false; }
 async function vorbelegen(ctx) {
   if (!neuVorbelegen) return ctx;
   await ctx.addInitScript(([k, v]) => {
+    // Nicht auf file:// (Fassung 41): Dort verlor Chromium nach dem Zugriff aus
+    // diesem Skript etwa jedes zweite Mal alles, was die Seite selbst gespeichert
+    // hatte (tests/test-persist.mjs, Fall j in tests/test-auffrischen.mjs). Die
+    // Einzeldatei-Tests brauchen die Vorbelegung nicht: Ihre Tagebücher sind neu
+    // oder leer, und dort erscheint „Neu“ ohnehin nicht.
+    if (location.protocol === 'file:') return;
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch { /* about:blank, data: */ }
   }, [NEU_SCHLUESSEL, NEU_SCHON_GEZEIGT]);
   return ctx;
@@ -114,3 +120,21 @@ chromium.launch = async (...args) => {
   return browser;
 };
 chromium.launchPersistentContext = async (...args) => vorbelegen(await echtPersistent(...args));
+
+/*
+ * Fassung 41: Steht ein Mittel an einem Tag schon, fragt die App vor dem
+ * Eintragen „Noch eine Einnahme eintragen?“ (#doppelt-dialog). Tests, die eine
+ * zweite Einnahme bewusst eintragen, bestätigen mit dieser Hilfe – erst nach
+ * der Sperre gegen den Doppeltipp (NACHTIPP_MS in js/app.js). Zurück kommt der
+ * Text der Frage, oder '' wenn keine stand. Die Frage selbst prüfen
+ * tests/test-standardmittel.mjs und tests/test-doppelt.mjs.
+ */
+export async function nochEine(page, { warte = 250 } = {}) {
+  await page.waitForTimeout(warte);
+  if (!(await page.locator('#doppelt-dialog').count())) return '';
+  const text = await page.locator('#doppelt-text').innerText();
+  await page.waitForTimeout(550);
+  await page.locator('#doppelt-ja').click();
+  await page.waitForTimeout(250);
+  return text;
+}

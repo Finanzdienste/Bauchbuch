@@ -217,6 +217,30 @@ export const BESCHWERDEN = [
 ];
 
 /*
+ * Wann und wobei (Fassung 41) – im Beschwerdebogen, freiwillig und mehrfach
+ * wählbar, gespeichert als `wann` und `umstaende` am Eintrag.
+ *
+ * „Nach dem Aufstehen“ und „im Liegen“ beschreiben die Lage des Körpers,
+ * nicht die Uhrzeit; die steht ohnehin am Eintrag. „Stress oder Panik“ ist der
+ * Umstand des Augenblicks. Es heißt wie die Tagesfrage „Anspannung“ (`stress`
+ * in TAGESFRAGEN), damit beides zusammen gelesen werden kann: dort, wie der
+ * Tag war, hier, ob die Beschwerde in einem solchen Moment kam. Eine Zutat oder
+ * ein Umstand einer Mahlzeit (UMSTAENDE) ist es nicht – es gehört zur
+ * Beschwerde, nicht zum Essen, und geht in keine Auslöserbilanz ein.
+ *
+ * Ausgewertet wird nur gezählt (js/auswertung.js, beschwerdeUmstaende): wie
+ * viele Beschwerden mit welcher Angabe. Eine Aussage über Ursachen trägt die
+ * Zählung nicht, und keine Quelle ist dafür geprüft.
+ */
+export const BESCHWERDE_WANN = [
+  { id: 'aufstehen', name: 'nach dem Aufstehen' },
+  { id: 'liegen', name: 'im Liegen' },
+];
+export const BESCHWERDE_UMSTAENDE = [
+  { id: 'stress', name: 'Stress oder Panik' },
+];
+
+/*
  * Die Bristol-Stuhlformenskala.
  *
  * Sieben Bilder statt einer Frage, die niemand beantworten mag. Sie ist seit

@@ -1415,6 +1415,16 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
 .farbprobe[data-probe="koralle"] { --p-grund: #141013; --p-akzent: #ff8f7a; }
 .farbprobe[data-probe="salbei"] { --p-grund: #141013; --p-akzent: #6dbf9a; }
 
+/* Fassung 41: die Frage vor einer zweiten Einnahme, Vorschläge für „Meine Mittel“, Alle X Tage. */
+.doppelt-text { margin: 0; padding: 12px 16px; }
+.vorschlag-liste { list-style: none; margin: 8px 0 0; padding: 0; }
+.vorschlag-liste li { border-bottom: 1px solid var(--line); }
+.vorschlag-liste li:last-child { border-bottom: none; }
+.vorschlag-zeile { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
+.vorschlag-zeile input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+.vorschlag-zeile .zeile-tags { display: block; }
+.intervall { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+
 </style>
 </head>
 <body>
@@ -1901,17 +1911,29 @@ const MITTEL_WISSEN = [
    *             „nach den Mahlzeiten und vor dem Schlafengehen“; 5.1: Gel, „die auf dem
    *             Mageninhalt schwimmt“. Die frühere Begründung („dann ist etwas da …“)
    *             ist gestrichen.
+   *   Gastrotuss (Fassung 41) Ein Medizinprodukt, kein Arzneimittel; Fach- und
+   *             Gebrauchsinformation gibt es dafür nicht. Zusammenfassungen auf PubMed,
+   *             im Volltext gelesen (Dezember 2026): PMID 25986314 (Pulm Pharmacol Ther
+   *             2015;33:11-4) „an anti-reflux medical device (Gastrotuss®)“, Schlagworte
+   *             „Magnesium alginate“ und „Simethicone“; PMID 35032204 (Eur Arch
+   *             Otorhinolaryngol 2022;279:2533-42) „an alginate suspension
+   *             (Gastrotuss®)“. Deshalb steht es hier wie Gaviscon Advance bei den
+   *             Alginaten. Was es bewirkt, behauptet der Text nicht; die Studien sind
+   *             klein und nennen Mengen, die hier nicht stehen.
+   *   Gaviscon Dual trifft schon das Beispiel „Gaviscon“ (tests/test-mittel.mjs).
    */
   {
     id: 'alginat',
     gruppe: 'Alginate',
-    beispiele: ['Gaviscon', 'Alginat'],
+    beispiele: ['Gaviscon', 'Alginat', 'Gastrotuss'],
     kurz: 'Legt einen Deckel auf den Mageninhalt, gegen Aufsteigendes.',
     wirkung: 'Aus Algen gewonnen: Im Magen bildet sich ein leichtes Gel, das oben '
       + 'aufschwimmt und die Säure am Übertritt in die Speiseröhre hindert. Zielt '
       + 'also auf den Rückfluss von saurem Mageninhalt, der Sodbrennen und saures '
       + 'Aufstoßen macht. Manche Alginat-Präparate wie Gaviscon Dual enthalten zusätzlich '
-      + 'säurebindende Stoffe (Antazida).',
+      + 'säurebindende Stoffe (Antazida). Gastrotuss mit Magnesiumalginat ist kein '
+      + 'Arzneimittel, sondern ein Medizinprodukt gegen Rückfluss; was für es gilt, steht in '
+      + 'seiner Gebrauchsanweisung.',
     einnahme: 'Laut Packungsbeilage nach den Mahlzeiten und vor dem Schlafengehen; das Gel '
       + 'schwimmt auf dem Mageninhalt. Bei Fragen zur Einnahme hilft die Apotheke.',
     hinweis: 'Auch hier Abstand zu anderen Medikamenten.',
@@ -2658,6 +2680,13 @@ const WEITERE_MITTEL = [
    *             prevention programme“; EMA, Topiramat-Referral, Annex V: CMDh Oktober 2023,
    *             Umsetzung bis 08.12.2023; Topamax 4.3/4.4 (Dezember 2023):
    *             „Schwangerschaftsverhütungsprogramm“, auch für Mädchen. „Seit 2024“ war falsch.
+   *   Erenumab  (Fassung 41) FI Aimovig, fachinfo.de/fi/pdf/022119 (Dezember 2025), 4.4:
+   *             „Obstipation ist eine häufige Nebenwirkung von Erenumab und in der Regel
+   *             von leichter oder mäßiger Intensität“, nach Markteinführung „Obstipation
+   *             mit schweren Komplikationen“; Patienten sollen „einen Arzt aufzusuchen,
+   *             falls die Obstipation nicht abklingt oder sich verschlimmert“, „sofort“
+   *             bei schwerer Obstipation; 4.8: Obstipation „Häufig“. Für ein Tagebuch
+   *             mit Stuhlgang gehört das dazu; ein Satz zur Dosis steht nicht da.
    */
   {
     id: 'prophylaxe',
@@ -2694,7 +2723,12 @@ const WEITERE_MITTEL = [
       + 'die Apotheke. Bei den Betablockern Metoprolol und Propranolol warnen die '
       + 'Packungsbeilagen ausdrücklich vor plötzlichem Absetzen. Was es im Einzelnen tut '
       + 'und welche Nebenwirkungen es hat, ist bei jedem anders – das steht in der '
-      + 'Packungsbeilage und gehört ins Gespräch, nicht hierher. Eine Ausnahme ist '
+      + 'Packungsbeilage und gehört ins Gespräch, nicht hierher. Weil es den Bauch betrifft: '
+      + 'Bei Erenumab (Aimovig) ist Verstopfung laut Fachinformation eine häufige '
+      + 'Nebenwirkung, meist leicht bis mäßig; nach der Zulassung wurde auch über Verstopfung '
+      + 'mit schweren Komplikationen berichtet. Geht sie nicht '
+      + 'zurück oder wird sie schlimmer, gehört das in die Praxis, bei starker Verstopfung '
+      + 'sofort. Eine Ausnahme ist '
       + 'allgemein: Für Topiramat und Valproat gelten laut Fachinformation besondere Regeln '
       + 'für Mädchen und Frauen, die schwanger werden könnten – ein Programm zur Verhütung '
       + 'einer Schwangerschaft mit Aufklärung über die Risiken, bei Valproat seit 2018, bei '
@@ -3043,12 +3077,104 @@ const SONSTIGE_MITTEL = [
 ];
 
 /*
+ * Weitere Mittel, die in einem Tagebuch über Bauch und Kopf oft stehen
+ * (Fassung 41): eines gegen Übelkeit und eines gegen Depression und
+ * Angststörungen. Beide stehen hier zum Erkennen und Erklären; gezählt werden
+ * sie nirgends eigens – kein Akutmittel für den Kopf, kein Mittel bei
+ * Säurebeschwerden. Sertralin bildet mit einem Triptan einen Hinweis zu zwei
+ * Mitteln (W12 in js/zusammen.js).
+ */
+const ANDERE_MITTEL = [
+  /*
+   * Quellen, im Volltext gelesen (Dezember 2026): FI Vomex A Dragees,
+   * fachinfo.de/fi/pdf/009305 (Stand 12/2020):
+   *   kurz, wirkung  4.1 „Zur Prophylaxe und symptomatischen Therapie von Übelkeit und
+   *                  Erbrechen unterschiedlicher Genese, insbesondere von Kinetosen“; 5.1
+   *                  „Antiemetikum/Antivertiginosum aus der Gruppe der H1-Antihistaminika“,
+   *                  die Wirkung der Diphenhydramin-Komponente „mit H1-antihistaminischen,
+   *                  anticholinergen und ausgeprägt zentral sedierenden Eigenschaften“.
+   *   einnahme       4.2 „nur zur kurzzeitigen Anwendung vorgesehen“, „Bei anhaltenden
+   *                  Beschwerden sollte deshalb ein Arzt aufgesucht werden“; Kinetosen: erste
+   *                  Einnahme vor Reisebeginn; 11 „Apothekenpflichtig“. Für Kinder unter
+   *                  sechs Jahren oder 30 kg stehen andere Formen zur Verfügung (4.2, 4.4).
+   *   hinweis        4.8 „sehr häufig – insbesondere zu Beginn der Behandlung – …
+   *                  Somnolenz, Benommenheit, Kopfschmerz und Muskelschwäche“, „auch noch am
+   *                  folgenden Tage“; 4.7 Fahrtüchtigkeit, „im Zusammenwirken mit Alkohol“;
+   *                  4.5 „mit anderen zentral dämpfenden Arzneimitteln … gegenseitigen
+   *                  Verstärkung“; 4.4 nach längerfristiger täglicher Anwendung durch
+   *                  plötzliches Beenden „vorübergehend Schlafstörungen“.
+   */
+  {
+    id: 'dimenhydrinat',
+    gruppe: 'Mittel gegen Übelkeit und Reisekrankheit (Dimenhydrinat)',
+    beispiele: ['Dimenhydrinat', 'Vomex'],
+    kurz: 'Ein Antihistaminikum bei Übelkeit und Erbrechen, auch bei Reisekrankheit; macht oft müde.',
+    wirkung: 'Laut Fachinformation gehört Dimenhydrinat zu den H1-Antihistaminika. Zugelassen '
+      + 'ist es zur Vorbeugung und Behandlung von Übelkeit und Erbrechen unterschiedlicher '
+      + 'Ursache, besonders bei Reisekrankheit. Es wirkt außerdem deutlich dämpfend.',
+    einnahme: 'Laut Fachinformation nur für kurze Zeit gedacht, wenn die Praxis nichts anderes '
+      + 'verordnet; bei anhaltenden Beschwerden gehört das in die Praxis. Bei Reisekrankheit '
+      + 'wird es vor Reisebeginn genommen – wann genau, steht in der Packungsbeilage. Für '
+      + 'Kinder gibt es eigene Formen. Fragen dazu beantwortet die Apotheke.',
+    hinweis: 'Schläfrigkeit, Benommenheit, Kopfschmerz und Muskelschwäche sind laut '
+      + 'Fachinformation sehr häufig, besonders zu Beginn, und können bis in den nächsten Tag '
+      + 'reichen. Das kann die Fahrtüchtigkeit beeinträchtigen, besonders zusammen mit '
+      + 'Alkohol, und mit anderen dämpfenden Mitteln können sich die Wirkungen verstärken. '
+      + 'Nach längerer täglicher Einnahme kann ein plötzliches Ende laut Fachinformation '
+      + 'vorübergehend den Schlaf stören. Was für die eigenen Mittel gilt, wissen Praxis oder '
+      + 'Apotheke.',
+  },
+  /*
+   * Quellen, im Volltext gelesen (Dezember 2026): FI Sertralin-ratiopharm Filmtabletten,
+   * fachinfo.de/fi/pdf/009171 (Stand September 2026); FI Zoloft 20 mg/ml Konzentrat,
+   * fachinfo.de/fi/pdf/012533, Abschnitt 2: „20 mg Sertralin“ (deshalb Zoloft als Beispiel).
+   *   kurz      4.1: „Episoden einer Major Depression“, „Panikstörung“, „Zwangsstörung“,
+   *             „sozialer Angststörung“, „posttraumatischer Belastungsstörung“.
+   *   wirkung   5.1: „Selektive Serotonin-Wiederaufnahme-Hemmer (SSRIs)“, „selektiver Hemmer
+   *             der neuronalen Wiederaufnahme von Serotonin (5-HT)“; 4.8, Tabelle: sehr häufig
+   *             „Übelkeit, Diarrhoe, Mundtrockenheit“, häufig „Dyspepsie, Obstipation,
+   *             abdominelle Schmerzen, Erbrechen, Blähungen“.
+   *   einnahme  4.2: „einmal täglich morgens oder abends“, „unabhängig von den Mahlzeiten“.
+   *   hinweis   4.2: „Ein plötzliches Absetzen sollte vermieden werden“; 4.4: Absetzsymptome
+   *             „treten bei einer Beendigung der Behandlung häufig auf“; Serotonin-Syndrom
+   *             mit anderen serotonergen Arzneimitteln „(einschließlich … Triptanen)“;
+   *             ungewöhnliche Blutungen, darunter „gastrointestinale“, Vorsicht besonders mit
+   *             „Acetylsalicylsäure und nicht-steroidale Antirheumatika [NSARs]“; 4.5 ebenso
+   *             („NSAR, Acetylsalicylsäure“).
+   */
+  {
+    id: 'ssri',
+    gruppe: 'Selektive Serotonin-Wiederaufnahmehemmer',
+    kuerzel: 'SSRI',
+    beispiele: ['Sertralin', 'Zoloft'],
+    kurz: 'Ein Mittel bei Depression und bestimmten Angst- und Zwangsstörungen.',
+    wirkung: 'Sertralin hemmt laut Fachinformation gezielt die Wiederaufnahme des Botenstoffs '
+      + 'Serotonin in die Nervenzellen. Am Bauch kann es sich bemerkbar machen: Übelkeit und '
+      + 'Durchfall stehen in der Fachinformation unter den sehr häufigen Nebenwirkungen, '
+      + 'Verdauungsbeschwerden, Verstopfung, Bauchschmerzen, Erbrechen und Blähungen unter '
+      + 'den häufigen.',
+    einnahme: 'Laut Fachinformation einmal am Tag, morgens oder abends, unabhängig von den '
+      + 'Mahlzeiten. Was für dich gilt, legt die Praxis fest; es steht auch in der '
+      + 'Packungsbeilage.',
+    hinweis: 'Laut Fachinformation wird Sertralin nicht plötzlich beendet; beim Beenden '
+      + 'treten häufig Absetzerscheinungen auf. Fragen zum Beenden oder Ändern gehören in die '
+      + 'Praxis. Zusammen mit anderen Mitteln, die auf Serotonin wirken – genannt sind etwa '
+      + 'Triptane –, ist laut Fachinformation ein Serotoninsyndrom möglich. Auch '
+      + 'ungewöhnliche Blutungen, etwa im Magen-Darm-Trakt, sind beschrieben, mit besonderer '
+      + 'Vorsicht zusammen mit NSAR wie Ibuprofen oder ASS. Was davon bei dir eine Rolle '
+      + 'spielt, klären Praxis oder Apotheke.',
+  },
+];
+
+/*
  * Die Reihenfolge entscheidet, wenn ein Name zu zwei Gruppen passt: Die
  * Magenmittel und Schmerzmittel stehen vorn, wie bisher. Die ADHS-Mittel und
  * das Koffein stehen hinten, damit sie keinem bisherigen Namen eine neue
- * Gruppe geben – ein Tagebuch ohne sie rechnet wie in der Fassung 27.
+ * Gruppe geben – ein Tagebuch ohne sie rechnet wie in der Fassung 27. Die
+ * Mittel der Fassung 41 ganz hinten, aus demselben Grund.
  */
-const ALLE = [...MITTEL_WISSEN, ...REIZSTOFFE, ...WEITERE_MITTEL, ...ADHS_MITTEL, ...SONSTIGE_MITTEL];
+const ALLE = [...MITTEL_WISSEN, ...REIZSTOFFE, ...WEITERE_MITTEL, ...ADHS_MITTEL, ...SONSTIGE_MITTEL,
+  ...ANDERE_MITTEL];
 
 const gruppeMit = (id) => ALLE.find((g) => g.id === id);
 const NSAR = gruppeMit('nsar');
@@ -3182,7 +3308,75 @@ function wissenZu(name) {
   }
   return SUCHE.find((g) => g.beispiele.some(passt))
     || SUCHE.find((g) => gesucht.includes(g.gruppe.toLowerCase()))
+    || aehnlicheGruppe(gesucht)
     || null;
+}
+
+/*
+ * Vertippt (Fassung 41). Unter „Meine Mittel“ steht ein Name, wie er einmal
+ * eingetippt wurde – „Methylphendidat“ statt „Methylphenidat“. Ohne Gruppe
+ * fehlte so ein Mittel bei jeder Zählung und bei jedem Hinweis zu zwei
+ * Mitteln, ohne dass man es merkt.
+ *
+ * Erst wenn nichts genau passt, wird ein Wort des Namens mit den Beispielen
+ * verglichen, eng gefasst:
+ *   * nur Wörter und Beispiele ab AEHNLICH_AB Buchstaben – „Ibu“, „ASS“,
+ *     „MCP“ oder „Omep“ bekommen nie eine Gruppe über eine Ähnlichkeit;
+ *   * höchstens AEHNLICH_HOECHSTENS Tippfehler (Damerau-Levenshtein:
+ *     Buchstabe fehlt, zu viel, falsch oder zwei vertauscht);
+ *   * eindeutig: Liegen Beispiele zweier Gruppen gleich nah, bleibt der Name
+ *     ohne Gruppe. Lieber „nicht zugeordnet“ als eine falsche Gruppe.
+ * tests/test-mittel.mjs prüft Tippfehler und Gegenbeispiele.
+ */
+const AEHNLICH_AB = 8;
+const AEHNLICH_HOECHSTENS = 2;
+
+/** Damerau-Levenshtein (benachbarte Vertauschung), mit Abbruch über `grenze`. */
+function tippAbstand(a, b, grenze = AEHNLICH_HOECHSTENS) {
+  if (Math.abs(a.length - b.length) > grenze) return grenze + 1;
+  let vorvor = null;
+  let vor = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i += 1) {
+    const jetzt = [i];
+    let kleinste = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const kosten = a[i - 1] === b[j - 1] ? 0 : 1;
+      let d = Math.min(vor[j] + 1, jetzt[j - 1] + 1, vor[j - 1] + kosten);
+      if (vorvor && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d = Math.min(d, vorvor[j - 2] + 1);
+      }
+      jetzt.push(d);
+      kleinste = Math.min(kleinste, d);
+    }
+    if (kleinste > grenze) return grenze + 1;
+    vorvor = vor;
+    vor = jetzt;
+  }
+  return vor[b.length];
+}
+
+const AEHNLICH_BEISPIELE = SUCHE.flatMap((g) => g.beispiele
+  .map((b) => b.toLowerCase())
+  .filter((b) => b.length >= AEHNLICH_AB && /^[a-zäöüß]+$/.test(b))
+  .map((b) => ({ g, b })));
+
+function aehnlicheGruppe(gesucht) {
+  const woerter = gesucht.split(/[^a-zäöüß]+/).filter((w) => w.length >= AEHNLICH_AB);
+  if (!woerter.length) return null;
+  let beste = null;
+  let abstand = AEHNLICH_HOECHSTENS + 1;
+  let zweideutig = false;
+  woerter.forEach((w) => AEHNLICH_BEISPIELE.forEach(({ g, b }) => {
+    const d = tippAbstand(w, b);
+    if (d < abstand) {
+      beste = g;
+      abstand = d;
+      zweideutig = false;
+    } else if (d === abstand && beste && beste !== g) {
+      zweideutig = true;
+    }
+  }));
+  return abstand <= AEHNLICH_HOECHSTENS && !zweideutig ? beste : null;
 }
 
 const ADHS_IDS = ADHS_NAMEN.map((x) => x.id);
@@ -3800,6 +3994,32 @@ const wTextW11 = 'Laut Fachinformation gibt es Hinweise, dass Methylphenidat den
   + 'Blutverdünnern dieser Art hemmen kann – in Praxis oder Apotheke ansprechen.';
 
 /*
+ * W12 (Fassung 41) – Sertralin, ein SSRI, und ein Triptan. Quellen, im Volltext
+ * gelesen (Dezember 2026):
+ *   * FI Sertralin-ratiopharm, www.fachinfo.de/fi/pdf/009171 (September 2026), 4.4:
+ *     Das Risiko für das Serotonin-Syndrom „ist erhöht bei gleichzeitiger Anwendung
+ *     mit anderen serotonergen Arzneimitteln (einschließlich … Triptanen)“, „potenziell
+ *     lebensbedrohender Syndrome“; 4.5, „Triptane“: nach Sertralin und Sumatriptan „in
+ *     seltenen Fällen“ Schwäche, Hyperreflexie, Inkoordination, Verwirrtheit, Angst und
+ *     Agitiertheit, „Die Symptome eines Serotonin-Syndroms können auch bei anderen
+ *     Arzneimitteln aus der gleichen Klasse (Triptane) auftreten“; ist die gleichzeitige
+ *     Gabe „klinisch erforderlich“, soll „entsprechend überwacht werden“.
+ *   * FI Imigran, www.fachinfo.de/fi/pdf/012361 (August 2025), 4.4 und 4.5: „In
+ *     seltenen Fällen“ nach einem SSRI und Sumatriptan ein Serotonin-Syndrom
+ *     „(einschließlich Bewusstseinsveränderungen, autonome Instabilität und
+ *     neuromuskuläre Störungen)“.
+ *   * FI Maxalt, www.fachinfo.de/fi/pdf/003603 (Juni 2024), 4.4: nach Triptanen und
+ *     SSRI berichtet, „Diese Reaktionen können schwerwiegend sein“.
+ * Keine Gegenanzeige, keine Häufigkeit über „selten“ hinaus: Stufe C wie W7. Der
+ * Text nennt, was die Fachinformationen nennen, und rät zu nichts außer dem
+ * Gespräch; beide Mittel können verordnet und gewollt sein.
+ */
+const wTextW12 = 'Die Fachinformationen von Sertralin und von Triptanen nennen ein '
+  + 'Serotoninsyndrom, über das nach gleichzeitiger Anwendung selten berichtet wurde. Wenn '
+  + 'du beides nimmst: in Praxis oder Apotheke ansprechen und nichts davon eigenmächtig '
+  + 'ändern.';
+
+/*
  * Die Fragen für die Sprechstunde, in Ich-Form wie überall im Bericht. Das
  * zweite Mittel heißt wie in W_MITTEL_SATZ: Zur Gruppe gehören auch Antazida
  * und Alginate, und „Säureblocker" (bis zur Fassung 29) passt für sie nicht –
@@ -3812,7 +4032,7 @@ const W_FRAGE_B = 'Ich nehme Methylphenidat und ein Mittel bei Säurebeschwerden
 const wFrageZwei = (a, b) => `Passen ${a} und ${b} zusammen?`;
 
 const W_STUFE = {
-  W1: 'A', W1u: 'A', W3: 'B', W4: 'B', W5: 'B', W6: 'B', W7: 'C', W8: 'C', W9: 'C', W10: 'C', W11: 'C',
+  W1: 'A', W1u: 'A', W3: 'B', W4: 'B', W5: 'B', W6: 'B', W7: 'C', W8: 'C', W9: 'C', W10: 'C', W11: 'C', W12: 'C',
 };
 const W_RANG = { A: 0, B: 1, C: 2 };
 
@@ -3874,6 +4094,7 @@ function wechselHinweise(standardMittel, eintraege, heute) {
   paare('atomox', (b) => W_CYP2D6.test(b.k), (a, b) => dazu('W9', a, b, wTextW9(b.name), wFrageZwei(a.name, b.name)));
   paare('mph', (b) => W_TRIZ_SSRI.test(b.k), (a, b) => dazu('W10', a, b, wTextW10, wFrageZwei(a.name, b.name)));
   paare('mph', (b) => W_CUMARIN.test(b.k), (a, b) => dazu('W11', a, b, wTextW11, wFrageZwei(a.name, b.name)));
+  paare('ssri', (b) => b.gruppe === 'triptan', (a, b) => dazu('W12', a, b, wTextW12, wFrageZwei(a.name, b.name)));
 
   return raus.sort((x, y) => W_RANG[x.stufe] - W_RANG[y.stufe]);
 }
@@ -4358,6 +4579,30 @@ const BESCHWERDEN = [
   { id: 'appetit', name: 'Kein Appetit', icon: '🍽️' },
   // Fassung 34: auf Wunsch dazu. Zählt wie jede Art, geht in keine Kriterien ein.
   { id: 'schluckauf', name: 'Schluckauf', icon: '〰️' },
+];
+
+/*
+ * Wann und wobei (Fassung 41) – im Beschwerdebogen, freiwillig und mehrfach
+ * wählbar, gespeichert als `wann` und `umstaende` am Eintrag.
+ *
+ * „Nach dem Aufstehen“ und „im Liegen“ beschreiben die Lage des Körpers,
+ * nicht die Uhrzeit; die steht ohnehin am Eintrag. „Stress oder Panik“ ist der
+ * Umstand des Augenblicks. Es heißt wie die Tagesfrage „Anspannung“ (`stress`
+ * in TAGESFRAGEN), damit beides zusammen gelesen werden kann: dort, wie der
+ * Tag war, hier, ob die Beschwerde in einem solchen Moment kam. Eine Zutat oder
+ * ein Umstand einer Mahlzeit (UMSTAENDE) ist es nicht – es gehört zur
+ * Beschwerde, nicht zum Essen, und geht in keine Auslöserbilanz ein.
+ *
+ * Ausgewertet wird nur gezählt (js/auswertung.js, beschwerdeUmstaende): wie
+ * viele Beschwerden mit welcher Angabe. Eine Aussage über Ursachen trägt die
+ * Zählung nicht, und keine Quelle ist dafür geprüft.
+ */
+const BESCHWERDE_WANN = [
+  { id: 'aufstehen', name: 'nach dem Aufstehen' },
+  { id: 'liegen', name: 'im Liegen' },
+];
+const BESCHWERDE_UMSTAENDE = [
+  { id: 'stress', name: 'Stress oder Panik' },
 ];
 
 /*
@@ -7238,7 +7483,7 @@ const VORGABE = {
   // Alle Eintragungen in einer Liste, nach Zeitpunkt sortiert gehalten.
   // Ein Eintrag ist immer { id, am, um, art } plus die Felder seiner Art:
   //   essen       { was, zutaten: [{ id, rolle }], portion: 'klein'|'normal'|'gross' }
-  //   beschwerde  { staerke: 0..10, arten: [beschwerdeId], notiz, stuhlbezug }
+  //   beschwerde  { staerke: 0..10, arten: [beschwerdeId], notiz, stuhlbezug, wann: [id], umstaende: [id] }
   //   stuhl       { form: 1..7, dringend, unvollstaendig, warnzeichen: [id] }
   //   medikament  { mittel, dosis, zuKopf, form, essen, essenGesetzt }
   //   kopf        { staerke: 1..10, kopfArten: [id], dauer, verlauf, mittelWirkung }
@@ -8232,6 +8477,24 @@ function standardSauber(x) {
 function mittelSchluessel(x) {
   const s = standardSauber(x);
   return [s.mittel, s.dosis, s.tageszeit || '', s.bezug || ''].join('|').toLowerCase();
+}
+
+/**
+ * Woran zwei Einnahmen als dasselbe Mittel gelten – für die Frage vor einer
+ * zweiten Einnahme am selben Tag (Fassung 41, js/app.js, doppeltFragen).
+ *
+ * Der Name aus standardSauber, wie bei mittelSchluessel, aber ohne Dosis und
+ * übliche Zeit: „Pantoprazol 40 mg · morgens“ und „· abends“ sind zwei Knöpfe,
+ * aber dasselbe Mittel, und eben danach wird gefragt. Klein geschrieben, ohne
+ * ®/™, Leerraum zusammengefasst und eine Stärke am Ende weggelassen
+ * („Ibuprofen 400“ und „Ibuprofen 400 mg“ und „ibuprofen“). Leer bei leerem Namen.
+ */
+function einnahmeSchluessel(name) {
+  return standardSauber({ mittel: name }).mittel.toLowerCase()
+    .replace(/[®™]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*\d+([.,]\d+)?\s*(mg|µg|mcg|g|ml|%|ie|i\.e\.)?$/, '')
+    .trim();
 }
 
 /**
@@ -9485,7 +9748,7 @@ try {
   }
 } catch { /* dann bleibt es, wie es war */ }
 
-const store = { AKTIV_HOECHSTENS, AKTIV_NAME_MAX, FORM_IDS, RUECKFRAGE_NAME, STANDARD_HOECHSTENS, aktivitaetAnlegen, aktivitaetEntfernen, aktivitaetZurueck, allesLoeschen, alsJSON, ausJSON, ausloeserAnlegen, ausloeserLoeschen, befundLoeschen, befundNotieren, einlesen, einstellen, eintraegeAm, eintraegeZurueck, eintragAendern, eintragLoeschen, eintragVon, eintragen, gewichtLoeschen, gewichtNotieren, gezeigtLesen, gezeigtMerken, horche, ideeAnlegen, ideeGeschicktMerken, ideeLoeschen, ideeUmschalten, ideenFehlerMerken, ideenGeschicktMerken, ideenOffen, ideenUnterwegs, istLeer, kannSpeichern, kuecheLoeschen, kuecheNotieren, kuecheUmschalten, letzterTag, letzterTermin, letzterZeitpunkt, mittelMerken, planAblegen, planBeenden, planLoeschen, planStarten, provokationAblegen, provokationBeenden, provokationLauf, provokationLaufWeg, provokationLoeschen, provokationStarten, rueckfrageSetzen, rueckfrageZu, rueckgaengig, sicherungFaellig, sicherungNotiert, sicherungVerschieben, sofortSchreiben, speicherGrund, standardAendern, standardEntfernen, standardMerken, standardVon, standardZurueck, stufeStarten, stufeVerwerfen, tagLesen, tagSetzen, terminAnlegen, terminLoeschen, umzugGeholtMerken, umzugJSON, umzugMerken, versuchAblegen, versuchBeenden, versuchLoeschen, versuchProvozieren, versuchStarten, vorherDa, wasserZaehlen, zustandLesen };
+const store = { AKTIV_HOECHSTENS, AKTIV_NAME_MAX, FORM_IDS, RUECKFRAGE_NAME, STANDARD_HOECHSTENS, aktivitaetAnlegen, aktivitaetEntfernen, aktivitaetZurueck, allesLoeschen, alsJSON, ausJSON, ausloeserAnlegen, ausloeserLoeschen, befundLoeschen, befundNotieren, einlesen, einnahmeSchluessel, einstellen, eintraegeAm, eintraegeZurueck, eintragAendern, eintragLoeschen, eintragVon, eintragen, gewichtLoeschen, gewichtNotieren, gezeigtLesen, gezeigtMerken, horche, ideeAnlegen, ideeGeschicktMerken, ideeLoeschen, ideeUmschalten, ideenFehlerMerken, ideenGeschicktMerken, ideenOffen, ideenUnterwegs, istLeer, kannSpeichern, kuecheLoeschen, kuecheNotieren, kuecheUmschalten, letzterTag, letzterTermin, letzterZeitpunkt, mittelMerken, planAblegen, planBeenden, planLoeschen, planStarten, provokationAblegen, provokationBeenden, provokationLauf, provokationLaufWeg, provokationLoeschen, provokationStarten, rueckfrageSetzen, rueckfrageZu, rueckgaengig, sicherungFaellig, sicherungNotiert, sicherungVerschieben, sofortSchreiben, speicherGrund, standardAendern, standardEntfernen, standardMerken, standardVon, standardZurueck, stufeStarten, stufeVerwerfen, tagLesen, tagSetzen, terminAnlegen, terminLoeschen, umzugGeholtMerken, umzugJSON, umzugMerken, versuchAblegen, versuchBeenden, versuchLoeschen, versuchProvozieren, versuchStarten, vorherDa, wasserZaehlen, zustandLesen };
 
 /* ===== js/zufall.js ===== */
 /*
@@ -10346,6 +10609,37 @@ function nachArt(eintraege) {
   });
   return [...zaehler.entries()].map(([id, anzahl]) => ({ id, anzahl }))
     .sort((a, b) => b.anzahl - a.anzahl);
+}
+
+/**
+ * Wann und wobei die Beschwerden kamen (Fassung 41): „nach dem Aufstehen“,
+ * „im Liegen“, „Stress oder Panik“ – nur gezählt.
+ *
+ * Die Angaben sind freiwillig und gibt es erst seit der Fassung 41. Gezählt
+ * wird deshalb ab dem Tag der ersten Beschwerde, die eine davon trägt: Was
+ * davor eingetragen wurde, konnte sie nicht haben, und als „nicht im Liegen“
+ * zählte es zu Unrecht mit. `basis` ist die Zahl der Beschwerden seit diesem
+ * Tag; je Angabe `anzahl` und `anteil` (0..1). Ohne jede Angabe null – dann
+ * steht nirgends etwas, und alle bisherigen Zahlen bleiben, wie sie waren.
+ *
+ * @returns {null | { seit: string, basis: number,
+ *   zeilen: {id: string, name: string, anzahl: number, anteil: number}[] }}
+ */
+function beschwerdeUmstaende(eintraege) {
+  const alle = (eintraege || []).filter((e) => e && e.art === 'beschwerde');
+  const hat = (e) => (Array.isArray(e.wann) && e.wann.length) || (Array.isArray(e.umstaende) && e.umstaende.length);
+  const mit = alle.filter(hat);
+  if (!mit.length) return null;
+  const seit = mit.map((e) => e.am).sort()[0];
+  const basis = alle.filter((e) => e.am >= seit).length;
+  const zeilen = [
+    ...BESCHWERDE_WANN.map((w) => ({ ...w, feld: 'wann' })),
+    ...BESCHWERDE_UMSTAENDE.map((w) => ({ ...w, feld: 'umstaende' })),
+  ].map(({ id, name, feld }) => {
+    const anzahl = alle.filter((e) => e.am >= seit && Array.isArray(e[feld]) && e[feld].includes(id)).length;
+    return { id, name, anzahl, anteil: basis ? anzahl / basis : 0 };
+  });
+  return { seit, basis, zeilen };
 }
 
 /**
@@ -21253,6 +21547,12 @@ export async function schicken(text) {
  * Ziel ist eine Datenbankfunktion bei Supabase (rest/v1/rpc/…), die nur mit
  * einem gültigen Kopplungsschlüssel schreibt; lesen kann dort nur die
  * Vertrauensperson. Andere Ziele nimmt die App nicht an.
+ *
+ * Seit der Fassung 41 fragt diese Tür beim selben Projekt auch, ob die
+ * Vertrauensperson Mittel für „Meine Mittel“ vorbereitet hat (unten,
+ * „Vorschläge“) – nur, wenn geteilt wird, und über dieselbe Vorlage der
+ * Adresse. Jede Funktion hier, die etwas schickt, fragt zuerst teilenAktiv();
+ * tools/pruefung/keine-leitung.py hält das fest.
  */
 
 const TEILEN_SCHLUESSEL = 'bauchbuch.teilen.v1';
@@ -21375,11 +21675,137 @@ export async function teilenMelden(text, { fassung = '', holen = (...a) => fetch
   }
 }
 
+/* ---------- Vorschläge für „Meine Mittel“ (Fassung 41) ---------- */
+
+/*
+ * Die Vertrauensperson kann Mittel für „Meine Mittel“ vorbereiten. Sie liegen
+ * beim gekoppelten Projekt; die Datenbankfunktion bodycheck_vorschlag_holen
+ * gibt sie nur an ein Gerät, das mit dieser Kopplung schon geteilt hat
+ * (Kennung teilenGeraet()). Gefragt wird nur, wenn geteilt wird, beim Öffnen
+ * und höchstens alle VORSCHLAG_ABSTAND_MS. Ohne Teilen: keine Anfrage.
+ *
+ * Was kommt, wird hier nur gelesen und zurechtgestutzt – angelegt wird nichts.
+ * Die Frage stellt js/app.js; erst nach „Übernehmen“ landet etwas unter „Meine
+ * Mittel“, und beide Antworten melden bodycheck_vorschlag_erledigt. Bis dahin
+ * liegt der Vorschlag im Gerätespeicher (nie im Tagebuch), damit „Später“ ihn
+ * beim nächsten Öffnen ohne neue Anfrage wieder zeigt. Eine Erledigt-Meldung,
+ * die ohne Netz nicht ankam, geht beim nächsten Mal mit.
+ */
+const VORSCHLAG = 'bauchbuch.teilen.vorschlag.v1';
+const VORSCHLAG_ZULETZT = 'bauchbuch.teilen.vorschlag.zuletzt.v1';
+const VORSCHLAG_ERLEDIGT = 'bauchbuch.teilen.vorschlag.erledigt.v1';
+const VORSCHLAG_ABSTAND_MS = 6 * 3600 * 1000;
+const VORSCHLAG_HOECHSTENS = 24;
+
+const vText = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const vKennung = (id) => (/^[0-9]{1,18}$/.test(String(id)) ? Number(id) : null);
+
+/** Ein Vorschlag, wie er angezeigt werden darf – oder null. */
+function teilenVorschlagPruefen(roh) {
+  if (!roh || typeof roh !== 'object' || !Array.isArray(roh.mittel)) return null;
+  const id = vKennung(roh.id);
+  if (id === null) return null;
+  const mittel = roh.mittel.slice(0, VORSCHLAG_HOECHSTENS).map((m) => {
+    if (!m || typeof m !== 'object') return null;
+    const name = vText(m.mittel, 80);
+    if (!name) return null;
+    return {
+      mittel: name,
+      dosis: vText(m.dosis, 40),
+      tageszeit: vText(m.tageszeit, 20) || null,
+      bezug: vText(m.bezug, 20) || null,
+      form: vText(m.form, 20) || null,
+      hinweis: vText(m.hinweis, 200),
+    };
+  }).filter(Boolean);
+  if (!mittel.length) return null;
+  return { id, von: vText(roh.von, 40) || 'Deine Vertrauensperson', mittel };
+}
+
+/** Der Vorschlag, der hier noch auf eine Antwort wartet – oder null. */
+function teilenVorschlagOffen() {
+  if (!teilenAktiv()) return null;
+  return teilenVorschlagPruefen(teilenLies(VORSCHLAG));
+}
+
+async function vorschlagRufen(kp, fn, rumpf, holen) {
+  const res = await holen(teilenZiel(kp, fn), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', apikey: kp.k },
+    body: JSON.stringify(rumpf),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  const text = await res.text();
+  return text && text.trim() ? JSON.parse(text) : null;
+}
+
+/**
+ * Beim Öffnen: Liegt ein Vorschlag bereit? Zurück kommt er (geprüft) oder
+ * null. Fragt höchstens alle sechs Stunden beim Projekt nach; dazwischen nur
+ * den gemerkten. Wirft nie.
+ */
+export async function teilenVorschlagHolen({ holen = (...a) => fetch(...a), jetzt = Date.now() } = {}) {
+  const kp = teilenAktiv();
+  if (!kp) return null;
+  await teilenErledigtNachholen({ holen });
+  const zuletzt = Number(teilenLies(VORSCHLAG_ZULETZT)) || 0;
+  if (jetzt - zuletzt < VORSCHLAG_ABSTAND_MS && jetzt >= zuletzt) return teilenVorschlagOffen();
+  teilenSchreib(VORSCHLAG_ZULETZT, jetzt);
+  try {
+    const v = teilenVorschlagPruefen(await vorschlagRufen(kp, 'bodycheck_vorschlag_holen',
+      { p_kopplung: kp.c, p_geraet: teilenGeraet() }, holen));
+    if (!teilenAktiv()) return null;
+    const erledigt = teilenLies(VORSCHLAG_ERLEDIGT);
+    if (v && erledigt && erledigt.id === v.id) return null;
+    teilenSchreib(VORSCHLAG, v);
+    return v;
+  } catch {
+    return teilenVorschlagOffen();
+  }
+}
+
+/**
+ * Nach „Übernehmen“ oder „Nicht übernehmen“: dem Projekt melden, dass der
+ * Vorschlag erledigt ist, und ihn hier vergessen. Ohne Netz geht die Meldung
+ * beim nächsten Öffnen mit (teilenErledigtNachholen).
+ */
+export async function teilenVorschlagErledigt(id, { holen = (...a) => fetch(...a) } = {}) {
+  const kp = teilenAktiv();
+  if (!kp) return false;
+  const k = vKennung(id);
+  if (k === null) return false;
+  teilenSchreib(VORSCHLAG, null);
+  teilenSchreib(VORSCHLAG_ERLEDIGT, { id: k, gemeldet: false });
+  try {
+    await vorschlagRufen(kp, 'bodycheck_vorschlag_erledigt', { p_kopplung: kp.c, p_geraet: teilenGeraet(), p_id: k }, holen);
+    teilenSchreib(VORSCHLAG_ERLEDIGT, { id: k, gemeldet: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Eine Erledigt-Meldung, die nicht ankam, noch einmal schicken. */
+export async function teilenErledigtNachholen({ holen = (...a) => fetch(...a) } = {}) {
+  const kp = teilenAktiv();
+  if (!kp) return false;
+  const e = teilenLies(VORSCHLAG_ERLEDIGT);
+  if (!e || e.gemeldet !== false || vKennung(e.id) === null) return false;
+  try {
+    await vorschlagRufen(kp, 'bodycheck_vorschlag_erledigt', { p_kopplung: kp.c, p_geraet: teilenGeraet(), p_id: e.id }, holen);
+    teilenSchreib(VORSCHLAG_ERLEDIGT, { id: e.id, gemeldet: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Teilen beenden: Ziel um Löschen bitten, Kopplung hier vergessen – auch ohne Netz. */
 export async function teilenBeenden({ holen = (...a) => fetch(...a) } = {}) {
   const kp = teilenAktiv();
   teilenSchreib(TEILEN_SCHLUESSEL, null);
   teilenSchreib(TEILEN_WARTET, null);
+  [VORSCHLAG, VORSCHLAG_ZULETZT, VORSCHLAG_ERLEDIGT].forEach((k) => teilenSchreib(k, null));
   if (!kp) return false;
   try {
     const res = await holen(teilenZiel(kp, 'bodycheck_beenden'), {
@@ -21414,6 +21840,24 @@ export async function teilenBeenden({ holen = (...a) => fetch(...a) } = {}) {
  * Es bekommt die Einträge des Tages übergeben. Der Zustand liegt in einem
  * eigenen Schlüssel – das Abo gehört zu diesem Gerät und zieht nicht mit einer
  * Sicherung um. Auf dem iPhone geht es nur in der App vom Home-Bildschirm.
+ *
+ * ALLE X TAGE (Fassung 41). Dazu eine eigene, frei benannte Erinnerung, die
+ * alle 7 bis 90 Tage zur gewählten Uhrzeit kommt – für alle, die etwas in
+ * festen Abständen brauchen, etwa eine Spritze alle vier Wochen. Aus, bis man
+ * sie einschaltet; Ausschalten nimmt sie beim Server heraus. Sie hängt nicht
+ * an den Mahlzeiten: Jede der beiden lässt sich allein ein- und ausschalten,
+ * beide teilen sich das Abo dieses Geräts. Mitgeschickt werden Abstand,
+ * Uhrzeit, der Tag der nächsten Erinnerung und der eigene Text (höchstens
+ * INTERVALL_TEXT_MAX Zeichen). Den Text prüft auch die Datenbankfunktion
+ * (Länge, keine Steuerzeichen); an den Push-Dienst geht er verschlüsselt wie
+ * jede Mitteilung (aes128gcm, webpush.js der Edge Function). Er steht danach
+ * beim Server – was man dort hineinschreibt, entscheidet man selbst; die
+ * Vorgabe sagt nichts über eine bestimmte Behandlung.
+ *
+ * Die neuen Felder gehen nur mit, wenn die Erinnerung „Alle X Tage“ an ist
+ * oder die Mahlzeiten aus sind. So bleibt die Anmeldung für die Mahlzeiten
+ * dieselbe wie bis zur Fassung 40, auch bevor die Datenbank die neuen
+ * Parameter kennt (Migration in der Ablage des Servers).
  */
 
 const ERINNERN_FUNKTION = 'https://vjyohppohmvhhxgwouti.supabase.co/functions/v1/bodycheck-erinnerung';
@@ -21425,19 +21869,53 @@ const ERINNERN_NAMEN = ['Frühstück', 'Mittagessen', 'Abendessen'];
 const ERINNERN_SLOTS = ['morgens', 'mittags', 'abends'];
 const UHR = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
+/* Alle X Tage: Vorgaben und Grenzen – dieselben prüft bodycheck_erinnerung_melden. */
+const INTERVALL_TAGE_MIN = 7;
+const INTERVALL_TAGE_MAX = 90;
+const INTERVALL_VORGABE = { tage: 28, uhr: '09:00', text: 'Zeit für deine Spritze' };
+const INTERVALL_TEXT_MAX = 80;
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Ein eigener Text, wie er gespeichert und geschickt wird: ohne Steuerzeichen, gekürzt. */
+function intervallText(t) {
+  const sauber = String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim();
+  return Array.from(sauber).slice(0, INTERVALL_TEXT_MAX).join('').trim();
+}
+
+/** Die Einstellungen von „Alle X Tage“ geprüft – oder null, wenn etwas nicht passt. */
+function intervallPruefen(roh) {
+  if (!roh || typeof roh !== 'object') return null;
+  const tage = Number(roh.tage);
+  if (!Number.isInteger(tage) || tage < INTERVALL_TAGE_MIN || tage > INTERVALL_TAGE_MAX) return null;
+  if (!UHR.test(String(roh.uhr || ''))) return null;
+  if (!ISO.test(String(roh.start || ''))) return null;
+  const text = intervallText(roh.text) || INTERVALL_VORGABE.text;
+  return { tage, uhr: roh.uhr, text, start: roh.start };
+}
+
 function erinnernLesen() {
   try {
     const z = JSON.parse(localStorage.getItem(ERINNERN_SCHLUESSEL) || 'null') || {};
     const zeiten = Array.isArray(z.zeiten) && z.zeiten.length === 3 && z.zeiten.every((u) => UHR.test(u)) ? z.zeiten : ERINNERN_STANDARD;
-    return { an: z.an === true, zeiten, kennung: /^[a-z0-9]{20,40}$/.test(z.kennung || '') ? z.kennung : '', gemeldet: typeof z.gemeldet === 'string' ? z.gemeldet : '' };
+    const iv = intervallPruefen(z.intervall);
+    return {
+      an: z.an === true,
+      zeiten,
+      kennung: /^[a-z0-9]{20,40}$/.test(z.kennung || '') ? z.kennung : '',
+      gemeldet: typeof z.gemeldet === 'string' ? z.gemeldet : '',
+      intervall: iv ? { ...iv, an: z.intervall.an === true } : null,
+    };
   } catch {
-    return { an: false, zeiten: ERINNERN_STANDARD, kennung: '', gemeldet: '' };
+    return { an: false, zeiten: ERINNERN_STANDARD, kennung: '', gemeldet: '', intervall: null };
   }
 }
 function erinnernSchreiben(z) { try { localStorage.setItem(ERINNERN_SCHLUESSEL, JSON.stringify(z)); } catch { /* voll oder gesperrt */ } }
 
-/** { an, zeiten } – für die Anzeige. */
-const erinnernZustand = () => { const z = erinnernLesen(); return { an: z.an, zeiten: z.zeiten }; };
+/** { an, zeiten, intervall } – für die Anzeige. `intervall` ist null oder { an, tage, uhr, text, start }. */
+const erinnernZustand = () => {
+  const z = erinnernLesen();
+  return { an: z.an, zeiten: z.zeiten, intervall: z.intervall };
+};
 
 /** Was im Weg steht: '' oder ein Satz. */
 function erinnernHindernis({ ios = false } = {}) {
@@ -21496,38 +21974,116 @@ async function aboHolen(holen) {
 }
 const alsJson = (abo) => { const j = abo.toJSON(); return { endpoint: j.endpoint, keys: j.keys }; };
 
-/** Einschalten – nur nach einem Tipp. Wirft mit einem Satz, wenn es nicht geht. */
-export async function erinnernEin(zeiten, eintraege, tag, { ios = false, holen = (...a) => fetch(...a) } = {}) {
+/*
+ * Der volle Rumpf einer Anmeldung. Die Parameter für „Alle X Tage“ und
+ * p_mahlzeiten nur, wenn sie etwas sagen (siehe oben): Mahlzeiten an und
+ * „Alle X Tage“ aus ist genau die Anmeldung der Fassung 40.
+ */
+function anmeldung(z, abo, tag, erledigt) {
+  const rumpf = { p_kennung: z.kennung, p_an: true, p_abo: alsJson(abo), p_zeiten: z.zeiten, p_tz: zeitzone(), p_tag: tag || null, p_erledigt: erledigt };
+  const iv = z.intervall && z.intervall.an ? z.intervall : null;
+  if (!z.an) rumpf.p_mahlzeiten = false;
+  if (iv) {
+    Object.assign(rumpf, {
+      p_intervall_tage: iv.tage, p_intervall_uhr: iv.uhr, p_intervall_text: iv.text, p_intervall_start: iv.start,
+    });
+  }
+  return rumpf;
+}
+
+/** Abo holen (nach Erlaubnis), mit den Sätzen für die Anzeige. */
+async function aboMitErlaubnis(ios, holen) {
   const h = erinnernHindernis({ ios });
   if (h) throw new Error(h);
   if (navigator.onLine === false) throw new Error('Zum Einschalten braucht es einmal Netz.');
   if ((await Notification.requestPermission()) !== 'granted') throw new Error('Ohne Erlaubnis keine Mitteilungen.');
-  let abo;
-  try { abo = await aboHolen(holen); } catch (e) {
+  try { return await aboHolen(holen); } catch (e) {
     throw new Error(/Schlüssel/.test(e && e.message ? e.message : '') ? e.message : 'Das hat nicht geklappt. Ist das Handy online? Dann gleich noch einmal.');
   }
-  const z = erinnernLesen();
-  z.kennung = z.kennung || neueKennung();
-  z.zeiten = Array.isArray(zeiten) && zeiten.length === 3 && zeiten.every((u) => UHR.test(u)) ? zeiten : z.zeiten;
-  const erledigt = erinnernErledigt(eintraege, tag);
-  try {
-    await erinnernSchicken({ p_kennung: z.kennung, p_an: true, p_abo: alsJson(abo), p_zeiten: z.zeiten, p_tz: zeitzone(), p_tag: tag, p_erledigt: erledigt }, holen);
-  } catch { throw new Error('Der Server ist gerade nicht erreichbar. Gleich noch einmal versuchen.'); }
-  z.an = true;
-  z.gemeldet = `${tag}|${erledigt.join(',')}|${z.zeiten.join(',')}`;
-  erinnernSchreiben(z);
 }
 
-/** Ausschalten: sofort aus; beim Server abmelden und das Abo aufgeben, soweit erreichbar. */
-export async function erinnernAus({ holen = (...a) => fetch(...a) } = {}) {
-  const z = erinnernLesen();
-  erinnernSchreiben({ ...z, an: false, gemeldet: '' });
+/** Alles aus: beim Server abmelden und das Abo aufgeben, soweit erreichbar. */
+async function ganzAbmelden(z, holen) {
   try { if (z.kennung) await erinnernSchicken({ p_kennung: z.kennung, p_an: false }, holen); } catch { /* ohne Abo kommt ohnehin nichts an */ }
   try {
     const reg = await navigator.serviceWorker.ready;
     const abo = await reg.pushManager.getSubscription();
     if (abo) await abo.unsubscribe();
   } catch { /* kein Abo */ }
+}
+
+/** Einschalten – nur nach einem Tipp. Wirft mit einem Satz, wenn es nicht geht. */
+export async function erinnernEin(zeiten, eintraege, tag, { ios = false, holen = (...a) => fetch(...a) } = {}) {
+  const abo = await aboMitErlaubnis(ios, holen);
+  const z = erinnernLesen();
+  z.kennung = z.kennung || neueKennung();
+  z.zeiten = Array.isArray(zeiten) && zeiten.length === 3 && zeiten.every((u) => UHR.test(u)) ? zeiten : z.zeiten;
+  z.an = true;
+  const erledigt = erinnernErledigt(eintraege, tag);
+  try {
+    await erinnernSchicken(anmeldung(z, abo, tag, erledigt), holen);
+  } catch { throw new Error('Der Server ist gerade nicht erreichbar. Gleich noch einmal versuchen.'); }
+  z.gemeldet = `${tag}|${erledigt.join(',')}|${z.zeiten.join(',')}`;
+  erinnernSchreiben(z);
+}
+
+/**
+ * Ausschalten (Mahlzeiten): sofort aus. Läuft „Alle X Tage“ weiter, bleibt
+ * das Abo und die Anmeldung trägt nur noch sie; sonst beim Server abmelden
+ * und das Abo aufgeben, soweit erreichbar.
+ */
+export async function erinnernAus({ holen = (...a) => fetch(...a) } = {}) {
+  const z = erinnernLesen();
+  erinnernSchreiben({ ...z, an: false, gemeldet: '' });
+  if (z.intervall && z.intervall.an) {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const abo = await reg.pushManager.getSubscription();
+      if (abo) await erinnernSchicken(anmeldung({ ...z, an: false }, abo, '', []), holen);
+    } catch { /* beim nächsten Einstellen */ }
+    return;
+  }
+  await ganzAbmelden(z, holen);
+}
+
+/**
+ * „Alle X Tage“ einschalten oder mit neuen Angaben anmelden – nur nach einem
+ * Tipp. `angaben` { tage, uhr, text, start }; wirft mit einem Satz, wenn es
+ * nicht geht.
+ */
+export async function erinnernIntervallEin(angaben, eintraege, tag, { ios = false, holen = (...a) => fetch(...a) } = {}) {
+  const iv = intervallPruefen(angaben);
+  if (!iv) throw new Error(`Bitte einen Abstand von ${INTERVALL_TAGE_MIN} bis ${INTERVALL_TAGE_MAX} Tagen, eine Uhrzeit und einen Tag wählen.`);
+  const abo = await aboMitErlaubnis(ios, holen);
+  const z = erinnernLesen();
+  z.kennung = z.kennung || neueKennung();
+  z.intervall = { ...iv, an: true };
+  const erledigt = z.an ? erinnernErledigt(eintraege, tag) : [];
+  try {
+    await erinnernSchicken(anmeldung(z, abo, tag, erledigt), holen);
+  } catch { throw new Error('Der Server ist gerade nicht erreichbar. Gleich noch einmal versuchen.'); }
+  if (z.an) z.gemeldet = `${tag}|${erledigt.join(',')}|${z.zeiten.join(',')}`;
+  erinnernSchreiben(z);
+}
+
+/**
+ * „Alle X Tage“ ausschalten: sofort aus und beim Server heraus. Laufen die
+ * Mahlzeiten weiter, meldet die App sie ohne „Alle X Tage“ neu an; sonst ganz
+ * ab. Die Angaben bleiben hier für das nächste Einschalten stehen.
+ */
+export async function erinnernIntervallAus(eintraege, tag, { holen = (...a) => fetch(...a) } = {}) {
+  const z = erinnernLesen();
+  const ohne = { ...z, intervall: z.intervall ? { ...z.intervall, an: false } : null };
+  erinnernSchreiben(ohne);
+  if (!z.an) {
+    await ganzAbmelden(z, holen);
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const abo = await reg.pushManager.getSubscription();
+    if (abo) await erinnernSchicken(anmeldung(ohne, abo, tag, erinnernErledigt(eintraege, tag)), holen);
+  } catch { /* beim nächsten Einstellen */ }
 }
 
 /** Andere Uhrzeiten: nur ablegen, wenn eingeschaltet. */
@@ -21541,7 +22097,7 @@ export async function erinnernZeiten(zeiten, eintraege, tag, { holen = (...a) =>
   const abo = await reg.pushManager.getSubscription();
   if (!abo) return false;
   const erledigt = erinnernErledigt(eintraege, tag);
-  await erinnernSchicken({ p_kennung: z.kennung, p_an: true, p_abo: alsJson(abo), p_zeiten: zeiten, p_tz: zeitzone(), p_tag: tag, p_erledigt: erledigt }, holen);
+  await erinnernSchicken(anmeldung(z, abo, tag, erledigt), holen);
   erinnernSchreiben({ ...z, gemeldet: `${tag}|${erledigt.join(',')}|${zeiten.join(',')}` });
   return true;
 }
@@ -21563,7 +22119,7 @@ export async function erinnernStand(eintraege, tag, { holen = (...a) => fetch(..
 /** Eine Probe-Mitteilung jetzt gleich. */
 export async function erinnernProbe({ holen = (...a) => fetch(...a) } = {}) {
   const z = erinnernLesen();
-  if (!z.an || !z.kennung) return 'Erst einschalten.';
+  if (!(z.an || (z.intervall && z.intervall.an)) || !z.kennung) return 'Erst einschalten.';
   try {
     const r = await mitFrist((signal) => holen(ERINNERN_FUNKTION, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ art: 'probe', kennung: z.kennung }), signal,
@@ -21617,6 +22173,15 @@ export async function erinnernProbe({ holen = (...a) => fetch(...a) } = {}) {
 /** Die Neuerungen, die neueste oben. Neue Fassungen ergänzen hier einen Eintrag. */
 const NEUERUNGEN = [
   {
+    fassung: 41,
+    titel: 'Noch eine Einnahme? Alle X Tage. Wann und wobei.',
+    text: 'Steht ein Mittel an dem Tag schon, fragt Body Check vor dem Eintragen kurz nach. '
+      + 'Unter „Mehr“ › „Erinnerungen“ gibt es jetzt eine eigene Erinnerung alle X Tage, '
+      + 'etwa an eine Spritze. Und bei Beschwerden kannst du angeben, ob sie nach dem '
+      + 'Aufstehen, im Liegen oder bei Stress oder Panik kamen.',
+    aktion: { knopf: 'Zu „Alle X Tage“', reiter: 'mehr', ziel: 'intervall-teil' },
+  },
+  {
     fassung: 40,
     titel: 'Neue Farben',
     text: 'Rosa ist jetzt hell. Unter „Mehr“ › „Farbe“ gibt es weitere Farbschemas: '
@@ -21658,6 +22223,15 @@ const NEUERUNGEN = [
       + 'nicht auf einen Termin warten – Notaufnahme oder 112.',
   },
 ];
+
+/*
+ * Die laufende Fassung, wie VERSION in sw.js (Fassung 41). Der Service Worker
+ * nennt sie auch, aber erst, wenn er läuft – ohne ihn (Einzeldatei, gesperrte
+ * Service Worker) und beim allerersten Öffnen gäbe es sonst keine. Beim Teilen
+ * geht sie mit (js/app.js, teilenSenden). tests/test-stand.mjs prüft, dass sie
+ * gleich VERSION ist; wer VERSION hochzählt, zählt sie mit.
+ */
+const FASSUNG = 'v41';
 
 /** Unter diesem Schlüssel steht im Gerätespeicher die zuletzt gezeigte Fassung. */
 const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';
@@ -24350,9 +24924,12 @@ function zeileText(e, eigene, eigeneAktiv = []) {
   if (e.art === 'beschwerde') {
     const arten = (e.arten || []).map(beschwerdeName).join(', ');
     const bezug = STUHLBEZUG.find((b) => b.id === e.stuhlbezug);
+    const wobei = [...BESCHWERDE_WANN.filter((w) => (e.wann || []).includes(w.id)),
+      ...BESCHWERDE_UMSTAENDE.filter((w) => (e.umstaende || []).includes(w.id))].map((w) => w.name).join(', ');
     return `<b>Stärke ${e.staerke} – ${STAERKE_WORT[e.staerke] || ''}</b>`
       + (arten ? `<span class="zeile-tags">${esc(arten)}</span>` : '')
       + (bezug && e.stuhlbezug !== 'keiner' ? `<span class="zeile-tags">Stuhlgang: ${esc(bezug.name.toLowerCase())}</span>` : '')
+      + (wobei ? `<span class="zeile-tags">${esc(wobei)}</span>` : '')
       + (e.notiz ? `<span class="zeile-tags">${esc(kuerze(e.notiz))}</span>` : '');
   }
   if (e.art === 'stuhl') {
@@ -27598,14 +28175,14 @@ function musterInhalt(s) {
   if (frueh) {
     return `${lageTeil(s, d)}${warnTeil(d)}${fortschrittTeil(s, d)}`
       + `${versuchTeil(s, d)}${planTeil(s, d)}${provokationTeil(s, d)}`
-      + `${ansprechenTeil(s, d)}${stuhlTeil(s)}${kopfTeil(s, d)}${aktivTeil(s, true)}`
+      + `${ansprechenTeil(s, d)}${wobeiTeil(s)}${stuhlTeil(s)}${kopfTeil(s, d)}${aktivTeil(s, true)}`
       + `${adhsKarte(s, d)}${spannungKarte(s, d)}${zyklusTeil(s)}${erklaerung}`;
   }
 
   if (!mahlzeiten) {
     return `${lageTeil(s, d)}${bildTeil(s, d)}${kriterienTeil(s, d)}${versuchTeil(s, d)}${planTeil(s, d)}${provokationTeil(s, d)}<p class="leer">Noch keine Mahlzeit
       eingetragen. Sobald ein paar Tage beisammen sind, steht hier, was
-      auffällt.</p>${ansprechenTeil(s, d)}${stuhlTeil(s)}${kopfTeil(s, d)}${aktivTeil(s)}`
+      auffällt.</p>${ansprechenTeil(s, d)}${wobeiTeil(s)}${stuhlTeil(s)}${kopfTeil(s, d)}${aktivTeil(s)}`
       + `${adhsKarte(s, d)}${spannungKarte(s, d)}${brauchtTeil(s, d)}${zyklusTeil(s)}${erklaerung}`;
   }
 
@@ -27684,6 +28261,7 @@ function musterInhalt(s) {
       <span class="klein">${mehrzahl(a.anzahl, 'Mal', 'Mal')}</span>
     </li>`).join('')}</ul>
   </div>` : '';
+  const wobei = wobeiTeil(s);
 
   /*
    * Die Reihenfolge ist eine Aussage.
@@ -27703,7 +28281,7 @@ function musterInhalt(s) {
     + kriterienTeil(s, d) + versuchTeil(s, d) + planTeil(s, d) + provokationTeil(s, d)
     + klassenTeil(s, d) + gefunden + spaetTeil(s, d) + wechselTeil(s, d)
     + wartet + ansprechenTeil(s, d)
-    + zeitTeil(d) + wann + wie + stuhlTeil(s) + kopfTeil(s, d) + aktivTeil(s)
+    + zeitTeil(d) + wann + wie + wobei + stuhlTeil(s) + kopfTeil(s, d) + aktivTeil(s)
     + adhsKarte(s, d) + spannungKarte(s, d) + brauchtTeil(s, d)
     + zyklusTeil(s) + erklaerung;
 }
@@ -28095,6 +28673,29 @@ function spannungKarte(s, d) {
 }
 
 /** Der Stuhlgang in Zahlen, sobald überhaupt etwas eingetragen ist. */
+/*
+ * Wann und wobei (Fassung 41, js/daten.js BESCHWERDE_WANN und
+ * BESCHWERDE_UMSTAENDE): nur gezählt, mit Anteil, ab der ersten Beschwerde
+ * mit einer solchen Angabe (beschwerdeUmstaende). Ohne jede Angabe keine
+ * Karte – ein Tagebuch ohne sie sieht unter „Muster“ aus wie bisher. Einen
+ * Schluss zieht die Karte nicht: Wer im Liegen Beschwerden einträgt, liegt
+ * vielleicht nur oft, wenn er einträgt.
+ */
+function wobeiTeil(s) {
+  const z = beschwerdeUmstaende(s.eintraege);
+  if (!z) return '';
+  return `<div class="karte karte-wobei">
+    <h3>Wann und wobei</h3>
+    <ul class="wartend">${z.zeilen.map((x) => `<li>
+      <span>${esc(x.name.charAt(0).toUpperCase() + x.name.slice(1))}</span>
+      <span class="klein">${x.anzahl} von ${z.basis} · ${Math.round(x.anteil * 100)} %</span>
+    </li>`).join('')}</ul>
+    <p class="klein">Gezählt sind die Beschwerden seit ${esc(fmtDatum(z.seit, true))}, als du das
+    zum ersten Mal angegeben hast. Die Angabe ist freiwillig: Eine Beschwerde ohne sie zählt
+    hier als „nicht dabei“. Die Zahlen zeigen, was zusammen vorkam, nicht woran es liegt.</p>
+  </div>`;
+}
+
 function stuhlTeil(s) {
   const z = stuhlZahlen(s.eintraege, s.tage);
   if (!z.gesamt) return '';
@@ -29620,7 +30221,57 @@ function erinnernKarte() {
     <div class="reihe">${z.an
     ? `${knopf('erinnern-zeiten', 'Uhrzeiten übernehmen')}${knopf('erinnern-probe', 'Probe schicken')}${knopf('erinnern-aus', 'Ausschalten', 'btn-ghost')}`
     : knopf('erinnern-ein', 'Einschalten', 'btn-primary')}</div>
+    ${intervallTeil(z)}
   </div>`;
+}
+
+/** Der nächste Tag ab heute, an dem „Alle X Tage“ fällig ist. */
+function intervallNaechster(iv, heute = heuteISO()) {
+  if (iv.start >= heute) return iv.start;
+  const vergangen = tageDazwischen(iv.start, heute);
+  const rest = vergangen % iv.tage;
+  return rest === 0 ? heute : plusTage(heute, iv.tage - rest);
+}
+
+/*
+ * „Alle X Tage“ (Fassung 41, js/erinnern.js): eine eigene Erinnerung in festem
+ * Abstand, frei benannt. Aus, bis man sie einschaltet; die Felder tragen die
+ * Vorgaben (28 Tage, 09:00, „Zeit für deine Spritze“, das nächste Mal in 28
+ * Tagen) oder die zuletzt gewählten Angaben.
+ */
+function intervallTeil(z) {
+  const iv = z.intervall;
+  const an = !!(iv && iv.an);
+  const w = iv || { ...INTERVALL_VORGABE, start: plusTage(heuteISO(), INTERVALL_VORGABE.tage) };
+  const naechster = an ? intervallNaechster(iv) : null;
+  return `<div class="intervall" id="intervall-teil">
+    <p class="feld-name">Alle X Tage</p>
+    <p class="klein">${an
+    ? `Eingeschaltet: alle ${iv.tage} Tage um ${esc(iv.uhr)} Uhr, das nächste Mal am ${esc(fmtDatum(naechster, true))}.`
+    : 'Aus.'} Eine eigene Erinnerung in festem Abstand, mit deinem Text – etwa an eine Spritze,
+    die alle vier Wochen fällig ist. Dafür liegen Abstand, Uhrzeit, Tag und dein Text beim Server.</p>
+    <div class="erinnern-zeiten">
+      <label class="erinnern-zeit">Alle … Tage
+        <input type="number" id="intervallTage" min="${INTERVALL_TAGE_MIN}" max="${INTERVALL_TAGE_MAX}" step="1" inputmode="numeric"
+               value="${Number(w.tage)}" aria-label="Abstand in Tagen, ${INTERVALL_TAGE_MIN} bis ${INTERVALL_TAGE_MAX}"></label>
+      <label class="erinnern-zeit">Uhrzeit
+        <input type="time" id="intervallUhr" value="${esc(w.uhr)}" aria-label="Uhrzeit der Erinnerung alle X Tage"></label>
+      <label class="erinnern-zeit">Nächstes Mal am
+        <input type="date" id="intervallStart" value="${esc(an ? naechster : w.start)}" aria-label="Nächstes Mal am"></label>
+    </div>
+    <label class="feld-name" for="intervallText">Text der Mitteilung</label>
+    <input type="text" class="feld feld-breit" id="intervallText" maxlength="${INTERVALL_TEXT_MAX}"
+           value="${esc(w.text)}" autocomplete="off">
+    <div class="reihe">${an
+    ? `${knopf('intervall-ein', 'Übernehmen')}${knopf('intervall-aus', 'Ausschalten', 'btn-ghost')}`
+    : knopf('intervall-ein', 'Einschalten', 'btn-primary')}</div>
+  </div>`;
+}
+
+/** Die Angaben aus den Feldern der Karte. */
+function intervallAngaben() {
+  const wert = (id) => (document.getElementById(id) || {}).value || '';
+  return { tage: Number(wert('intervallTage')), uhr: wert('intervallUhr'), start: wert('intervallStart'), text: wert('intervallText') };
 }
 
 function teilenKarte() {
@@ -30183,6 +30834,7 @@ function mittelKarte(s) {
         ${ADHS_MITTEL.map(block).join('')}
         <p class="feld-name">Sonst noch</p>
         ${SONSTIGE_MITTEL.map(block).join('')}
+        ${ANDERE_MITTEL.map(block).join('')}
       </div>` : ''}
   </div>`;
 }
@@ -31023,6 +31675,10 @@ function bogenHTML(s) {
       <p class="klein">Eine der drei Fragen, an denen ein Reizdarmsyndrom
       festgemacht wird – und die einzige, die sich nicht ausrechnen lässt.
       Freiwillig; wer sie überspringt, verliert nur diese eine Auswertung.</p>
+      <p class="feld-name">Wann? <span class="klein">freiwillig, mehreres geht</span></p>
+      ${marken(BESCHWERDE_WANN, e.wann || [], 'beschwerdewann')}
+      <p class="feld-name">Dabei?</p>
+      ${marken(BESCHWERDE_UMSTAENDE, e.umstaende || [], 'beschwerdeumstand')}
       <label class="feld-name" for="bogenNotiz">Notiz</label>
       <input type="text" class="feld feld-breit" id="bogenNotiz" data-act="notiz"
              value="${esc(e.notiz || '')}" placeholder="optional" autocomplete="off">
@@ -31483,13 +32139,21 @@ function teilenSichtbar(s) {
   return popFrei(s) && !ui.teilenSpaeter && !!teilenWartet();
 }
 
+/* Ein Vorschlag für „Meine Mittel“ (Fassung 41), nicht auf später gelegt. */
+function vorschlagSichtbar(s) {
+  return popFrei(s) && !ui.vorschlagSpaeter && !!ui.vorschlag && !!teilenAktiv();
+}
+
 function neuSichtbar(s) {
   return popFrei(s) && !!(ui.neu && ui.neu.length);
 }
 
 /** Welches Pop-up jetzt dastehen soll: 'teilen', 'neu' oder null. */
 function popWer(s) {
+  // Die Frage vor einer zweiten Einnahme kommt aus einem Tipp und geht vor.
+  if (ui.doppelt && s.begruesst) return 'doppelt';
   if (teilenSichtbar(s)) return 'teilen';
+  if (vorschlagSichtbar(s)) return 'vorschlag';
   if (neuSichtbar(s)) return 'neu';
   return null;
 }
@@ -31523,6 +32187,8 @@ function neuHTML(liste) {
  */
 let popEl = null;
 let popZu = 0;
+let popFrisch = false;
+let popFrischUhr = 0;
 function popHintergrund(an) {
   [viewEl, tabbarEl, document.querySelector('.topbar')].forEach((el) => { if (el) el.inert = an; });
   document.body.classList.toggle('neu-auf', an);
@@ -31530,7 +32196,9 @@ function popHintergrund(an) {
 function popMalen(s) {
   const wer = popWer(s);
   // Beim Teilen gehört die Kopplung dazu: Ein neuer Link ersetzt die Frage.
-  const art = wer === 'teilen' ? `teilen:${teilenWartetCode()}` : wer;
+  const art = wer === 'teilen' ? `teilen:${teilenWartetCode()}`
+    : wer === 'doppelt' ? `doppelt:${ui.doppelt.nr}`
+      : wer === 'vorschlag' ? `vorschlag:${ui.vorschlag.id}` : wer;
   const steht = popEl && popEl.isConnected ? popEl.dataset.wer : null;
   if (art === steht) return;
   if (steht) {
@@ -31545,8 +32213,18 @@ function popMalen(s) {
   popEl = document.createElement('div');
   popEl.className = 'neu-pop';
   popEl.dataset.wer = art;
-  popEl.innerHTML = wer === 'teilen' ? teilenHTML(teilenWartet()) : neuHTML(ui.neu);
+  popEl.innerHTML = wer === 'teilen' ? teilenHTML(teilenWartet())
+    : wer === 'doppelt' ? doppeltHTML(ui.doppelt)
+      : wer === 'vorschlag' ? vorschlagHTML(ui.vorschlag) : neuHTML(ui.neu);
   document.body.appendChild(popEl);
+  // Die Frage erscheint unter dem Finger, der eben getippt hat: Der zweite
+  // Tipp eines Doppeltipps soll nicht „Ja, noch eine“ sein. Mit einer Uhr
+  // statt mit Date.now() – die kann stehen (eine nachgestellte Zeit).
+  if (wer === 'doppelt') {
+    popFrisch = true;
+    clearTimeout(popFrischUhr);
+    popFrischUhr = setTimeout(() => { popFrisch = false; }, NACHTIPP_MS);
+  }
   popHintergrund(true);
   const d = popEl.querySelector('[role="dialog"]');
   if (d) d.focus({ preventScroll: true });
@@ -31582,16 +32260,125 @@ function teilenSpaeter() {
   popFokusZurueck();
 }
 
+/* ==================== Vorschläge für „Meine Mittel“ (Fassung 41) ==================== */
+
+/*
+ * Wer teilt, bekommt beim Öffnen vorbereitete Mittel der Vertrauensperson
+ * angeboten (js/teilen.js, teilenVorschlagHolen): ein Pop-up im selben
+ * Overlay, „<von> hat dir Mittel für ‚Meine Mittel‘ vorbereitet“, jedes Mittel
+ * mit Häkchen (vorausgewählt) und seinen Angaben. „Übernehmen“ legt die
+ * angehakten unter „Meine Mittel“ an – was genau so schon dasteht, nicht noch
+ * einmal, und nie mehr als STANDARD_HOECHSTENS –, „Nicht übernehmen“ legt
+ * nichts an; beide melden den Vorschlag als erledigt. „Später“ und Escape
+ * schließen nur; beim nächsten Öffnen kommt er wieder.
+ *
+ * Angelegt wird über store.standardMerken, mit denselben Prüfungen wie von
+ * Hand. Eine Form nur bei Methylphenidat (wie bei 'standard-eintragen').
+ * Der Hinweis der Vertrauensperson steht nur im Pop-up, als ihr Text.
+ */
+function vorschlagAngaben(m) {
+  const form = m.form && (wissenZu(m.mittel) || {}).id === 'mph' ? mphForm(m.form) : null;
+  return [
+    m.dosis,
+    (TAGESZEITEN.find((x) => x.id === m.tageszeit) || {}).name,
+    (ESSENSBEZUG.find((x) => x.id === m.bezug) || {}).name,
+    form && m.form !== 'unbekannt' ? `Form: ${form.kurzname}` : '',
+  ].filter(Boolean).join(' · ');
+}
+
+function vorschlagHTML(v) {
+  return `<div class="neu-hg"></div>
+    <div class="neu-dialog vorschlag-dialog" id="vorschlag-dialog" role="dialog" aria-modal="true"
+         aria-labelledby="vorschlag-titel" tabindex="-1">
+      <h2 id="vorschlag-titel">${esc(v.von)} hat dir Mittel für ‚Meine Mittel‘ vorbereitet</h2>
+      <div class="neu-inhalt">
+        <p class="klein">Angehakt kommt es unter „Mehr“ › „Meine Mittel“ und steht dann auf „Tag“
+        als Knopf. Eingetragen wird damit noch nichts.</p>
+        <ul class="vorschlag-liste">${v.mittel.map((m, i) => {
+    const angaben = vorschlagAngaben(m);
+    return `<li><label class="vorschlag-zeile">
+          <input type="checkbox" class="vorschlag-wahl" data-i="${i}" checked>
+          <span><b>${esc(m.mittel)}</b>${angaben ? `<span class="zeile-tags">${esc(angaben)}</span>` : ''}
+          ${m.hinweis ? `<span class="zeile-tags">Hinweis von ${esc(v.von)}: ${esc(m.hinweis)}</span>` : ''}</span>
+        </label></li>`;
+  }).join('')}</ul>
+      </div>
+      <div class="neu-fuss teilen-knoepfe">
+        ${knopf('vorschlag-ja', 'Übernehmen', 'btn-primary btn-block', 'id="vorschlag-ja"')}
+        ${knopf('vorschlag-nein', 'Nicht übernehmen', 'btn-block', 'id="vorschlag-nein"')}
+        ${knopf('vorschlag-spaeter', 'Später', 'btn-ghost btn-block', 'id="vorschlag-spaeter"')}
+      </div>
+    </div>`;
+}
+
+function vorschlagSpaeter() {
+  ui.vorschlagSpaeter = true;
+  popMalen(store.zustandLesen());
+  popFokusZurueck();
+}
+
+function vorschlagAntwort(uebernehmen) {
+  const v = ui.vorschlag;
+  if (!v) return;
+  const gewaehlt = uebernehmen && popEl
+    ? [...popEl.querySelectorAll('.vorschlag-wahl')].filter((c) => c.checked).map((c) => v.mittel[Number(c.dataset.i)]).filter(Boolean)
+    : [];
+  let neu = 0;
+  let schon = 0;
+  let voll = 0;
+  gewaehlt.forEach((m) => {
+    const mph = (wissenZu(m.mittel) || {}).id === 'mph';
+    const r = store.standardMerken({
+      mittel: m.mittel, dosis: m.dosis, tageszeit: m.tageszeit, bezug: m.bezug, ...(mph && m.form ? { form: m.form } : {}),
+    });
+    if (r.fehler === 'voll') voll += 1;
+    else if (r.schon) schon += 1;
+    else if (!r.fehler) neu += 1;
+  });
+  ui.vorschlag = null;
+  popMalen(store.zustandLesen());
+  teilenVorschlagErledigt(v.id);
+  const saetze = uebernehmen ? [
+    neu ? `${mehrzahl(neu, 'Mittel', 'Mittel')} unter „Meine Mittel“ angelegt.` : 'Nichts Neues angelegt.',
+    schon ? `${mehrzahl(schon, 'stand', 'standen')} schon so da.` : '',
+    voll ? `${mehrzahl(voll, 'Mittel passte', 'Mittel passten')} nicht mehr dazu – höchstens ${store.STANDARD_HOECHSTENS}.` : '',
+  ] : ['Nichts übernommen.'];
+  melden(saetze.filter(Boolean).join(' '));
+  zeichne();
+  popFokusZurueck();
+}
+
+let vorschlagLaeuft = false;
+/** Beim Öffnen: nur wenn geteilt wird; höchstens alle sechs Stunden eine Anfrage (js/teilen.js). */
+async function vorschlagPruefen(vorher = null) {
+  if (!teilenAktiv() || vorschlagLaeuft || ui.vorschlag) return;
+  vorschlagLaeuft = true;
+  try {
+    if (vorher) await vorher;
+    const v = await teilenVorschlagHolen();
+    if (v && teilenAktiv()) {
+      ui.vorschlag = v;
+      zeichne();
+    }
+  } catch { /* dann beim nächsten Öffnen */ } finally {
+    vorschlagLaeuft = false;
+  }
+}
+
 /** Tasten, solange ein Pop-up steht: Escape schließt, Tab bleibt drin. */
 function popTaste(ev) {
   if (!popEl || !popEl.isConnected) return false;
   if (ev.key === 'Escape') {
     ev.preventDefault();
-    if (popEl.dataset.wer.startsWith('teilen')) teilenSpaeter(); else neuSchliessen();
+    const wer = popEl.dataset.wer;
+    if (wer.startsWith('doppelt')) doppeltZu(false);
+    else if (wer.startsWith('vorschlag')) vorschlagSpaeter();
+    else if (wer.startsWith('teilen')) teilenSpaeter();
+    else neuSchliessen();
     return true;
   }
   if (ev.key === 'Tab') {
-    const knoepfe = [...popEl.querySelectorAll('button:not([disabled])')];
+    const knoepfe = [...popEl.querySelectorAll('button:not([disabled]), input:not([disabled])')];
     const aktiv = document.activeElement;
     const erster = knoepfe[0];
     const letzter = knoepfe[knoepfe.length - 1];
@@ -31790,6 +32577,87 @@ function feldFehler(el, falsch) {
   else el.removeAttribute('aria-invalid');
 }
 
+/* ==================== Noch eine Einnahme? (Fassung 41) ==================== */
+
+/*
+ * Wird ein Medikament eingetragen – im Bogen oder mit einem Knopf unter „Meine
+ * Mittel“ –, das an diesem Tag schon dasteht, fragt die App vorher nach:
+ * „Pantoprazol ist heute schon um 07:30 eingetragen. Noch eine Einnahme
+ * eintragen?“ – „Ja, noch eine“ oder „Abbrechen“.
+ *
+ * Gleich heißt: derselbe Name ohne Dosis, Zeit und Stärke
+ * (store.einnahmeSchluessel). Auch ein Mittel, das mehrmals am Tag genommen
+ * wird, bekommt die Frage – sie zeigt nur, was schon eingetragen ist, bewertet
+ * nichts und nennt keine Menge; „Ja, noch eine“ ist der erste Knopf. Für
+ * einen Nachtrag gilt der Tag des Eintrags („gestern“, „am Mo., 14.12.“).
+ * Beim Ändern eines Eintrags fragt sie nicht: Da kommt keine Einnahme dazu.
+ *
+ * Gefragt wird im selben Overlay wie „Neu in Body Check“ (popMalen), auch über
+ * einem offenen Bogen; der bleibt nach „Abbrechen“ offen, wie er war.
+ */
+let doppeltNr = 0;
+
+/** Die Einnahmen desselben Mittels an diesem Tag, nach Uhrzeit. */
+function gleicheEinnahmen(s, name, am) {
+  const k = store.einnahmeSchluessel(name);
+  if (!k) return [];
+  return s.eintraege
+    .filter((x) => x.art === 'medikament' && x.am === am && store.einnahmeSchluessel(x.mittel) === k)
+    .sort((a, b) => minutenAmTag(a.um) - minutenAmTag(b.um));
+}
+
+/** „07:30“, „07:30 und 12:00“, „07:30, 12:00 und 18:00“. */
+function zeitenListe(liste) {
+  const z = liste.map(uhrText);
+  return z.length > 1 ? `${z.slice(0, -1).join(', ')} und ${z[z.length - 1]}` : z.join('');
+}
+
+function doppeltText(name, am, liste) {
+  const tag = fmtTag(am);
+  const wann = ['heute', 'gestern'].includes(tag) ? tag : `am ${tag}`;
+  return `${String(name).trim()} ist ${wann} schon um ${zeitenListe(liste)} eingetragen. `
+    + 'Noch eine Einnahme eintragen?';
+}
+
+/** Die Frage stellen; `weiter` trägt nach „Ja, noch eine“ ein. */
+function doppeltFragen(text, weiter) {
+  doppeltNr += 1;
+  ui.doppelt = { text, weiter, nr: doppeltNr };
+  zeichne();
+}
+
+function doppeltHTML(d) {
+  return `<div class="neu-hg"></div>
+    <div class="neu-dialog doppelt-dialog" id="doppelt-dialog" role="dialog" aria-modal="true"
+         aria-labelledby="doppelt-titel" aria-describedby="doppelt-text" tabindex="-1">
+      <h2 id="doppelt-titel">Schon eingetragen</h2>
+      <p class="doppelt-text" id="doppelt-text">${esc(d.text)}</p>
+      <div class="neu-fuss teilen-knoepfe">
+        ${knopf('doppelt-ja', 'Ja, noch eine', 'btn-primary btn-block', 'id="doppelt-ja"')}
+        ${knopf('doppelt-nein', 'Abbrechen', 'btn-ghost btn-block', 'id="doppelt-nein"')}
+      </div>
+    </div>`;
+}
+
+function doppeltZu(ja) {
+  const d = ui.doppelt;
+  if (!d) return;
+  ui.doppelt = null;
+  popMalen(store.zustandLesen());
+  if (ja) {
+    d.weiter();
+  } else {
+    melden('Nichts eingetragen.');
+  }
+  // Ein offener Bogen bekommt den Fokus zurück, sonst der Inhalt.
+  setTimeout(() => {
+    if (popEl) return;
+    const feld = ui.bogen ? document.getElementById('bogenMittel') : null;
+    if (feld) feld.focus({ preventScroll: true });
+    else viewEl.focus({ preventScroll: true });
+  }, 0);
+}
+
 function bogenSpeichern() {
   const b = ui.bogen;
   if (!b) return;
@@ -31807,6 +32675,18 @@ function bogenSpeichern() {
   if (b.art === 'medikament' && !String(e.mittel || '').trim()) {
     melden('Welches Mittel?');
     return;
+  }
+  // Noch eine Einnahme desselben Mittels an diesem Tag? Erst fragen.
+  if (b.art === 'medikament' && !b.id && !b.doppeltJa) {
+    const schon = gleicheEinnahmen(store.zustandLesen(), e.mittel, e.am);
+    if (schon.length) {
+      doppeltFragen(doppeltText(e.mittel, e.am, schon), () => {
+        if (ui.bogen !== b) return;
+        b.doppeltJa = true;
+        bogenSpeichern();
+      });
+      return;
+    }
   }
   if (b.art === 'stuhl' && !e.form) {
     melden('Bitte eine Form von 1 bis 7 wählen.');
@@ -32362,11 +33242,26 @@ const AKTION = {
    * bleibt dort leer: Eine vorbelegte 12:00 wäre die bequemste Antwort, mit
    * einem Tipp gespeichert, und zwar als genaue Zeit (siehe zeitFehler).
    */
-  'standard-eintragen': (el) => {
+  'standard-eintragen': (el, ja = false) => {
     const s = store.zustandLesen();
     const m = s.standardMittel.find((x) => x.id === el.dataset.id);
     if (!m) return;
     const am = ui.tag;
+    /*
+     * Steht dasselbe Mittel an diesem Tag schon, fragt das Pop-up (siehe
+     * doppeltFragen) – außer dort, wo sich der Bogen öffnet: Der fragt beim
+     * Speichern. Nach „Ja, noch eine“ kommt der Tipp noch einmal hierher.
+     */
+    const schonHeute = gleicheEinnahmen(s, m.mittel, am);
+    if (!ja && schonHeute.length && (jetztModus(s, m, am) || !mittelImBogen(m, am))) {
+      frageEnde();
+      const id = m.id;
+      doppeltFragen(doppeltText(m.mittel, am, schonHeute), () => {
+        ui.tag = am;
+        AKTION['standard-eintragen']({ dataset: { act: 'standard-eintragen', id } }, true);
+      });
+      return;
+    }
     // Die Form des eigenen Mittels geht mit, wenn eine angegeben ist – sie
     // gehört zum Präparat und ändert sich nicht von Tag zu Tag. Nur bei
     // Methylphenidat: Dieser Weg läuft an bogenSpeichern() vorbei, und eine
@@ -32382,7 +33277,9 @@ const AKTION = {
      * Knopf erst nach dem Frühstück findet, korrigiert mit einem Tipp.
      */
     if (jetztModus(s, m, am)) {
-      if (einnahmeFrage(s, m) && !zweiterTipp(el)) return;
+      // Die Frage am Knopf bleibt für eine Einnahme vom Vortag keine zwei
+      // Stunden her (nach Mitternacht); für heute hat das Pop-up gefragt.
+      if (!ja && einnahmeFrage(s, m) && !zweiterTipp(el)) return;
       frageEnde();
       const vorher = s.eintraege.filter((x) => x.art === 'medikament' && x.am === am && gleichText(x.mittel, m.mittel));
       const um = jetztUhr();
@@ -32899,6 +33796,8 @@ const AKTION = {
     zeichne();
   },
   beschwerdeart: (el) => umschalten('arten', el.dataset.id),
+  beschwerdewann: (el) => umschalten('wann', el.dataset.id),
+  beschwerdeumstand: (el) => umschalten('umstaende', el.dataset.id),
   // „Einseitig" und „Beidseitig" schließen sich aus: Wer das eine antippt,
   // nimmt das andere zurück.
   kopfart: (el) => {
@@ -33732,6 +34631,16 @@ const AKTION = {
       .then(() => zeichne());
   },
   'erinnern-probe': () => { erinnernProbe().then((t) => melden(t)); },
+  'intervall-ein': () => {
+    const war = !!(erinnernZustand().intervall || {}).an;
+    erinnernIntervallEin(intervallAngaben(), store.zustandLesen().eintraege, heuteISO(), { ios: istApfel() })
+      .then(() => melden(war ? 'Übernommen.' : 'Die Erinnerung alle X Tage ist an.'), (e) => melden(e && e.message ? e.message : 'Ging nicht.'))
+      .then(() => zeichne());
+  },
+  'intervall-aus': () => {
+    erinnernIntervallAus(store.zustandLesen().eintraege, heuteISO())
+      .then(() => { melden('Die Erinnerung alle X Tage ist aus.'); zeichne(); });
+  },
   'teilen-kopieren': () => {
     const code = teilenWartetCode();
     try {
@@ -33756,6 +34665,11 @@ const AKTION = {
     popFokusZurueck();
   },
   'teilen-spaeter': () => teilenSpaeter(),
+  'doppelt-ja': () => doppeltZu(true),
+  'vorschlag-ja': () => vorschlagAntwort(true),
+  'vorschlag-nein': () => vorschlagAntwort(false),
+  'vorschlag-spaeter': () => vorschlagSpaeter(),
+  'doppelt-nein': () => doppeltZu(false),
   'teilen-beenden': () => {
     if (!window.confirm('Teilen beenden? Body Check schickt dann nichts mehr und bittet darum, das Geteilte zu löschen.')) return;
     teilenBeenden().then((ok) => {
@@ -33868,7 +34782,7 @@ document.addEventListener('click', (ev) => {
   ev.preventDefault();
   // Gleich nach dem Schließen eines Pop-ups zählt ein Tipp auf das nächste
   // noch nicht (siehe popZu).
-  if (ev.detail > 0 && popEl && popEl.contains(el) && Date.now() - popZu < NACHTIPP_MS) return;
+  if (ev.detail > 0 && popEl && popEl.contains(el) && (Date.now() - popZu < NACHTIPP_MS || popFrisch)) return;
   const imInhalt = viewEl.contains(el);
   if (imInhalt && (ui.nachtipp === 'inhalt' || (ui.nachtipp === 'karte' && el.closest(V29_KARTEN)))) return;
   const inMeldung = toastEl.contains(el);
@@ -34240,8 +35154,13 @@ let teilenUhr = 0;
 function teilenSenden(sofort = false) {
   if (!teilenAktiv()) return;
   clearTimeout(teilenUhr);
-  const los = () => { teilenMelden(store.alsJSON(), { fassung: 'v31' }).then((ok) => { if (ok && store.zustandLesen().tab === 'mehr') zeichne(); }); };
-  if (sofort) los(); else teilenUhr = setTimeout(los, 4000);
+  // Die laufende Fassung: was der Service Worker meldet, sonst FASSUNG aus
+  // js/neu.js (gleich VERSION in sw.js). Bis zur Fassung 40 stand hier fest 'v31'.
+  const los = () => teilenMelden(store.alsJSON(), { fassung: (ui.fassung && ui.fassung.version) || FASSUNG })
+    .then((ok) => { if (ok && store.zustandLesen().tab === 'mehr') zeichne(); return ok; });
+  if (sofort) return los();
+  teilenUhr = setTimeout(los, 4000);
+  return null;
 }
 store.horche(() => teilenSenden());
 // Erinnerungen: welche Mahlzeiten heute schon eingetragen sind (nur wenn eingeschaltet).
@@ -34254,8 +35173,19 @@ store.horche(erinnernMelden);
 window.addEventListener('online', erinnernMelden);
 erinnernMelden();
 window.addEventListener('online', () => teilenSenden(true));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') teilenSenden(true); });
-teilenSenden(true);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') teilenSenden(true);
+  // Wieder geöffnet: ein später gelegter Vorschlag kommt wieder, ein neuer
+  // wird höchstens alle sechs Stunden erfragt (js/teilen.js).
+  else if (teilenAktiv()) {
+    ui.vorschlagSpaeter = false;
+    vorschlagPruefen();
+    zeichne();
+  }
+});
+// Erst der Stand, dann die Frage nach Vorschlägen: Sie geht nur an ein Gerät,
+// das schon geteilt hat.
+vorschlagPruefen(teilenSenden(true));
 
 /*
  * Nach einem Neuladen wegen einer neuen Fassung: derselbe Tag, derselbe

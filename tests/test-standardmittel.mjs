@@ -8,7 +8,7 @@
  * Mahlzeit des richtigen Tages einrastet, nicht an einer erfundenen.
  */
 import { chromium } from 'playwright';
-import { ROOT, KEY, HANDY, SHOT, vorTagen, pruefer } from './umgebung.mjs';
+import { ROOT, KEY, HANDY, SHOT, vorTagen, pruefer, nochEine } from './umgebung.mjs';
 import { kopieServer } from './vorrat.mjs';
 
 const { check, ende } = pruefer();
@@ -110,12 +110,37 @@ check(!('bezugBasis' in g), 'ohne Hilfswerte im Speicher');
 check((await page.locator('#toast').textContent()).includes('≈07:50'), 'die Meldung nennt die Zeit');
 check((await reihe.first().textContent()).includes('✓'), 'danach mit Häkchen');
 
+/*
+ * Fassung 41: Steht es an diesem Tag schon, fragt ein Pop-up vor dem Eintragen –
+ * neutral, mit dem richtigen Tag (hier gestern) und der Uhrzeit, ohne Menge.
+ */
 await reihe.first().click();
+await page.waitForTimeout(250);
+const doppelt = page.locator('.neu-pop #doppelt-dialog[role="dialog"][aria-modal="true"]');
+const frage = (await page.locator('#doppelt-text').count()) ? await page.locator('#doppelt-text').innerText() : '';
+check(await doppelt.count() === 1
+  && frage === 'Pantoprazol ist gestern schon um ≈07:50 eingetragen. Noch eine Einnahme eintragen?',
+`ein zweiter Tipp fragt erst nach, mit Tag und Uhrzeit (${frage})`);
+check(await page.locator('#doppelt-ja').innerText() === 'Ja, noch eine' && await page.locator('#doppelt-nein').innerText() === 'Abbrechen'
+  && !/\d+\s?mg/.test(frage), 'Knöpfe „Ja, noch eine“ und „Abbrechen“, keine Dosis in der Frage');
+check((await speicher()).eintraege.filter((e) => e.art === 'medikament' && e.am === gestern).length === 1, 'vor der Antwort nichts eingetragen');
+// Ein Doppeltipp: Der zweite Tipp auf dieselbe Stelle beantwortet die Frage nicht.
+await page.locator('#doppelt-ja').click();
+await page.waitForTimeout(100);
+check(await doppelt.count() === 1, 'ein Tipp gleich nach dem Erscheinen zählt noch nicht');
+await page.waitForTimeout(500);
+await page.locator('#doppelt-nein').click();
+await page.waitForTimeout(250);
+check(await doppelt.count() === 0 && (await speicher()).eintraege.filter((e) => e.art === 'medikament' && e.am === gestern).length === 1,
+  '„Abbrechen“: nichts eingetragen');
+await reihe.first().click();
+await page.waitForTimeout(650);
+await page.locator('#doppelt-ja').click();
 await page.waitForTimeout(250);
 s = await speicher();
 check(
   s.eintraege.filter((e) => e.art === 'medikament' && e.am === gestern).length === 2,
-  'ein zweiter Tipp legt einen zweiten Eintrag an – manches nimmt man zweimal',
+  '„Ja, noch eine“ legt einen zweiten Eintrag an – manches nimmt man zweimal',
 );
 await page.screenshot({ path: `${SHOT}/standardmittel-tag.png` });
 
@@ -180,8 +205,13 @@ check(
 );
 
 // Heute: ein Tipp trägt mit der jetzigen Uhrzeit ein, genau, nicht ungefähr.
+// Iberogast steht seit dem Bogen eben schon heute da: erst die Frage, dann „Ja, noch eine“.
 const vorher = s.eintraege.length;
 await reihe.first().click();
+await page.waitForTimeout(650);
+check(/^Iberogast ist heute schon um \d\d:\d\d eingetragen\. Noch eine Einnahme eintragen\?$/.test(await page.locator('#doppelt-text').innerText()),
+  'auch nach einem Eintrag im Bogen fragt der Knopf am selben Tag nach');
+await page.locator('#doppelt-ja').click();
 await page.waitForTimeout(250);
 s = await speicher();
 const jetzt = s.eintraege.find((e) => e.art === 'medikament' && e.mittel === 'Iberogast' && e.am === heute
@@ -240,6 +270,12 @@ for (const dosis of ['20 Tropfen', '20 Tropfen', '40 Tropfen']) {
   await page.locator('[data-act="zeit-tageszeit"][data-id="abends"]').click();
   await kurz();
   await page.locator('[data-act="bogen-speichern"]').click();
+  await page.waitForTimeout(250);
+  // Iberogast steht an diesem Tag schon (Fassung 41): Der Bogen fragt vor dem Speichern.
+  check(await page.locator('#doppelt-dialog').count() === 1 && await page.locator('.bogen').count() === 1,
+    `Bogen mit ${dosis}: die Frage steht über dem offenen Bogen`);
+  await page.waitForTimeout(450);
+  await page.locator('#doppelt-ja').click();
   await page.waitForTimeout(250);
 }
 s = await speicher();
@@ -339,7 +375,7 @@ await kurz();
 await page.locator('[data-act="standard-anpassen"]').click();
 await kurz();
 await page.locator('[data-act="bogen-speichern"]').click();
-await page.waitForTimeout(250);
+await nochEine(page);
 s = await speicher();
 const r1b = s.standardMittel.find((x) => x.id === 'r1') || {};
 check(r1b.dosis === '40 mg' && r1b.form === 'sodas',

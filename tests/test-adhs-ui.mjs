@@ -28,7 +28,7 @@
  */
 import { chromium } from 'playwright';
 import path from 'node:path';
-import { ROOT, KEY, SHOT, pruefer } from './umgebung.mjs';
+import { ROOT, KEY, SHOT, pruefer, nochEine } from './umgebung.mjs';
 import { kopieServer } from './vorrat.mjs';
 
 const { check, ende } = pruefer();
@@ -198,27 +198,36 @@ const NEU = ['.jetzt-zeile', '.adhs-tag', '.angebot', '[data-act="adhs-pause"]',
   check((await text(page, '.jetzt-zeile')).includes('Elvanse 08:10 (gerade eben)'), 'die Jetzt-Zeile nennt die Einnahme');
   await nieNochNicht(page, 'nach der Einnahme');
 
-  // Unter zwei Stunden: erst fragen.
+  // Am selben Tag: erst fragen (seit der Fassung 41 im Pop-up, nicht mehr im Knopf).
   await page.clock.setFixedTime(um('08:40'));
   await tab(page, 'heute');
   await knopfE.click();
   await kurz(page);
   s = await speicher(page);
   check(s.eintraege.length === 1, 'eine halbe Stunde später trägt der erste Tipp nichts ein');
-  check((await knopfE.innerText()).trim() === 'Schon um 08:10 – noch eine Einnahme?',
-    `sondern fragt im Knopf (${(await knopfE.innerText()).trim()})`);
-  await knopfE.click();
+  const frage1 = (await page.locator('#doppelt-dialog').count()) ? await text(page, '#doppelt-text') : '';
+  check(frage1 === 'Elvanse ist heute schon um 08:10 eingetragen. Noch eine Einnahme eintragen?'
+    && (await knopfE.innerText()).trim() === 'Elvanse 30 mg · 08:10 ✓',
+  `sondern fragt im Pop-up, der Knopf bleibt (${frage1})`);
+  await page.waitForTimeout(550);
+  await page.locator('#doppelt-ja').click();
   await kurz(page);
   s = await speicher(page);
-  check(s.eintraege.filter((e) => e.mittel === 'Elvanse').length === 2, 'der zweite Tipp trägt ein');
+  check(s.eintraege.filter((e) => e.mittel === 'Elvanse').length === 2, '„Ja, noch eine“ trägt ein');
   check((await meldung(page)).startsWith('Zweite Einnahme heute eingetragen (erste 08:10).'), `mit eigener Meldung (${await meldung(page)})`);
-  // Über zwei Stunden: sofort.
+  // Auch nach über zwei Stunden: Mittel, die man mehrmals nimmt, sind kein Grund, nicht zu fragen.
   await page.clock.setFixedTime(um('11:00'));
   await tab(page, 'heute');
   await knopfE.click();
   await kurz(page);
+  const frage2 = (await page.locator('#doppelt-dialog').count()) ? await text(page, '#doppelt-text') : '';
+  check(frage2 === 'Elvanse ist heute schon um 08:10 und 08:40 eingetragen. Noch eine Einnahme eintragen?',
+    `nach über zwei Stunden fragt es ebenso, mit beiden Zeiten (${frage2})`);
+  await page.waitForTimeout(550);
+  await page.locator('#doppelt-ja').click();
+  await kurz(page);
   s = await speicher(page);
-  check(s.eintraege.filter((e) => e.mittel === 'Elvanse').length === 3, 'mehr als zwei Stunden später trägt ein Tipp sofort ein');
+  check(s.eintraege.filter((e) => e.mittel === 'Elvanse').length === 3, 'und „Ja, noch eine“ trägt um 11:00 ein');
   check((await knopfE.innerText()).includes('3×, zuletzt 11:00 ✓'), `der Knopf zählt mit (${(await knopfE.innerText()).trim()})`);
 
   // „Uhrzeit ändern" öffnet den Bogen dieses Eintrags.
@@ -324,6 +333,9 @@ const knopfSagt = (page, id) => page.locator(`[data-act="standard-eintragen"][da
   await page.clock.setFixedTime(um('10:55'));
   await tab(page, 'heute');
   await tipp(page, '[data-act="standard-eintragen"][data-id="s2"]');
+  // Fassung 41: am selben Tag erst die Frage – auch beim Knopf für mittags.
+  check(await nochEine(page) === 'Methylphenidat ist heute schon um 06:50 eingetragen. Noch eine Einnahme eintragen?',
+    'der Mittagsknopf fragt nach, weil morgens schon eingetragen ist');
   check((await speicher(page)).eintraege.length === 2, 'die zweite Einnahme ist eingetragen');
   check(await knopfText(page, 's1') === 'Methylphenidat 10 mg · 06:50 ✓',
     `der erste Knopf behält seine Zeit (${await knopfText(page, 's1')})`);
@@ -350,6 +362,8 @@ const knopfSagt = (page, id) => page.locator(`[data-act="standard-eintragen"][da
   check(await knopfText(page, 's1') === 'Medikinet adult 10 mg · jetzt' && await knopfText(page, 's2') === 'Medikinet adult 10 mg · 12:30 ✓',
     `ungefähr „mittags": Häkchen am Mittagsknopf (${await knopfText(page, 's1')} | ${await knopfText(page, 's2')})`);
   await tipp(page, '[data-act="standard-eintragen"][data-id="s1"]');
+  check(await nochEine(page) === 'Medikinet adult ist heute schon um ≈12:30 eingetragen. Noch eine Einnahme eintragen?',
+    'mit der ungefähren Zeit in der Frage');
   check(await knopfText(page, 's1') === 'Medikinet adult 10 mg · 14:40 ✓' && await knopfText(page, 's2') === 'Medikinet adult 10 mg · 12:30 ✓',
     `die genaue danach am freien Knopf (${await knopfText(page, 's1')} | ${await knopfText(page, 's2')})`);
   await ctx.close();

@@ -18,7 +18,10 @@
  * genügt überall außer in Teil 8, der „Neu“ gezielt offen stellt.
  */
 import { chromium } from 'playwright';
-import { URL, KEY, HANDY, NEU_SCHLUESSEL, pruefer, vorTagen } from './umgebung.mjs';
+import { readFileSync } from 'node:fs';
+import { URL, KEY, HANDY, NEU_SCHLUESSEL, ROOT, pruefer, vorTagen } from './umgebung.mjs';
+
+const VERSION = (/const VERSION = '([^']+)'/.exec(readFileSync(`${ROOT}/sw.js`, 'utf8')) || [])[1];
 
 const { check, ende } = pruefer();
 const browser = await chromium.launch();
@@ -63,17 +66,20 @@ async function neu({ antwort = 200 } = {}) {
   const page = await ctx.newPage();
   const fehler = [];
   const fremd = [];
+  const vorschlag = [];
   page.on('pageerror', (e) => fehler.push(e.message));
   await page.route('**://**', (route) => {
     const r = route.request();
     if (r.url().startsWith(eigen)) return route.continue();
-    fremd.push({ url: r.url(), methode: r.method(), rumpf: r.postData() || '', apikey: r.headers().apikey || '' });
+    const f = { url: r.url(), methode: r.method(), rumpf: r.postData() || '', apikey: r.headers().apikey || '' };
+    // Die Frage nach Vorschlägen (Fassung 41) zählt getrennt; Teil 9 prüft sie.
+    if (/\/rpc\/bodycheck_vorschlag_/.test(f.url)) vorschlag.push(f); else fremd.push(f);
     return route.fulfill({ status: antwort, contentType: 'application/json', body: '1' });
   });
   await page.goto(URL, { waitUntil: 'networkidle' });
   await page.evaluate(([k, z]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(z)); }, [KEY, ZUSTAND]);
   await page.reload({ waitUntil: 'networkidle' });
-  return { ctx, page, fehler, fremd };
+  return { ctx, page, fehler, fremd, vorschlag };
 }
 
 /* ---------- 1. Ohne Link: nichts ---------- */
@@ -146,6 +152,9 @@ async function neu({ antwort = 200 } = {}) {
   check(rumpf.p_kopplung === KOPPLUNG && fremd[0].apikey === GUT.k, 'mit Kopplung und öffentlichem Schlüssel aus dem Link');
   check(Array.isArray(rumpf.p_stand && rumpf.p_stand.eintraege) && JSON.stringify(rumpf.p_stand).includes('Geheimwort'),
     'der Rumpf ist der Tagebuchstand');
+  // Fassung 41: die echte Fassung, nicht mehr fest 'v31' – dieselbe wie VERSION in sw.js.
+  check(rumpf.p_fassung === VERSION && /^v\d+$/.test(VERSION),
+    `mit der laufenden Fassung (${rumpf.p_fassung}, sw.js: ${VERSION})`);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(600);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -238,7 +247,7 @@ async function eingeladen({ vorher = null, neuOffen = false } = {}) {
   await page.route('**://**', (route) => {
     const r = route.request();
     if (r.url().startsWith(eigen)) return route.continue();
-    fremd.push({ url: r.url(), rumpf: r.postData() || '' });
+    if (!/\/rpc\/bodycheck_vorschlag_/.test(r.url())) fremd.push({ url: r.url(), rumpf: r.postData() || '' });
     return route.fulfill({ status: 200, contentType: 'application/json', body: '1' });
   });
   await page.goto(URL, { waitUntil: 'networkidle' });
@@ -380,6 +389,158 @@ const neuladen = async (page) => { await page.reload({ waitUntil: 'networkidle' 
   check(await page.evaluate(() => window.__popHoechst) === 1, 'auch hier nie zwei zugleich');
   check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);
   await ctx.close();
+}
+
+/* ---------- 9. Vorschläge für „Meine Mittel“ (Fassung 41) ---------- */
+
+const VS = 'bauchbuch.teilen.vorschlag.zuletzt.v1';
+const AKTIV = 'bauchbuch.teilen.v1';
+const VORSCHLAG = {
+  id: 42,
+  von: 'Kim',
+  mittel: [
+    { mittel: 'Pantoprazol', dosis: '40 mg', tageszeit: 'morgens', bezug: 'vor', hinweis: 'Wie besprochen' },
+    { mittel: 'Ibuprofen', dosis: '400 mg' },
+    { mittel: 'Medikinet adult', dosis: '10 mg', tageszeit: 'morgens', form: 'pellet' },
+    { mittel: 'Magnesium<b>' },
+  ],
+};
+/** Ein Gerät, das schon teilt; die Funktionen beim Projekt antworten wie angegeben. */
+async function mitVorschlag({ antwort = VORSCHLAG, aktiv = true, meine = [], zuletzt = null } = {}) {
+  const ctx = await browser.newContext({ viewport: HANDY, serviceWorkers: 'block' });
+  await ctx.addInitScript(POP_ZAEHLER);
+  const page = await ctx.newPage();
+  const fremd = [];
+  const fehler = [];
+  page.on('pageerror', (e) => fehler.push(e.message));
+  await page.route('**://**', (route) => {
+    const r = route.request();
+    if (r.url().startsWith(eigen)) return route.continue();
+    fremd.push({ url: r.url(), rumpf: r.postData() || '', apikey: r.headers().apikey || '' });
+    const holen = r.url().endsWith('/rpc/bodycheck_vorschlag_holen');
+    return route.fulfill({ status: 200, contentType: 'application/json', body: holen ? JSON.stringify(antwort) : '1' });
+  });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.evaluate(([k, z, a, kp, vs, zl]) => {
+    localStorage.clear();
+    localStorage.setItem(k, JSON.stringify(z));
+    if (a) localStorage.setItem(kp, JSON.stringify({ ...a, zuletzt: '2026-12-01T10:00:00Z', abdruck: '' }));
+    if (zl) localStorage.setItem(vs, JSON.stringify(zl));
+  }, [KEY, { ...ZUSTAND, standardMittel: meine }, aktiv ? GUT : null, AKTIV, VS, zuletzt]);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(900);
+  return { ctx, page, fremd, fehler };
+}
+const holenAnfragen = (fremd) => fremd.filter((f) => f.url.endsWith('/rpc/bodycheck_vorschlag_holen'));
+const erledigtAnfragen = (fremd) => fremd.filter((f) => f.url.endsWith('/rpc/bodycheck_vorschlag_erledigt'));
+const vPop = (page) => page.locator('.neu-pop #vorschlag-dialog');
+const meineMittel = (page) => page.evaluate((k) => (JSON.parse(localStorage.getItem(k)) || {}).standardMittel || [], KEY);
+
+// Ohne Teilen: keine einzige Anfrage, auch nicht nach Vorschlägen.
+{
+  const { ctx, page, fremd, fehler } = await mitVorschlag({ aktiv: false });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(4500);
+  check(fremd.length === 0 && await vPop(page).count() === 0, `Vorschläge ohne Teilen: null Anfragen (${fremd.length})`);
+  check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);
+  await ctx.close();
+}
+
+// Mit Teilen: Pop-up mit den Mitteln, vorausgewählt; „Übernehmen“ legt an und meldet erledigt.
+{
+  const { ctx, page, fremd, fehler } = await mitVorschlag({ meine: [{ id: 'm0', mittel: 'Ibuprofen', dosis: '400 mg', tageszeit: null, bezug: null }] });
+  const h = holenAnfragen(fremd);
+  let r = {};
+  try { r = JSON.parse(h[0].rumpf); } catch { /* leer */ }
+  const geraet = await lies(page, 'bauchbuch.teilen.geraet.v1');
+  check(h.length === 1 && h[0].url === `https://${PROJEKT}.supabase.co/rest/v1/rpc/bodycheck_vorschlag_holen`
+    && r.p_kopplung === KOPPLUNG && r.p_geraet === geraet && Object.keys(r).length === 2 && h[0].apikey === GUT.k,
+  `beim Öffnen genau eine Frage an bodycheck_vorschlag_holen, mit Kopplung und Gerätekennung (${h.length})`);
+  check(await vPop(page).count() === 1 && await page.locator('[aria-modal="true"]').count() === 1, 'das Pop-up mit dem Vorschlag steht');
+  const titel = await page.locator('#vorschlag-titel').innerText();
+  check(titel === 'Kim hat dir Mittel für ‚Meine Mittel‘ vorbereitet', `Überschrift mit dem Namen (${titel})`);
+  const zeilen = await page.locator('.vorschlag-zeile').allInnerTexts();
+  check(zeilen.length === 4 && await page.locator('.vorschlag-wahl:checked').count() === 4, `vier Mittel, alle vorausgewählt (${zeilen.length})`);
+  check(zeilen[0].includes('Pantoprazol') && zeilen[0].includes('40 mg') && zeilen[0].includes('morgens') && zeilen[0].includes('vor dem Essen')
+    && zeilen[0].includes('Hinweis von Kim: Wie besprochen'), `je Eintrag die Angaben (${zeilen[0].replace(/\s+/g, ' ')})`);
+  check(await page.locator('#vorschlag-dialog b').evaluateAll((bs) => bs.some((b) => b.textContent === 'Magnesium b'))
+    && await page.locator('#vorschlag-dialog b b').count() === 0, 'fremder Text wird nicht zu Markup');
+  check(await page.locator('#vorschlag-ja').innerText() === 'Übernehmen' && await page.locator('#vorschlag-nein').innerText() === 'Nicht übernehmen'
+    && await page.locator('#vorschlag-spaeter').innerText() === 'Später', 'Knöpfe „Übernehmen“, „Nicht übernehmen“, „Später“');
+  check(await page.evaluate(() => document.getElementById('view').inert), 'Inhalt dahinter inert');
+  // Das vierte abwählen, dann übernehmen.
+  await page.locator('.vorschlag-wahl').nth(3).uncheck();
+  await page.locator('#vorschlag-ja').click();
+  await page.waitForTimeout(700);
+  const mm = await meineMittel(page);
+  check(mm.length === 3 && mm.some((m) => m.mittel === 'Pantoprazol' && m.dosis === '40 mg' && m.tageszeit === 'morgens' && m.bezug === 'vor')
+    && mm.some((m) => m.mittel === 'Medikinet adult' && m.form === 'pellet') && !mm.some((m) => /Magnesium/.test(m.mittel))
+    && mm.filter((m) => m.mittel === 'Ibuprofen').length === 1,
+  `„Übernehmen“: die angehakten angelegt, Ibuprofen nicht doppelt, das abgewählte nicht (${mm.map((m) => m.mittel).join(', ')})`);
+  check((await page.locator('#toast').innerText()).includes('2 Mittel unter „Meine Mittel“ angelegt') && (await page.locator('#toast').innerText()).includes('1 stand schon so da'),
+    `die Meldung sagt, was angelegt wurde (${await page.locator('#toast').innerText()})`);
+  const e = erledigtAnfragen(fremd);
+  let er = {};
+  try { er = JSON.parse(e[0].rumpf); } catch { /* leer */ }
+  check(e.length === 1 && er.p_kopplung === KOPPLUNG && er.p_geraet === geraet && er.p_id === 42, `erledigt gemeldet, mit der Kennung (${e.length}: ${e[0] && e[0].rumpf})`);
+  check(await vPop(page).count() === 0 && await page.evaluate(() => !document.getElementById('view').inert), 'danach ist das Pop-up weg');
+  // Neu geöffnet innerhalb von sechs Stunden: keine neue Frage, kein Pop-up.
+  await neuladen(page);
+  await page.waitForTimeout(600);
+  check(holenAnfragen(fremd).length === 1 && await vPop(page).count() === 0, 'gleich wieder geöffnet: keine neue Anfrage, kein Pop-up');
+  check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);
+  await ctx.close();
+}
+
+// „Nicht übernehmen“ legt nichts an und meldet erledigt.
+{
+  const { ctx, page, fremd, fehler } = await mitVorschlag();
+  await page.locator('#vorschlag-nein').click();
+  await page.waitForTimeout(600);
+  check((await meineMittel(page)).length === 0 && erledigtAnfragen(fremd).length === 1 && await vPop(page).count() === 0,
+    '„Nicht übernehmen“: nichts angelegt, erledigt gemeldet');
+  check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);
+  await ctx.close();
+}
+
+// „Später“ schließt nur; beim nächsten Öffnen kommt er wieder – ohne neue Anfrage, und Escape tut dasselbe.
+{
+  const { ctx, page, fremd, fehler } = await mitVorschlag();
+  await page.locator('#vorschlag-spaeter').click();
+  await page.waitForTimeout(400);
+  check(await vPop(page).count() === 0 && (await meineMittel(page)).length === 0 && erledigtAnfragen(fremd).length === 0,
+    '„Später“: zu, nichts angelegt, nichts gemeldet');
+  await neuladen(page);
+  await page.waitForTimeout(600);
+  check(await vPop(page).count() === 1 && holenAnfragen(fremd).length === 1, '„Später“: beim nächsten Öffnen fragt das Pop-up wieder (ohne neue Anfrage)');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  check(await vPop(page).count() === 0 && erledigtAnfragen(fremd).length === 0, 'Escape wie „Später“');
+  // Nach sechs Stunden fragt die App wieder beim Projekt.
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify(Date.now() - 6 * 3600 * 1000 - 1000)), VS);
+  await neuladen(page);
+  await page.waitForTimeout(600);
+  check(holenAnfragen(fremd).length === 2 && await vPop(page).count() === 1, 'nach sechs Stunden: eine neue Anfrage, das Pop-up wieder');
+  check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);
+  await ctx.close();
+}
+
+// Obergrenze: Bei elf eigenen Mitteln passt nur eins dazu; null als Antwort heißt: nichts.
+{
+  const elf = Array.from({ length: 11 }, (_, i) => ({ id: `m${i}`, mittel: `Mittel ${i}`, dosis: '', tageszeit: null, bezug: null }));
+  const { ctx, page, fremd, fehler } = await mitVorschlag({ meine: elf });
+  await page.locator('#vorschlag-ja').click();
+  await page.waitForTimeout(600);
+  const mm = await meineMittel(page);
+  check(mm.length === 12 && (await page.locator('#toast').innerText()).includes('höchstens 12'),
+    `die Obergrenze gilt: zwölf, und die Meldung sagt es (${mm.length})`);
+  check(erledigtAnfragen(fremd).length === 1, 'auch dann erledigt gemeldet');
+  check(fehler.length === 0, `ohne Seitenfehler (${fehler.join(' | ')})`);
+  await ctx.close();
+  const leer = await mitVorschlag({ antwort: null });
+  check(holenAnfragen(leer.fremd).length === 1 && await vPop(leer.page).count() === 0 && leer.fehler.length === 0,
+    'ohne Vorschlag (null): kein Pop-up');
+  await leer.ctx.close();
 }
 
 await browser.close();

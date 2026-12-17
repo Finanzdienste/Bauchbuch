@@ -40,6 +40,15 @@
 /** Die Neuerungen, die neueste oben. Neue Fassungen ergänzen hier einen Eintrag. */
 export const NEUERUNGEN = [
   {
+    fassung: 41,
+    titel: 'Noch eine Einnahme? Alle X Tage. Wann und wobei.',
+    text: 'Steht ein Mittel an dem Tag schon, fragt Body Check vor dem Eintragen kurz nach. '
+      + 'Unter „Mehr“ › „Erinnerungen“ gibt es jetzt eine eigene Erinnerung alle X Tage, '
+      + 'etwa an eine Spritze. Und bei Beschwerden kannst du angeben, ob sie nach dem '
+      + 'Aufstehen, im Liegen oder bei Stress oder Panik kamen.',
+    aktion: { knopf: 'Zu „Alle X Tage“', reiter: 'mehr', ziel: 'intervall-teil' },
+  },
+  {
     fassung: 40,
     titel: 'Neue Farben',
     text: 'Rosa ist jetzt hell. Unter „Mehr“ › „Farbe“ gibt es weitere Farbschemas: '
@@ -81,6 +90,15 @@ export const NEUERUNGEN = [
       + 'nicht auf einen Termin warten – Notaufnahme oder 112.',
   },
 ];
+
+/*
+ * Die laufende Fassung, wie VERSION in sw.js (Fassung 41). Der Service Worker
+ * nennt sie auch, aber erst, wenn er läuft – ohne ihn (Einzeldatei, gesperrte
+ * Service Worker) und beim allerersten Öffnen gäbe es sonst keine. Beim Teilen
+ * geht sie mit (js/app.js, teilenSenden). tests/test-stand.mjs prüft, dass sie
+ * gleich VERSION ist; wer VERSION hochzählt, zählt sie mit.
+ */
+export const FASSUNG = 'v41';
 
 /** Unter diesem Schlüssel steht im Gerätespeicher die zuletzt gezeigte Fassung. */
 export const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';

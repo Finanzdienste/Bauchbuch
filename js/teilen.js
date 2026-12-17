@@ -22,6 +22,12 @@
  * Ziel ist eine Datenbankfunktion bei Supabase (rest/v1/rpc/…), die nur mit
  * einem gültigen Kopplungsschlüssel schreibt; lesen kann dort nur die
  * Vertrauensperson. Andere Ziele nimmt die App nicht an.
+ *
+ * Seit der Fassung 41 fragt diese Tür beim selben Projekt auch, ob die
+ * Vertrauensperson Mittel für „Meine Mittel“ vorbereitet hat (unten,
+ * „Vorschläge“) – nur, wenn geteilt wird, und über dieselbe Vorlage der
+ * Adresse. Jede Funktion hier, die etwas schickt, fragt zuerst teilenAktiv();
+ * tools/pruefung/keine-leitung.py hält das fest.
  */
 
 const TEILEN_SCHLUESSEL = 'bauchbuch.teilen.v1';
@@ -144,11 +150,137 @@ export async function teilenMelden(text, { fassung = '', holen = (...a) => fetch
   }
 }
 
+/* ---------- Vorschläge für „Meine Mittel“ (Fassung 41) ---------- */
+
+/*
+ * Die Vertrauensperson kann Mittel für „Meine Mittel“ vorbereiten. Sie liegen
+ * beim gekoppelten Projekt; die Datenbankfunktion bodycheck_vorschlag_holen
+ * gibt sie nur an ein Gerät, das mit dieser Kopplung schon geteilt hat
+ * (Kennung teilenGeraet()). Gefragt wird nur, wenn geteilt wird, beim Öffnen
+ * und höchstens alle VORSCHLAG_ABSTAND_MS. Ohne Teilen: keine Anfrage.
+ *
+ * Was kommt, wird hier nur gelesen und zurechtgestutzt – angelegt wird nichts.
+ * Die Frage stellt js/app.js; erst nach „Übernehmen“ landet etwas unter „Meine
+ * Mittel“, und beide Antworten melden bodycheck_vorschlag_erledigt. Bis dahin
+ * liegt der Vorschlag im Gerätespeicher (nie im Tagebuch), damit „Später“ ihn
+ * beim nächsten Öffnen ohne neue Anfrage wieder zeigt. Eine Erledigt-Meldung,
+ * die ohne Netz nicht ankam, geht beim nächsten Mal mit.
+ */
+const VORSCHLAG = 'bauchbuch.teilen.vorschlag.v1';
+const VORSCHLAG_ZULETZT = 'bauchbuch.teilen.vorschlag.zuletzt.v1';
+const VORSCHLAG_ERLEDIGT = 'bauchbuch.teilen.vorschlag.erledigt.v1';
+export const VORSCHLAG_ABSTAND_MS = 6 * 3600 * 1000;
+const VORSCHLAG_HOECHSTENS = 24;
+
+const vText = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const vKennung = (id) => (/^[0-9]{1,18}$/.test(String(id)) ? Number(id) : null);
+
+/** Ein Vorschlag, wie er angezeigt werden darf – oder null. */
+export function teilenVorschlagPruefen(roh) {
+  if (!roh || typeof roh !== 'object' || !Array.isArray(roh.mittel)) return null;
+  const id = vKennung(roh.id);
+  if (id === null) return null;
+  const mittel = roh.mittel.slice(0, VORSCHLAG_HOECHSTENS).map((m) => {
+    if (!m || typeof m !== 'object') return null;
+    const name = vText(m.mittel, 80);
+    if (!name) return null;
+    return {
+      mittel: name,
+      dosis: vText(m.dosis, 40),
+      tageszeit: vText(m.tageszeit, 20) || null,
+      bezug: vText(m.bezug, 20) || null,
+      form: vText(m.form, 20) || null,
+      hinweis: vText(m.hinweis, 200),
+    };
+  }).filter(Boolean);
+  if (!mittel.length) return null;
+  return { id, von: vText(roh.von, 40) || 'Deine Vertrauensperson', mittel };
+}
+
+/** Der Vorschlag, der hier noch auf eine Antwort wartet – oder null. */
+export function teilenVorschlagOffen() {
+  if (!teilenAktiv()) return null;
+  return teilenVorschlagPruefen(teilenLies(VORSCHLAG));
+}
+
+async function vorschlagRufen(kp, fn, rumpf, holen) {
+  const res = await holen(teilenZiel(kp, fn), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', apikey: kp.k },
+    body: JSON.stringify(rumpf),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  const text = await res.text();
+  return text && text.trim() ? JSON.parse(text) : null;
+}
+
+/**
+ * Beim Öffnen: Liegt ein Vorschlag bereit? Zurück kommt er (geprüft) oder
+ * null. Fragt höchstens alle sechs Stunden beim Projekt nach; dazwischen nur
+ * den gemerkten. Wirft nie.
+ */
+export async function teilenVorschlagHolen({ holen = (...a) => fetch(...a), jetzt = Date.now() } = {}) {
+  const kp = teilenAktiv();
+  if (!kp) return null;
+  await teilenErledigtNachholen({ holen });
+  const zuletzt = Number(teilenLies(VORSCHLAG_ZULETZT)) || 0;
+  if (jetzt - zuletzt < VORSCHLAG_ABSTAND_MS && jetzt >= zuletzt) return teilenVorschlagOffen();
+  teilenSchreib(VORSCHLAG_ZULETZT, jetzt);
+  try {
+    const v = teilenVorschlagPruefen(await vorschlagRufen(kp, 'bodycheck_vorschlag_holen',
+      { p_kopplung: kp.c, p_geraet: teilenGeraet() }, holen));
+    if (!teilenAktiv()) return null;
+    const erledigt = teilenLies(VORSCHLAG_ERLEDIGT);
+    if (v && erledigt && erledigt.id === v.id) return null;
+    teilenSchreib(VORSCHLAG, v);
+    return v;
+  } catch {
+    return teilenVorschlagOffen();
+  }
+}
+
+/**
+ * Nach „Übernehmen“ oder „Nicht übernehmen“: dem Projekt melden, dass der
+ * Vorschlag erledigt ist, und ihn hier vergessen. Ohne Netz geht die Meldung
+ * beim nächsten Öffnen mit (teilenErledigtNachholen).
+ */
+export async function teilenVorschlagErledigt(id, { holen = (...a) => fetch(...a) } = {}) {
+  const kp = teilenAktiv();
+  if (!kp) return false;
+  const k = vKennung(id);
+  if (k === null) return false;
+  teilenSchreib(VORSCHLAG, null);
+  teilenSchreib(VORSCHLAG_ERLEDIGT, { id: k, gemeldet: false });
+  try {
+    await vorschlagRufen(kp, 'bodycheck_vorschlag_erledigt', { p_kopplung: kp.c, p_geraet: teilenGeraet(), p_id: k }, holen);
+    teilenSchreib(VORSCHLAG_ERLEDIGT, { id: k, gemeldet: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Eine Erledigt-Meldung, die nicht ankam, noch einmal schicken. */
+export async function teilenErledigtNachholen({ holen = (...a) => fetch(...a) } = {}) {
+  const kp = teilenAktiv();
+  if (!kp) return false;
+  const e = teilenLies(VORSCHLAG_ERLEDIGT);
+  if (!e || e.gemeldet !== false || vKennung(e.id) === null) return false;
+  try {
+    await vorschlagRufen(kp, 'bodycheck_vorschlag_erledigt', { p_kopplung: kp.c, p_geraet: teilenGeraet(), p_id: e.id }, holen);
+    teilenSchreib(VORSCHLAG_ERLEDIGT, { id: e.id, gemeldet: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Teilen beenden: Ziel um Löschen bitten, Kopplung hier vergessen – auch ohne Netz. */
 export async function teilenBeenden({ holen = (...a) => fetch(...a) } = {}) {
   const kp = teilenAktiv();
   teilenSchreib(TEILEN_SCHLUESSEL, null);
   teilenSchreib(TEILEN_WARTET, null);
+  [VORSCHLAG, VORSCHLAG_ZULETZT, VORSCHLAG_ERLEDIGT].forEach((k) => teilenSchreib(k, null));
   if (!kp) return false;
   try {
     const res = await holen(teilenZiel(kp, 'bodycheck_beenden'), {

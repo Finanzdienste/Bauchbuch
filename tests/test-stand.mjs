@@ -490,6 +490,15 @@ check(
   `eine geänderte Datei gibt bei gleicher VERSION einen neuen Vorrat (${f.CACHE} → ${f6.CACHE || f6.fehler})`,
 );
 
+// Fassung 41: Die App kennt ihre Fassung auch ohne Service Worker (FASSUNG in
+// js/neu.js; sie geht beim Teilen mit). Sie muss VERSION sein – wer VERSION
+// hochzählt und FASSUNG vergisst, fällt hier auf.
+{
+  const neuJs = readFileSync(path.join(PRUEFLING, 'js/neu.js'), 'utf8');
+  const fassung = (/^export const FASSUNG = '([^']+)';$/m.exec(neuJs) || [])[1];
+  check(fassung && fassung === f.VERSION, `FASSUNG in js/neu.js ist VERSION aus sw.js (${fassung} / ${f.VERSION})`);
+}
+
 check(
   /caches\.open\(CACHE\)/.test(swPruefling) && /k !== CACHE/.test(swPruefling),
   'unter diesem Namen legt die Installation an, und alle anderen räumt activate weg',

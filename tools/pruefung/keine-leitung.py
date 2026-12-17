@@ -145,10 +145,31 @@ else:
         for verdaechtig in ('store.js', 'eintraege'):
             if re.search(rf'\b{re.escape(verdaechtig)}\b', zeile):
                 fehler.append(f'{TUER2}:{nr}: fasst {verdaechtig} an - das Teilen bekommt den fertigen Text')
-    for fn in ('teilenMelden', 'teilenBeenden'):
-        m = re.search(rf'export async function {fn}\(.*?\n\}}', q2, re.S)
-        if not m or 'const kp = teilenAktiv();' not in m.group(0):
+    # Jede Funktion, die von dort etwas schicken kann, beginnt mit der Kopplung
+    # und bricht ohne sie ab. Die Namen fest (eine, die verschwindet, faellt auf),
+    # dazu jede weitere exportierte async-Funktion (Fassung 41: die Vorschlaege
+    # fuer "Meine Mittel").
+    ASYNC_FN = re.compile(r'export async function (\w+)\(.*?\n\}', re.S)
+    gefunden = {}
+    for m in ASYNC_FN.finditer(q2):
+        teile = m.group(0).split('\n')
+        kopf = next((i for i, z in enumerate(teile) if z.rstrip().endswith('{')), 0)
+        gefunden[m.group(1)] = '\n'.join(teile[kopf + 1:-1])
+    pflicht = ('teilenMelden', 'teilenBeenden', 'teilenVorschlagHolen', 'teilenVorschlagErledigt',
+               'teilenErledigtNachholen')
+    for fn in pflicht:
+        if fn not in gefunden:
+            fehler.append(f'{TUER2}: {fn}() fehlt')
+    for fn, rumpf in gefunden.items():
+        zeilen = [z.strip() for z in rumpf.splitlines() if z.strip() and not z.strip().startswith('//')]
+        if not zeilen or zeilen[0] != 'const kp = teilenAktiv();':
             fehler.append(f'{TUER2}: {fn}() fragt nicht zuerst teilenAktiv() - ohne Zustimmung darf nichts gehen')
+        elif not re.search(r'if \(!kp\b[^)]*\) return', rumpf):
+            fehler.append(f'{TUER2}: {fn}() bricht ohne Kopplung nicht ab')
+    # holen(...) nur in diesen Funktionen und im Helfer, der kp uebergeben bekommt.
+    for nr, zeile in enumerate(q2.splitlines(), 1):
+        if re.search(r'\bfetch\(', zeile) and 'holen = (...a) => fetch(...a)' not in zeile:
+            fehler.append(f'{TUER2}:{nr}: fetch() ausserhalb der Vorgabe fuer holen')
 
 # Die dritte Tuer (Fassung 36): Erinnerungen. Kennt den Speicher nicht und
 # schickt nur nach dem Einschalten (erinnernLesen().an) bzw. nach einem Tipp.

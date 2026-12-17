@@ -1389,3 +1389,13 @@ body.bogen-auf .toast.an { transform: translateX(-50%) translateY(0); }
 .farbprobe[data-probe="flieder"] { --p-grund: #141013; --p-akzent: #c79bec; }
 .farbprobe[data-probe="koralle"] { --p-grund: #141013; --p-akzent: #ff8f7a; }
 .farbprobe[data-probe="salbei"] { --p-grund: #141013; --p-akzent: #6dbf9a; }
+
+/* Fassung 41: die Frage vor einer zweiten Einnahme, Vorschläge für „Meine Mittel“, Alle X Tage. */
+.doppelt-text { margin: 0; padding: 12px 16px; }
+.vorschlag-liste { list-style: none; margin: 8px 0 0; padding: 0; }
+.vorschlag-liste li { border-bottom: 1px solid var(--line); }
+.vorschlag-liste li:last-child { border-bottom: none; }
+.vorschlag-zeile { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
+.vorschlag-zeile input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+.vorschlag-zeile .zeile-tags { display: block; }
+.intervall { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }

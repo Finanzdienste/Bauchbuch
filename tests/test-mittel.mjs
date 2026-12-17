@@ -16,8 +16,10 @@
 import { chromium } from 'playwright';
 import { URL, KEY, HANDY, SHOT, vorTagen, pruefer } from './umgebung.mjs';
 import {
-  ADHS_MITTEL, KLAER_SATZ, MITTEL_WISSEN, MPH_FORMEN, REIZSTOFFE, SONSTIGE_MITTEL, WEITERE_MITTEL,
+  ADHS_MITTEL, ANDERE_MITTEL, KLAER_SATZ, MITTEL_WISSEN, MPH_FORMEN, REIZSTOFFE, SONSTIGE_MITTEL, WEITERE_MITTEL,
+  tippAbstand, wissenZu,
 } from '../js/mittel.js';
+import { mphRueckfragen, wechselHinweise } from '../js/zusammen.js';
 
 const { check, ende } = pruefer();
 const browser = await chromium.launch();
@@ -78,9 +80,9 @@ await page.locator('[data-act="mittel"]').click();
 await page.waitForTimeout(250);
 const gruppen = await page.locator('.mittel').count();
 check(
-  gruppen === 25,
-  `fünfundzwanzig Gruppen: neun Mittel, drei Reizstoffe, sechs Schmerz- und Migränemittel, `
-    + `sechs bei ADHS, eins sonst (${gruppen})`,
+  gruppen === 27,
+  `siebenundzwanzig Gruppen: neun Mittel, drei Reizstoffe, sechs Schmerz- und Migränemittel, `
+    + `sechs bei ADHS, drei sonst (${gruppen})`,
 );
 const ueberschriften = await page.locator('.mittel-liste > .feld-name').allTextContents();
 check(
@@ -172,7 +174,7 @@ check(neu.length === 8 && ohneVerweis.length === 0,
  * Geprüft am Text selbst, nicht an der Karte – so fällt auch ein Satz auf, der
  * nur im Bogen oder in der Kurzzeile steht.
  */
-const gruppe = (id) => [...MITTEL_WISSEN, ...REIZSTOFFE, ...WEITERE_MITTEL].find((g) => g.id === id);
+const gruppe = (id) => [...MITTEL_WISSEN, ...REIZSTOFFE, ...WEITERE_MITTEL, ...ANDERE_MITTEL].find((g) => g.id === id);
 const textVon = (g) => [g.kurz, g.wirkung, g.einnahme, g.hinweis].join(' ');
 const magenUndSchmerz = [...MITTEL_WISSEN, ...REIZSTOFFE,
   ...WEITERE_MITTEL.filter((g) => ['triptan', 'opioid'].includes(g.id))];
@@ -288,6 +290,94 @@ check(/am einzelnen Präparat/.test(KLAER_SATZ) && /Medikinet retard und Medikin
 check(!/weniger sauren Magen|alles auf einmal/.test(pellet.saeure) && /gesamte Wirkstoffmenge rascher frei/.test(pellet.saeure)
   && /womöglich nicht\s+ausreichend verlängert/.test(pellet.einnahme) && !/es entstehen hohe Spitzen/.test(pellet.einnahme),
   'Kapsel mit zweierlei Kügelchen: Freisetzung und Nüchterneinnahme so vorsichtig wie die Fachinformation');
+
+/* ---------- Fassung 41: neue Namen und Gruppen ---------- */
+
+const id = (n) => (wissenZu(n) || {}).id || null;
+const ZUORDNUNG = [
+  ['Sertralin', 'ssri'], ['Sertralin 50', 'ssri'], ['Zoloft', 'ssri'],
+  ['Dimenhydrinat', 'dimenhydrinat'], ['Vomex A', 'dimenhydrinat'], ['Vomex A Dragees', 'dimenhydrinat'],
+  ['Metoclopramid', 'prokinetika'], ['MCP-ratiopharm', 'prokinetika'], ['MCP', 'prokinetika'],
+  ['Gastrotuss', 'alginat'], ['Gastrotuss Sirup', 'alginat'], ['Gaviscon Advance', 'alginat'], ['Gaviscon Dual', 'alginat'],
+  ['Erenumab', 'prophylaxe'], ['Aimovig', 'prophylaxe'], ['Aimovig 140', 'prophylaxe'],
+];
+const falschZu = ZUORDNUNG.filter(([n, g]) => id(n) !== g).map(([n, g]) => `${n}→${id(n)} statt ${g}`);
+check(falschZu.length === 0, `Sertralin, Vomex, MCP, Gastrotuss, Gaviscon Dual, Aimovig in ihrer Gruppe${falschZu.length ? `: ${falschZu.join(', ')}` : ''}`);
+check(ANDERE_MITTEL.every((g) => g.beispiele.length && /Praxis|Apotheke/.test(g.hinweis)),
+  'die neuen Gruppen verweisen auf Praxis oder Apotheke');
+const neuTexte = ANDERE_MITTEL.flatMap((g) => [g.kurz, g.wirkung, g.einnahme, g.hinweis]);
+const neuDosis = neuTexte.filter((t) => /\d+\s?(mg|ml|µg|Gramm|Tabletten)\b/.test(t));
+const neuRat = neuTexte.filter((t) => /\b(nimm|nehmen Sie|empfehlen|empfohlen|du solltest|hilft gegen)\b/i.test(t));
+check(neuDosis.length === 0 && neuRat.length === 0, 'die neuen Texte ohne Dosis und ohne Empfehlung');
+check(!neuTexte.some((t) => /\b(absetzen|weglassen)\b/i.test(t)), 'und ohne Rat zum Absetzen');
+check(/Serotoninsyndrom/.test(gruppe('ssri').hinweis) && /Triptane/.test(gruppe('ssri').hinweis),
+  'Sertralin nennt das Serotoninsyndrom mit Triptanen, wie die Fachinformation');
+check(/Verstopfung/.test(gruppe('prophylaxe').hinweis) && /Erenumab \(Aimovig\)/.test(gruppe('prophylaxe').hinweis),
+  'Erenumab: Verstopfung als häufige Nebenwirkung, laut Fachinformation');
+check(/Medizinprodukt/.test(gruppe('alginat').wirkung), 'Gastrotuss als Medizinprodukt bei den Alginaten');
+
+// W12: Sertralin und ein Triptan – Stufe C, mit Praxis oder Apotheke, ohne Rat zum Absetzen.
+const meineV41 = (...namen) => namen.map((n, i) => ({ id: `s${i}`, mittel: n, dosis: '', tageszeit: null, bezug: null }));
+const w12 = wechselHinweise(meineV41('Sertralin', 'Sumatriptan'), [], '2026-12-17');
+check(w12.length === 1 && w12[0].id === 'W12' && w12[0].stufe === 'C' && /Praxis oder Apotheke/.test(w12[0].text)
+  && /Serotoninsyndrom/.test(w12[0].text) && !/\b(absetzen|weglassen)\b/i.test(w12[0].text),
+  `Sertralin mit Sumatriptan → W12, Stufe C (${w12.map((h) => h.id).join(',')})`);
+check(wechselHinweise(meineV41('Sertralin', 'Ibuprofen'), [], '2026-12-17').length === 0
+  && wechselHinweise(meineV41('Zoloft', 'Maxalt'), [], '2026-12-17').map((h) => h.id).join() === 'W12',
+  'kein W12 ohne Triptan; Zoloft mit Maxalt ebenso W12');
+
+/* ---------- Fassung 41: vertippte Namen ---------- */
+
+check(tippAbstand('methylphendidat', 'methylphenidat') === 1 && tippAbstand('mehtylphenidat', 'methylphenidat') === 1
+  && tippAbstand('pantoprazol', 'pantoprazol') === 0 && tippAbstand('abcdefgh', 'zyxwvuts') > 2,
+  'Abstand: eingefügt und vertauscht je ein Fehler');
+const TIPPFEHLER = [
+  ['Methylphendidat', 'mph'], ['Mehtylphenidat', 'mph'], ['Methylphenidt', 'mph'], ['Medikinte', 'mph'],
+  ['Pantoprazl', 'ppi'], ['Pantorpazol 40mg', 'ppi'], ['Ibuporfen', 'nsar'], ['Sertralien', 'ssri'],
+  ['Lisdexamfetamim', 'lisdex'], ['Dexamfetamim', 'dex'],
+];
+const nichtErkannt = TIPPFEHLER.filter(([n, g]) => id(n) !== g).map(([n, g]) => `${n}→${id(n)} statt ${g}`);
+check(nichtErkannt.length === 0, `Tippfehler bis zwei Buchstaben in langen Namen erkannt${nichtErkannt.length ? `: ${nichtErkannt.join(', ')}` : ''}`);
+// Gegenbeispiele: kurze Namen und andere Wirkstoffe bekommen keine Gruppe über eine Ähnlichkeit.
+const GEGEN = ['Melatonin', 'Magnesium', 'Metformin', 'Cetirizin', 'Fluoxetin', 'Nortriptylin', 'Bisoprolol',
+  'Ranitidin', 'Loperamid', 'Valsartan', 'Simethicon', 'Diphenhydramin', 'Escitalopram', 'Levothyroxin',
+  'Ibo', 'AS', 'Omap', 'Tramdol', 'Paxil', 'Vitamin D3'];
+const falschGegen = GEGEN.filter((n) => id(n) !== null).map((n) => `${n}→${id(n)}`);
+check(falschGegen.length === 0, `kurze und fremde Namen bleiben ohne Gruppe${falschGegen.length ? `: ${falschGegen.join(', ')}` : ''}`);
+// Bekannte Kurzformen bleiben, wie sie waren.
+check(id('Ibu') === 'nsar' && id('ASS') === 'nsar' && id('Omep') === 'ppi' && id('MCP') === 'prokinetika',
+  'Ibu, ASS, Omep und MCP wie bisher');
+// Jedes lange Beispiel, um einen Buchstaben verkürzt oder mit zwei vertauschten
+// Nachbarn, landet in seiner eigenen Gruppe – oder ohne Gruppe, wenn zwei gleich nah
+// liegen. In einer fremden nur, wenn der verkürzte Name ein fremdes Beispiel genau
+// enthält (das ist die genaue Suche, nicht die Ähnlichkeit).
+const alleGruppen = [...MITTEL_WISSEN, ...REIZSTOFFE, ...WEITERE_MITTEL, ...ADHS_MITTEL, ...SONSTIGE_MITTEL, ...ANDERE_MITTEL];
+const lange = alleGruppen.flatMap((g) => g.beispiele.map((b) => ({ g: g.id, b: b.toLowerCase() })))
+  .filter((x) => x.b.length >= 9 && /^[a-zäöüß]+$/.test(x.b));
+const fremd = [];
+let varianten = 0;
+lange.forEach(({ g, b }) => {
+  const vs = [];
+  for (let i = 0; i < b.length; i += 1) vs.push(b.slice(0, i) + b.slice(i + 1));
+  for (let i = 0; i + 1 < b.length; i += 1) vs.push(b.slice(0, i) + b[i + 1] + b[i] + b.slice(i + 2));
+  vs.forEach((v) => {
+    varianten += 1;
+    const t = id(v);
+    if (t === null || t === g) return;
+    const genau = alleGruppen.some((x) => x.id === t && x.beispiele.some((y) => v.includes(y.toLowerCase())));
+    if (!genau) fremd.push(`${v}→${t}`);
+  });
+});
+check(fremd.length === 0, `${varianten} vertippte Beispiele landen nie über die Ähnlichkeit in einer fremden Gruppe${fremd.length ? `: ${fremd.slice(0, 8).join(', ')}` : ''}`);
+// Die Folgen: Gruppe, Rückfrage zur Form und die Hinweise W1/W1u auch beim vertippten Namen.
+const vertippt = meineV41('Methylphendidat', 'Pantoprazol');
+check(wechselHinweise(vertippt, [], '2026-12-17').map((h) => h.id).join() === 'W1u',
+  'Methylphendidat mit Pantoprazol → W1u wie Methylphenidat');
+check(wechselHinweise([{ ...vertippt[0], form: 'pellet' }, vertippt[1]], [], '2026-12-17').map((h) => h.id).join() === 'W1',
+  'mit der Kapsel mit zweierlei Kügelchen → W1');
+const rf = mphRueckfragen(meineV41('Methylphendidat'), [], '2026-12-17');
+check(rf.length === 1 && rf[0].name === 'Methylphendidat' && rf[0].fehltForm === true,
+  'die Rückfrage zur Form kommt auch für Methylphendidat');
 
 /* ---------- Beim Eintragen steht es gleich dabei ---------- */
 

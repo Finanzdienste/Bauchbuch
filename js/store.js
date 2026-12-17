@@ -25,7 +25,7 @@ const VORGABE = {
   // Alle Eintragungen in einer Liste, nach Zeitpunkt sortiert gehalten.
   // Ein Eintrag ist immer { id, am, um, art } plus die Felder seiner Art:
   //   essen       { was, zutaten: [{ id, rolle }], portion: 'klein'|'normal'|'gross' }
-  //   beschwerde  { staerke: 0..10, arten: [beschwerdeId], notiz, stuhlbezug }
+  //   beschwerde  { staerke: 0..10, arten: [beschwerdeId], notiz, stuhlbezug, wann: [id], umstaende: [id] }
   //   stuhl       { form: 1..7, dringend, unvollstaendig, warnzeichen: [id] }
   //   medikament  { mittel, dosis, zuKopf, form, essen, essenGesetzt }
   //   kopf        { staerke: 1..10, kopfArten: [id], dauer, verlauf, mittelWirkung }
@@ -1019,6 +1019,24 @@ function standardSauber(x) {
 function mittelSchluessel(x) {
   const s = standardSauber(x);
   return [s.mittel, s.dosis, s.tageszeit || '', s.bezug || ''].join('|').toLowerCase();
+}
+
+/**
+ * Woran zwei Einnahmen als dasselbe Mittel gelten – für die Frage vor einer
+ * zweiten Einnahme am selben Tag (Fassung 41, js/app.js, doppeltFragen).
+ *
+ * Der Name aus standardSauber, wie bei mittelSchluessel, aber ohne Dosis und
+ * übliche Zeit: „Pantoprazol 40 mg · morgens“ und „· abends“ sind zwei Knöpfe,
+ * aber dasselbe Mittel, und eben danach wird gefragt. Klein geschrieben, ohne
+ * ®/™, Leerraum zusammengefasst und eine Stärke am Ende weggelassen
+ * („Ibuprofen 400“ und „Ibuprofen 400 mg“ und „ibuprofen“). Leer bei leerem Namen.
+ */
+export function einnahmeSchluessel(name) {
+  return standardSauber({ mittel: name }).mittel.toLowerCase()
+    .replace(/[®™]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*\d+([.,]\d+)?\s*(mg|µg|mcg|g|ml|%|ie|i\.e\.)?$/, '')
+    .trim();
 }
 
 /**

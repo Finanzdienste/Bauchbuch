@@ -43,7 +43,7 @@
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
-import { ROOT, KEY, SHOT, pruefer } from './umgebung.mjs';
+import { ROOT, KEY, SHOT, pruefer, nochEine } from './umgebung.mjs';
 import { kopieServer } from './vorrat.mjs';
 import { fmtDatum, plusTage } from '../js/datum.js';
 import { ADHS_NAMEN, MITTEL_WISSEN, REIZSTOFFE, wissenZu } from '../js/mittel.js';
@@ -417,22 +417,24 @@ for (const [was, gleichDanach] of [['am selben Tag', true], ['drei Tage später'
 /* ---------- 3. Ein Name, den die Erkennung nicht kennt ---------- */
 
 {
+  // Seit der Fassung 41 findet die Erkennung leichte Tippfehler ("Pantoprazl" ist ein PPI,
+  // siehe tests/test-mittel.mjs); dieser hier hat drei und bleibt unbekannt.
   const { ctx, page } = await iphone({ eintraege: [NOTIZ], standardMittel: [meins('s1', 'Medikinet adult')] });
   await tipp(page, `${KARTE} [data-act="rueckfrage-saeure-ja"]`);
-  await page.locator('#rueckfrageName').fill('Pantoprazl');
+  await page.locator('#rueckfrageName').fill('Pantprzl');
   await page.locator('#rueckfrageName').press('Enter');
   await page.waitForTimeout(RUHE);
   let s = await speicher(page);
   check(await frage(page) === F_PRUEFEN && await fokusId(page) === 'rueckfrageFrage',
     `ein Tippfehler wird nachgefragt, nicht angelegt (${await frage(page)})`);
-  check((await text(page, KARTE)).includes('„Pantoprazl“ erkennt Body Check nicht als Mittel gegen Magensäure.'),
+  check((await text(page, KARTE)).includes('„Pantprzl“ erkennt Body Check nicht als Mittel gegen Magensäure.'),
     'mit dem getippten Namen');
   check(s.standardMittel.length === 1 && !((s.mphRueckfrage || {})['medikinet adult'] || {}).saeure,
     'gespeichert ist nichts – weder ein Mittel noch eine Antwort');
   await kartenText(page);
   check(await breitOk(page), 'PRUEFEN passt in 320 Pixel');
   await tipp(page, `${KARTE} [data-act="rueckfrage-aendern"]`);
-  check(await frage(page) === F_WELCHES && await page.locator('#rueckfrageName').inputValue() === 'Pantoprazl'
+  check(await frage(page) === F_WELCHES && await page.locator('#rueckfrageName').inputValue() === 'Pantprzl'
     && await fokusId(page) === 'rueckfrageName',
   '„Namen ändern": zurück zur Wahl, der Text steht noch im Feld, der Fokus darin');
   await page.locator('#rueckfrageName').fill('Pantoprazol');
@@ -683,6 +685,8 @@ const zweiteEinnahme = async (page, formId) => {
   await kurz(page);
   if (formId) await tipp(page, `[data-act="bogen-form"][data-id="${formId}"]`);
   await tipp(page, '[data-act="bogen-speichern"]');
+  // Medikinet steht heute schon (Fassung 41: erst die Frage, dann „Ja, noch eine“).
+  await nochEine(page, { warte: 0 });
 };
 const W1_MEDIKINET = 'Kapsel mit zweierlei Kügelchen und Pantoprazol';
 for (const [was, fehltipp, neuere] of [
@@ -2480,7 +2484,7 @@ const imSpeicherDerSeite = (page) => page.evaluate(async () => (await import('/j
       if (sch === 'ja') await tipp(page, `${KARTE} [data-act="rueckfrage-saeure-ja"]`);
       if (sch === 'pellet') await tipp(page, form('pellet'));
       if (sch === 'pruefen') {
-        await page.locator('#rueckfrageName').fill('Pantoprazl');
+        await page.locator('#rueckfrageName').fill('Pantprzl');
         await tipp(page, `${KARTE} [data-act="rueckfrage-eigen"]`);
       }
     }
@@ -2499,7 +2503,7 @@ const imSpeicherDerSeite = (page) => page.evaluate(async () => (await import('/j
       await tipp(page, `${KARTE} [data-act="rueckfrage-saeure-ja"]`);
       await page.locator(KARTE).scrollIntoViewIfNeeded();
       await page.screenshot({ path: name('welches-320') });
-      await page.locator('#rueckfrageName').fill('Pantoprazl');
+      await page.locator('#rueckfrageName').fill('Pantprzl');
       await tipp(page, `${KARTE} [data-act="rueckfrage-eigen"]`);
       await page.screenshot({ path: name('pruefen-320') });
       await page.setViewportSize(IPHONE);

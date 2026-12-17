@@ -23,7 +23,9 @@
 import {
   plusTage, tageDazwischen, fachVon, tageszeitVon, TAGESZEIT_NAME, zeitpunkt, stundenDazwischen,
 } from './datum.js';
-import { ALLE_AUSLOESER, KLASSEN, ROLLEN, ROLLE_VORGABE, klassenVon } from './daten.js';
+import {
+  ALLE_AUSLOESER, BESCHWERDE_UMSTAENDE, BESCHWERDE_WANN, KLASSEN, ROLLEN, ROLLE_VORGABE, klassenVon,
+} from './daten.js';
 import { zufallsSpielraum } from './zufall.js';
 import { tagZaehlt, zaehltFuerBauch } from './wasser.js';
 
@@ -726,6 +728,37 @@ export function nachArt(eintraege) {
   });
   return [...zaehler.entries()].map(([id, anzahl]) => ({ id, anzahl }))
     .sort((a, b) => b.anzahl - a.anzahl);
+}
+
+/**
+ * Wann und wobei die Beschwerden kamen (Fassung 41): „nach dem Aufstehen“,
+ * „im Liegen“, „Stress oder Panik“ – nur gezählt.
+ *
+ * Die Angaben sind freiwillig und gibt es erst seit der Fassung 41. Gezählt
+ * wird deshalb ab dem Tag der ersten Beschwerde, die eine davon trägt: Was
+ * davor eingetragen wurde, konnte sie nicht haben, und als „nicht im Liegen“
+ * zählte es zu Unrecht mit. `basis` ist die Zahl der Beschwerden seit diesem
+ * Tag; je Angabe `anzahl` und `anteil` (0..1). Ohne jede Angabe null – dann
+ * steht nirgends etwas, und alle bisherigen Zahlen bleiben, wie sie waren.
+ *
+ * @returns {null | { seit: string, basis: number,
+ *   zeilen: {id: string, name: string, anzahl: number, anteil: number}[] }}
+ */
+export function beschwerdeUmstaende(eintraege) {
+  const alle = (eintraege || []).filter((e) => e && e.art === 'beschwerde');
+  const hat = (e) => (Array.isArray(e.wann) && e.wann.length) || (Array.isArray(e.umstaende) && e.umstaende.length);
+  const mit = alle.filter(hat);
+  if (!mit.length) return null;
+  const seit = mit.map((e) => e.am).sort()[0];
+  const basis = alle.filter((e) => e.am >= seit).length;
+  const zeilen = [
+    ...BESCHWERDE_WANN.map((w) => ({ ...w, feld: 'wann' })),
+    ...BESCHWERDE_UMSTAENDE.map((w) => ({ ...w, feld: 'umstaende' })),
+  ].map(({ id, name, feld }) => {
+    const anzahl = alle.filter((e) => e.am >= seit && Array.isArray(e[feld]) && e[feld].includes(id)).length;
+    return { id, name, anzahl, anteil: basis ? anzahl / basis : 0 };
+  });
+  return { seit, basis, zeilen };
 }
 
 /**

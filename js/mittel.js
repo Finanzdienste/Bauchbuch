@@ -182,17 +182,29 @@ export const MITTEL_WISSEN = [
    *             „nach den Mahlzeiten und vor dem Schlafengehen“; 5.1: Gel, „die auf dem
    *             Mageninhalt schwimmt“. Die frühere Begründung („dann ist etwas da …“)
    *             ist gestrichen.
+   *   Gastrotuss (Fassung 41) Ein Medizinprodukt, kein Arzneimittel; Fach- und
+   *             Gebrauchsinformation gibt es dafür nicht. Zusammenfassungen auf PubMed,
+   *             im Volltext gelesen (Dezember 2026): PMID 25986314 (Pulm Pharmacol Ther
+   *             2015;33:11-4) „an anti-reflux medical device (Gastrotuss®)“, Schlagworte
+   *             „Magnesium alginate“ und „Simethicone“; PMID 35032204 (Eur Arch
+   *             Otorhinolaryngol 2022;279:2533-42) „an alginate suspension
+   *             (Gastrotuss®)“. Deshalb steht es hier wie Gaviscon Advance bei den
+   *             Alginaten. Was es bewirkt, behauptet der Text nicht; die Studien sind
+   *             klein und nennen Mengen, die hier nicht stehen.
+   *   Gaviscon Dual trifft schon das Beispiel „Gaviscon“ (tests/test-mittel.mjs).
    */
   {
     id: 'alginat',
     gruppe: 'Alginate',
-    beispiele: ['Gaviscon', 'Alginat'],
+    beispiele: ['Gaviscon', 'Alginat', 'Gastrotuss'],
     kurz: 'Legt einen Deckel auf den Mageninhalt, gegen Aufsteigendes.',
     wirkung: 'Aus Algen gewonnen: Im Magen bildet sich ein leichtes Gel, das oben '
       + 'aufschwimmt und die Säure am Übertritt in die Speiseröhre hindert. Zielt '
       + 'also auf den Rückfluss von saurem Mageninhalt, der Sodbrennen und saures '
       + 'Aufstoßen macht. Manche Alginat-Präparate wie Gaviscon Dual enthalten zusätzlich '
-      + 'säurebindende Stoffe (Antazida).',
+      + 'säurebindende Stoffe (Antazida). Gastrotuss mit Magnesiumalginat ist kein '
+      + 'Arzneimittel, sondern ein Medizinprodukt gegen Rückfluss; was für es gilt, steht in '
+      + 'seiner Gebrauchsanweisung.',
     einnahme: 'Laut Packungsbeilage nach den Mahlzeiten und vor dem Schlafengehen; das Gel '
       + 'schwimmt auf dem Mageninhalt. Bei Fragen zur Einnahme hilft die Apotheke.',
     hinweis: 'Auch hier Abstand zu anderen Medikamenten.',
@@ -939,6 +951,13 @@ export const WEITERE_MITTEL = [
    *             prevention programme“; EMA, Topiramat-Referral, Annex V: CMDh Oktober 2023,
    *             Umsetzung bis 08.12.2023; Topamax 4.3/4.4 (Dezember 2023):
    *             „Schwangerschaftsverhütungsprogramm“, auch für Mädchen. „Seit 2024“ war falsch.
+   *   Erenumab  (Fassung 41) FI Aimovig, fachinfo.de/fi/pdf/022119 (Dezember 2025), 4.4:
+   *             „Obstipation ist eine häufige Nebenwirkung von Erenumab und in der Regel
+   *             von leichter oder mäßiger Intensität“, nach Markteinführung „Obstipation
+   *             mit schweren Komplikationen“; Patienten sollen „einen Arzt aufzusuchen,
+   *             falls die Obstipation nicht abklingt oder sich verschlimmert“, „sofort“
+   *             bei schwerer Obstipation; 4.8: Obstipation „Häufig“. Für ein Tagebuch
+   *             mit Stuhlgang gehört das dazu; ein Satz zur Dosis steht nicht da.
    */
   {
     id: 'prophylaxe',
@@ -975,7 +994,12 @@ export const WEITERE_MITTEL = [
       + 'die Apotheke. Bei den Betablockern Metoprolol und Propranolol warnen die '
       + 'Packungsbeilagen ausdrücklich vor plötzlichem Absetzen. Was es im Einzelnen tut '
       + 'und welche Nebenwirkungen es hat, ist bei jedem anders – das steht in der '
-      + 'Packungsbeilage und gehört ins Gespräch, nicht hierher. Eine Ausnahme ist '
+      + 'Packungsbeilage und gehört ins Gespräch, nicht hierher. Weil es den Bauch betrifft: '
+      + 'Bei Erenumab (Aimovig) ist Verstopfung laut Fachinformation eine häufige '
+      + 'Nebenwirkung, meist leicht bis mäßig; nach der Zulassung wurde auch über Verstopfung '
+      + 'mit schweren Komplikationen berichtet. Geht sie nicht '
+      + 'zurück oder wird sie schlimmer, gehört das in die Praxis, bei starker Verstopfung '
+      + 'sofort. Eine Ausnahme ist '
       + 'allgemein: Für Topiramat und Valproat gelten laut Fachinformation besondere Regeln '
       + 'für Mädchen und Frauen, die schwanger werden könnten – ein Programm zur Verhütung '
       + 'einer Schwangerschaft mit Aufklärung über die Risiken, bei Valproat seit 2018, bei '
@@ -1324,12 +1348,104 @@ export const SONSTIGE_MITTEL = [
 ];
 
 /*
+ * Weitere Mittel, die in einem Tagebuch über Bauch und Kopf oft stehen
+ * (Fassung 41): eines gegen Übelkeit und eines gegen Depression und
+ * Angststörungen. Beide stehen hier zum Erkennen und Erklären; gezählt werden
+ * sie nirgends eigens – kein Akutmittel für den Kopf, kein Mittel bei
+ * Säurebeschwerden. Sertralin bildet mit einem Triptan einen Hinweis zu zwei
+ * Mitteln (W12 in js/zusammen.js).
+ */
+export const ANDERE_MITTEL = [
+  /*
+   * Quellen, im Volltext gelesen (Dezember 2026): FI Vomex A Dragees,
+   * fachinfo.de/fi/pdf/009305 (Stand 12/2020):
+   *   kurz, wirkung  4.1 „Zur Prophylaxe und symptomatischen Therapie von Übelkeit und
+   *                  Erbrechen unterschiedlicher Genese, insbesondere von Kinetosen“; 5.1
+   *                  „Antiemetikum/Antivertiginosum aus der Gruppe der H1-Antihistaminika“,
+   *                  die Wirkung der Diphenhydramin-Komponente „mit H1-antihistaminischen,
+   *                  anticholinergen und ausgeprägt zentral sedierenden Eigenschaften“.
+   *   einnahme       4.2 „nur zur kurzzeitigen Anwendung vorgesehen“, „Bei anhaltenden
+   *                  Beschwerden sollte deshalb ein Arzt aufgesucht werden“; Kinetosen: erste
+   *                  Einnahme vor Reisebeginn; 11 „Apothekenpflichtig“. Für Kinder unter
+   *                  sechs Jahren oder 30 kg stehen andere Formen zur Verfügung (4.2, 4.4).
+   *   hinweis        4.8 „sehr häufig – insbesondere zu Beginn der Behandlung – …
+   *                  Somnolenz, Benommenheit, Kopfschmerz und Muskelschwäche“, „auch noch am
+   *                  folgenden Tage“; 4.7 Fahrtüchtigkeit, „im Zusammenwirken mit Alkohol“;
+   *                  4.5 „mit anderen zentral dämpfenden Arzneimitteln … gegenseitigen
+   *                  Verstärkung“; 4.4 nach längerfristiger täglicher Anwendung durch
+   *                  plötzliches Beenden „vorübergehend Schlafstörungen“.
+   */
+  {
+    id: 'dimenhydrinat',
+    gruppe: 'Mittel gegen Übelkeit und Reisekrankheit (Dimenhydrinat)',
+    beispiele: ['Dimenhydrinat', 'Vomex'],
+    kurz: 'Ein Antihistaminikum bei Übelkeit und Erbrechen, auch bei Reisekrankheit; macht oft müde.',
+    wirkung: 'Laut Fachinformation gehört Dimenhydrinat zu den H1-Antihistaminika. Zugelassen '
+      + 'ist es zur Vorbeugung und Behandlung von Übelkeit und Erbrechen unterschiedlicher '
+      + 'Ursache, besonders bei Reisekrankheit. Es wirkt außerdem deutlich dämpfend.',
+    einnahme: 'Laut Fachinformation nur für kurze Zeit gedacht, wenn die Praxis nichts anderes '
+      + 'verordnet; bei anhaltenden Beschwerden gehört das in die Praxis. Bei Reisekrankheit '
+      + 'wird es vor Reisebeginn genommen – wann genau, steht in der Packungsbeilage. Für '
+      + 'Kinder gibt es eigene Formen. Fragen dazu beantwortet die Apotheke.',
+    hinweis: 'Schläfrigkeit, Benommenheit, Kopfschmerz und Muskelschwäche sind laut '
+      + 'Fachinformation sehr häufig, besonders zu Beginn, und können bis in den nächsten Tag '
+      + 'reichen. Das kann die Fahrtüchtigkeit beeinträchtigen, besonders zusammen mit '
+      + 'Alkohol, und mit anderen dämpfenden Mitteln können sich die Wirkungen verstärken. '
+      + 'Nach längerer täglicher Einnahme kann ein plötzliches Ende laut Fachinformation '
+      + 'vorübergehend den Schlaf stören. Was für die eigenen Mittel gilt, wissen Praxis oder '
+      + 'Apotheke.',
+  },
+  /*
+   * Quellen, im Volltext gelesen (Dezember 2026): FI Sertralin-ratiopharm Filmtabletten,
+   * fachinfo.de/fi/pdf/009171 (Stand September 2026); FI Zoloft 20 mg/ml Konzentrat,
+   * fachinfo.de/fi/pdf/012533, Abschnitt 2: „20 mg Sertralin“ (deshalb Zoloft als Beispiel).
+   *   kurz      4.1: „Episoden einer Major Depression“, „Panikstörung“, „Zwangsstörung“,
+   *             „sozialer Angststörung“, „posttraumatischer Belastungsstörung“.
+   *   wirkung   5.1: „Selektive Serotonin-Wiederaufnahme-Hemmer (SSRIs)“, „selektiver Hemmer
+   *             der neuronalen Wiederaufnahme von Serotonin (5-HT)“; 4.8, Tabelle: sehr häufig
+   *             „Übelkeit, Diarrhoe, Mundtrockenheit“, häufig „Dyspepsie, Obstipation,
+   *             abdominelle Schmerzen, Erbrechen, Blähungen“.
+   *   einnahme  4.2: „einmal täglich morgens oder abends“, „unabhängig von den Mahlzeiten“.
+   *   hinweis   4.2: „Ein plötzliches Absetzen sollte vermieden werden“; 4.4: Absetzsymptome
+   *             „treten bei einer Beendigung der Behandlung häufig auf“; Serotonin-Syndrom
+   *             mit anderen serotonergen Arzneimitteln „(einschließlich … Triptanen)“;
+   *             ungewöhnliche Blutungen, darunter „gastrointestinale“, Vorsicht besonders mit
+   *             „Acetylsalicylsäure und nicht-steroidale Antirheumatika [NSARs]“; 4.5 ebenso
+   *             („NSAR, Acetylsalicylsäure“).
+   */
+  {
+    id: 'ssri',
+    gruppe: 'Selektive Serotonin-Wiederaufnahmehemmer',
+    kuerzel: 'SSRI',
+    beispiele: ['Sertralin', 'Zoloft'],
+    kurz: 'Ein Mittel bei Depression und bestimmten Angst- und Zwangsstörungen.',
+    wirkung: 'Sertralin hemmt laut Fachinformation gezielt die Wiederaufnahme des Botenstoffs '
+      + 'Serotonin in die Nervenzellen. Am Bauch kann es sich bemerkbar machen: Übelkeit und '
+      + 'Durchfall stehen in der Fachinformation unter den sehr häufigen Nebenwirkungen, '
+      + 'Verdauungsbeschwerden, Verstopfung, Bauchschmerzen, Erbrechen und Blähungen unter '
+      + 'den häufigen.',
+    einnahme: 'Laut Fachinformation einmal am Tag, morgens oder abends, unabhängig von den '
+      + 'Mahlzeiten. Was für dich gilt, legt die Praxis fest; es steht auch in der '
+      + 'Packungsbeilage.',
+    hinweis: 'Laut Fachinformation wird Sertralin nicht plötzlich beendet; beim Beenden '
+      + 'treten häufig Absetzerscheinungen auf. Fragen zum Beenden oder Ändern gehören in die '
+      + 'Praxis. Zusammen mit anderen Mitteln, die auf Serotonin wirken – genannt sind etwa '
+      + 'Triptane –, ist laut Fachinformation ein Serotoninsyndrom möglich. Auch '
+      + 'ungewöhnliche Blutungen, etwa im Magen-Darm-Trakt, sind beschrieben, mit besonderer '
+      + 'Vorsicht zusammen mit NSAR wie Ibuprofen oder ASS. Was davon bei dir eine Rolle '
+      + 'spielt, klären Praxis oder Apotheke.',
+  },
+];
+
+/*
  * Die Reihenfolge entscheidet, wenn ein Name zu zwei Gruppen passt: Die
  * Magenmittel und Schmerzmittel stehen vorn, wie bisher. Die ADHS-Mittel und
  * das Koffein stehen hinten, damit sie keinem bisherigen Namen eine neue
- * Gruppe geben – ein Tagebuch ohne sie rechnet wie in der Fassung 27.
+ * Gruppe geben – ein Tagebuch ohne sie rechnet wie in der Fassung 27. Die
+ * Mittel der Fassung 41 ganz hinten, aus demselben Grund.
  */
-const ALLE = [...MITTEL_WISSEN, ...REIZSTOFFE, ...WEITERE_MITTEL, ...ADHS_MITTEL, ...SONSTIGE_MITTEL];
+const ALLE = [...MITTEL_WISSEN, ...REIZSTOFFE, ...WEITERE_MITTEL, ...ADHS_MITTEL, ...SONSTIGE_MITTEL,
+  ...ANDERE_MITTEL];
 
 const gruppeMit = (id) => ALLE.find((g) => g.id === id);
 const NSAR = gruppeMit('nsar');
@@ -1463,7 +1579,75 @@ export function wissenZu(name) {
   }
   return SUCHE.find((g) => g.beispiele.some(passt))
     || SUCHE.find((g) => gesucht.includes(g.gruppe.toLowerCase()))
+    || aehnlicheGruppe(gesucht)
     || null;
+}
+
+/*
+ * Vertippt (Fassung 41). Unter „Meine Mittel“ steht ein Name, wie er einmal
+ * eingetippt wurde – „Methylphendidat“ statt „Methylphenidat“. Ohne Gruppe
+ * fehlte so ein Mittel bei jeder Zählung und bei jedem Hinweis zu zwei
+ * Mitteln, ohne dass man es merkt.
+ *
+ * Erst wenn nichts genau passt, wird ein Wort des Namens mit den Beispielen
+ * verglichen, eng gefasst:
+ *   * nur Wörter und Beispiele ab AEHNLICH_AB Buchstaben – „Ibu“, „ASS“,
+ *     „MCP“ oder „Omep“ bekommen nie eine Gruppe über eine Ähnlichkeit;
+ *   * höchstens AEHNLICH_HOECHSTENS Tippfehler (Damerau-Levenshtein:
+ *     Buchstabe fehlt, zu viel, falsch oder zwei vertauscht);
+ *   * eindeutig: Liegen Beispiele zweier Gruppen gleich nah, bleibt der Name
+ *     ohne Gruppe. Lieber „nicht zugeordnet“ als eine falsche Gruppe.
+ * tests/test-mittel.mjs prüft Tippfehler und Gegenbeispiele.
+ */
+const AEHNLICH_AB = 8;
+const AEHNLICH_HOECHSTENS = 2;
+
+/** Damerau-Levenshtein (benachbarte Vertauschung), mit Abbruch über `grenze`. */
+export function tippAbstand(a, b, grenze = AEHNLICH_HOECHSTENS) {
+  if (Math.abs(a.length - b.length) > grenze) return grenze + 1;
+  let vorvor = null;
+  let vor = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i += 1) {
+    const jetzt = [i];
+    let kleinste = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const kosten = a[i - 1] === b[j - 1] ? 0 : 1;
+      let d = Math.min(vor[j] + 1, jetzt[j - 1] + 1, vor[j - 1] + kosten);
+      if (vorvor && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d = Math.min(d, vorvor[j - 2] + 1);
+      }
+      jetzt.push(d);
+      kleinste = Math.min(kleinste, d);
+    }
+    if (kleinste > grenze) return grenze + 1;
+    vorvor = vor;
+    vor = jetzt;
+  }
+  return vor[b.length];
+}
+
+const AEHNLICH_BEISPIELE = SUCHE.flatMap((g) => g.beispiele
+  .map((b) => b.toLowerCase())
+  .filter((b) => b.length >= AEHNLICH_AB && /^[a-zäöüß]+$/.test(b))
+  .map((b) => ({ g, b })));
+
+function aehnlicheGruppe(gesucht) {
+  const woerter = gesucht.split(/[^a-zäöüß]+/).filter((w) => w.length >= AEHNLICH_AB);
+  if (!woerter.length) return null;
+  let beste = null;
+  let abstand = AEHNLICH_HOECHSTENS + 1;
+  let zweideutig = false;
+  woerter.forEach((w) => AEHNLICH_BEISPIELE.forEach(({ g, b }) => {
+    const d = tippAbstand(w, b);
+    if (d < abstand) {
+      beste = g;
+      abstand = d;
+      zweideutig = false;
+    } else if (d === abstand && beste && beste !== g) {
+      zweideutig = true;
+    }
+  }));
+  return abstand <= AEHNLICH_HOECHSTENS && !zweideutig ? beste : null;
 }
 
 const ADHS_IDS = ADHS_NAMEN.map((x) => x.id);

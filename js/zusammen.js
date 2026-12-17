@@ -388,6 +388,32 @@ const wTextW11 = 'Laut Fachinformation gibt es Hinweise, dass Methylphenidat den
   + 'Blutverdünnern dieser Art hemmen kann – in Praxis oder Apotheke ansprechen.';
 
 /*
+ * W12 (Fassung 41) – Sertralin, ein SSRI, und ein Triptan. Quellen, im Volltext
+ * gelesen (Dezember 2026):
+ *   * FI Sertralin-ratiopharm, www.fachinfo.de/fi/pdf/009171 (September 2026), 4.4:
+ *     Das Risiko für das Serotonin-Syndrom „ist erhöht bei gleichzeitiger Anwendung
+ *     mit anderen serotonergen Arzneimitteln (einschließlich … Triptanen)“, „potenziell
+ *     lebensbedrohender Syndrome“; 4.5, „Triptane“: nach Sertralin und Sumatriptan „in
+ *     seltenen Fällen“ Schwäche, Hyperreflexie, Inkoordination, Verwirrtheit, Angst und
+ *     Agitiertheit, „Die Symptome eines Serotonin-Syndroms können auch bei anderen
+ *     Arzneimitteln aus der gleichen Klasse (Triptane) auftreten“; ist die gleichzeitige
+ *     Gabe „klinisch erforderlich“, soll „entsprechend überwacht werden“.
+ *   * FI Imigran, www.fachinfo.de/fi/pdf/012361 (August 2025), 4.4 und 4.5: „In
+ *     seltenen Fällen“ nach einem SSRI und Sumatriptan ein Serotonin-Syndrom
+ *     „(einschließlich Bewusstseinsveränderungen, autonome Instabilität und
+ *     neuromuskuläre Störungen)“.
+ *   * FI Maxalt, www.fachinfo.de/fi/pdf/003603 (Juni 2024), 4.4: nach Triptanen und
+ *     SSRI berichtet, „Diese Reaktionen können schwerwiegend sein“.
+ * Keine Gegenanzeige, keine Häufigkeit über „selten“ hinaus: Stufe C wie W7. Der
+ * Text nennt, was die Fachinformationen nennen, und rät zu nichts außer dem
+ * Gespräch; beide Mittel können verordnet und gewollt sein.
+ */
+const wTextW12 = 'Die Fachinformationen von Sertralin und von Triptanen nennen ein '
+  + 'Serotoninsyndrom, über das nach gleichzeitiger Anwendung selten berichtet wurde. Wenn '
+  + 'du beides nimmst: in Praxis oder Apotheke ansprechen und nichts davon eigenmächtig '
+  + 'ändern.';
+
+/*
  * Die Fragen für die Sprechstunde, in Ich-Form wie überall im Bericht. Das
  * zweite Mittel heißt wie in W_MITTEL_SATZ: Zur Gruppe gehören auch Antazida
  * und Alginate, und „Säureblocker" (bis zur Fassung 29) passt für sie nicht –
@@ -400,7 +426,7 @@ const W_FRAGE_B = 'Ich nehme Methylphenidat und ein Mittel bei Säurebeschwerden
 const wFrageZwei = (a, b) => `Passen ${a} und ${b} zusammen?`;
 
 const W_STUFE = {
-  W1: 'A', W1u: 'A', W3: 'B', W4: 'B', W5: 'B', W6: 'B', W7: 'C', W8: 'C', W9: 'C', W10: 'C', W11: 'C',
+  W1: 'A', W1u: 'A', W3: 'B', W4: 'B', W5: 'B', W6: 'B', W7: 'C', W8: 'C', W9: 'C', W10: 'C', W11: 'C', W12: 'C',
 };
 const W_RANG = { A: 0, B: 1, C: 2 };
 
@@ -462,6 +488,7 @@ export function wechselHinweise(standardMittel, eintraege, heute) {
   paare('atomox', (b) => W_CYP2D6.test(b.k), (a, b) => dazu('W9', a, b, wTextW9(b.name), wFrageZwei(a.name, b.name)));
   paare('mph', (b) => W_TRIZ_SSRI.test(b.k), (a, b) => dazu('W10', a, b, wTextW10, wFrageZwei(a.name, b.name)));
   paare('mph', (b) => W_CUMARIN.test(b.k), (a, b) => dazu('W11', a, b, wTextW11, wFrageZwei(a.name, b.name)));
+  paare('ssri', (b) => b.gruppe === 'triptan', (a, b) => dazu('W12', a, b, wTextW12, wFrageZwei(a.name, b.name)));
 
   return raus.sort((x, y) => W_RANG[x.stufe] - W_RANG[y.stufe]);
 }

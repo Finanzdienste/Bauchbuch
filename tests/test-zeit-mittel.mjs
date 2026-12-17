@@ -33,7 +33,7 @@
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT, KEY, SHOT, vorTagen, pruefer } from './umgebung.mjs';
+import { ROOT, KEY, SHOT, vorTagen, pruefer, nochEine } from './umgebung.mjs';
 import { kopieServer } from './vorrat.mjs';
 import { KNOPF_TAGESZEIT, tageszeit } from '../js/datum.js';
 import {
@@ -393,7 +393,8 @@ const tippe = async (act, id) => {
   await kurz();
 };
 const neu = async (art) => { await page.locator(`[data-act="neu"][data-art="${art}"]`).click(); await kurz(); };
-const speichern = async () => { await page.locator('[data-act="bogen-speichern"]').click(); await kurz(300); };
+// Steht das Mittel an dem Tag schon, fragt die App seit der Fassung 41 nach; hier ist die zweite Einnahme gewollt.
+const speichern = async () => { await page.locator('[data-act="bogen-speichern"]').click(); await nochEine(page, { warte: 300 }); };
 const zu = async () => { await page.locator('button.bogen-zu').click(); await kurz(); };
 const zuTag = async (iso) => { await page.locator('.tag-datum').fill(iso); await kurz(200); };
 const ohneQuerscrollen = async (wo) => {
@@ -731,6 +732,10 @@ await page.screenshot({ path: `${SHOT}/zeit-mittel-tag.png`, fullPage: true });
 await ohneQuerscrollen('Tag-Reiter mit langen Mitteln, 320 Pixel');
 
 await reihe.first().click();
+// Pantoprazol steht gestern schon (20 mg um 19:00): Fassung 41 fragt erst nach – auch bei anderer Dosis.
+const gefragt = await nochEine(page);
+check(gefragt === 'Pantoprazol ist gestern schon um 19:00 eingetragen. Noch eine Einnahme eintragen?',
+  `dasselbe Mittel in anderer Dosis: die Frage nennt Tag und Uhrzeit, keine Dosis (${gefragt})`);
 await kurz(300);
 knoepfe = await texte();
 check(knoepfe[0].includes('✓') && !knoepfe[1].includes('✓'), 'die Morgentablette eingetragen: Häkchen nur am Morgenknopf');
