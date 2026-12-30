@@ -37,3 +37,12 @@ Was gerade läuft, zeigt `get_session` (`model`, `effort_level`, `context_usage`
   Bauchbuch dieselbe Datei.
 - README, Kommentare, Tests und Commit-Texte ohne Personenbezug
   (`tools/pruefung/allgemein.py`).
+
+## Tests schicken nichts hinaus
+- Die CI hat Netz, und die App schickt offene Ideen bei jedem Start an den
+  echten Briefkasten. Am 30.12.2026 um 23:23 kamen so drei Zettel „bleibt“ aus
+  einem neuen Test dort an (Hinweise an Issue #6) – Testmüll, keine Ideen; beim
+  Abarbeiten überspringen.
+- Wer einen Test mit echtem Service Worker schreibt (`page.route` greift da
+  nicht verlässlich), startet den Browser mit `OHNE_DRAUSSEN` aus
+  `tests/update-probe.mjs`.
