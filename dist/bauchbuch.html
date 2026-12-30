@@ -1514,9 +1514,8 @@ a.anruf:not(.btn-primary) { color: var(--text); }
   <p class="notausgang">Lädt nicht? <a href="">Neu laden</a></p>
 </main>
 
-<!-- Die Reiter füllt js/app.js. Sie stehen trotzdem hier: Seite und Skript
-     können aus unterschiedlich alten Zwischenspeichern stammen, und eine leere
-     Leiste mit einem älteren Skript wäre eine App ohne Navigation. -->
+<!-- Die Reiter füllt js/app.js. Sie stehen trotzdem hier, damit die Leiste
+     schon beim ersten Bild da ist und nicht erst nach dem Skript aufspringt. -->
 <nav class="tabbar" id="tabbar" role="tablist">
   <button type="button" class="tab" id="tab-heute" data-act="tab" data-tab="heute" role="tab" aria-controls="view"><span class="ti">📓</span><span>Tag</span></button>
   <button type="button" class="tab" id="tab-verlauf" data-act="tab" data-tab="verlauf" role="tab" aria-controls="view"><span class="ti">📅</span><span>Verlauf</span></button>
@@ -23120,9 +23119,11 @@ const NEUERUNGEN = [
  * nennt sie auch, aber erst, wenn er läuft – ohne ihn (Einzeldatei, gesperrte
  * Service Worker) und beim allerersten Öffnen gäbe es sonst keine. Beim Teilen
  * geht sie mit (js/app.js, teilenSenden). tests/test-stand.mjs prüft, dass sie
- * gleich VERSION ist; wer VERSION hochzählt, zählt sie mit.
+ * gleich VERSION ist; wer VERSION hochzählt, zählt sie mit – und die Nummer
+ * oben in index.html. Passt eine der drei nicht, richtet der Service Worker die
+ * neue Fassung nicht ein (Fassung 44, sw.js, fuellen()).
  */
-const FASSUNG = 'v43';
+const FASSUNG = 'v44';
 
 /** Unter diesem Schlüssel steht im Gerätespeicher die zuletzt gezeigte Fassung. */
 const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';
@@ -38075,9 +38076,9 @@ if (nachNeuladen) {
 /* Ohne Netz benutzbar. Aus einer Datei heraus (file://) gibt es keinen
  * Service Worker – dort ist die App ohnehin schon vollständig da. */
 if (SW_DA) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => { /* dann eben nicht */ });
-  });
+  const anmelden = () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* dann eben nicht */ }); };
+  // Hat index.html erst im Vorrat nachgesehen, ist „load“ womöglich schon vorbei.
+  if (document.readyState === 'complete') anmelden(); else window.addEventListener('load', anmelden);
 }
 
 /* ==================== Neue Fassungen ==================== */
@@ -38342,6 +38343,18 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (document.visibilityState === 'visible') nachFassungSehen();
 }, SUCH_TAKT_MS);
+
+/*
+ * Bis hierher gekommen: Diese Fassung läuft. Damit weiß index.html beim
+ * nächsten Start, dass Seite und Skripte zusammenpassen, und dass die App
+ * selbst entscheidet, wann sie für eine neue Fassung neu lädt. Der Schlüssel
+ * beginnt nicht mit „bauchbuch.“: Er gehört zum Gerät, nicht zum Tagebuch. Die
+ * Einzeldatei hat keine SEITE – sie aktualisiert sich nicht.
+ */
+if (window.SEITE) {
+  window.SEITE.laeuft = true;
+  try { localStorage.setItem('bodycheck.fassung', FASSUNG); } catch { /* dann sieht sie eben jedes Mal nach */ }
+}
 </script>
 </body>
 </html>

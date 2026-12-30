@@ -120,9 +120,11 @@ export const NEUERUNGEN = [
  * nennt sie auch, aber erst, wenn er läuft – ohne ihn (Einzeldatei, gesperrte
  * Service Worker) und beim allerersten Öffnen gäbe es sonst keine. Beim Teilen
  * geht sie mit (js/app.js, teilenSenden). tests/test-stand.mjs prüft, dass sie
- * gleich VERSION ist; wer VERSION hochzählt, zählt sie mit.
+ * gleich VERSION ist; wer VERSION hochzählt, zählt sie mit – und die Nummer
+ * oben in index.html. Passt eine der drei nicht, richtet der Service Worker die
+ * neue Fassung nicht ein (Fassung 44, sw.js, fuellen()).
  */
-export const FASSUNG = 'v43';
+export const FASSUNG = 'v44';
 
 /** Unter diesem Schlüssel steht im Gerätespeicher die zuletzt gezeigte Fassung. */
 export const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';

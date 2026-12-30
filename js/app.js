@@ -12098,9 +12098,9 @@ if (nachNeuladen) {
 /* Ohne Netz benutzbar. Aus einer Datei heraus (file://) gibt es keinen
  * Service Worker – dort ist die App ohnehin schon vollständig da. */
 if (SW_DA) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => { /* dann eben nicht */ });
-  });
+  const anmelden = () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* dann eben nicht */ }); };
+  // Hat index.html erst im Vorrat nachgesehen, ist „load“ womöglich schon vorbei.
+  if (document.readyState === 'complete') anmelden(); else window.addEventListener('load', anmelden);
 }
 
 /* ==================== Neue Fassungen ==================== */
@@ -12365,3 +12365,15 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (document.visibilityState === 'visible') nachFassungSehen();
 }, SUCH_TAKT_MS);
+
+/*
+ * Bis hierher gekommen: Diese Fassung läuft. Damit weiß index.html beim
+ * nächsten Start, dass Seite und Skripte zusammenpassen, und dass die App
+ * selbst entscheidet, wann sie für eine neue Fassung neu lädt. Der Schlüssel
+ * beginnt nicht mit „bauchbuch.“: Er gehört zum Gerät, nicht zum Tagebuch. Die
+ * Einzeldatei hat keine SEITE – sie aktualisiert sich nicht.
+ */
+if (window.SEITE) {
+  window.SEITE.laeuft = true;
+  try { localStorage.setItem('bodycheck.fassung', FASSUNG); } catch { /* dann sieht sie eben jedes Mal nach */ }
+}

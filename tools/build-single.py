@@ -114,6 +114,10 @@ EXPORTED_NAME_RE = re.compile(
     r'^\s*export\s+(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)', re.MULTILINE)
 
 
+KOPF_START = '<script>\n/*\n * Seite und Code immer aus derselben Fassung'
+FUSS_START = '<script>\n/* Erst loslegen, wenn feststeht'
+
+
 def ohne_modulsyntax(src, pfad):
     if 'export {' in src or 'export default' in src or 'export *' in src:
         sys.exit(f'{pfad}: nur benannte Inline-Exporte werden unterstuetzt')
@@ -159,9 +163,14 @@ def main():
     html = html.replace(
         '<link rel="stylesheet" href="css/styles.css">',
         f'<style>\n{css}\n</style>')
-    html = html.replace(
-        '<script type="module" src="js/app.js"></script>',
-        f'<script type="module">\n{skript}\n</script>')
+    # Die beiden Skripte in index.html, die Seite und Module aus einer Fassung
+    # halten (Fassung 44): Hier steckt ohnehin alles in einer Datei. Das im Kopf
+    # faellt weg, das am Ende macht den Modulen Platz.
+    for start, ersatz in ((KOPF_START, ''), (FUSS_START, f'<script type="module">\n{skript}\n</script>\n')):
+        if html.count(start) != 1:
+            sys.exit(f'index.html: erwartet genau ein Skript, das so beginnt: {start!r}')
+        a = html.index(start)
+        html = html[:a] + ersatz + html[html.index('</script>\n', a) + len('</script>\n'):]
     html = re.sub(r'^\s*<link rel="manifest".*\n', '', html, flags=re.MULTILINE)
 
     # Symbole als data:-URI einbetten, sonst zeigte die Einzeldatei ins Leere.

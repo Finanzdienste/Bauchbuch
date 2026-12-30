@@ -133,10 +133,10 @@ const nurNeuerVorrat = (page, stand, ms = 30000) => warteBis(page, async (s) => 
   return k.length === 1 && k[0].endsWith(`-${s}`);
 }, stand, ms);
 
-/** Läuft in der Seite die Fassung mit diesem Reiternamen, frisch geladen? */
+/** Läuft in der Seite die Fassung mit diesem Reiternamen, frisch und fertig geladen (sonst zählt z.ladungen zu früh)? */
 const neueLaeuft = (page, name, ms = 40000) => warteBis(
   page,
-  (n) => !!document.querySelector('#tabbar')?.textContent.includes(n) && !window.__alt,
+  (n) => !!document.querySelector('#tabbar')?.textContent.includes(n) && !window.__alt && document.readyState === 'complete',
   name,
   ms,
 );

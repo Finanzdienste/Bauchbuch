@@ -3410,6 +3410,42 @@ umgestellt wurde. Vorher liegt der alte Stand unter eigenem Schlüssel und
 lässt sich unter „Sicherung" zurückholen – bis „Tagebuch löschen", das ihn
 mitnimmt.
 
+### Seite und Code aus einer Fassung
+
+Seit der Fassung 44. **Vorher** holte `sw.js` die Seite zuerst vom Netz, die
+Module aber aus dem Vorrat, und erneuerte nebenbei jede Datei einzeln. Beim
+ersten Öffnen nach einer Aktualisierung lief also die neue Seite mit den alten
+Modulen, bis der neue Service Worker übernahm und die App neu lud. Heißt in der
+neuen Seite etwas anders, das die alten Module beim Start brauchen, brechen sie
+ab, bevor sie auf den neuen Service Worker hören: Die App bleibt stehen, bis
+man sie noch einmal öffnet. Nachgestellt mit einem umbenannten `#view`:
+„Cannot read properties of null", und nur der Notausgang bleibt.
+
+**Jetzt** kommt beides immer aus derselben Fassung:
+
+* **`sw.js` liefert auch die Seite aus dem Vorrat.** Die App startet dadurch
+  auch bei schlechter Verbindung sofort. Wie neue Fassungen trotzdem ankommen,
+  steht im nächsten Abschnitt.
+* **Eingerichtet wird nur eine ganze Fassung** (`fuellen()`): erst alles holen,
+  dann prüfen, dass Seite und Module zu `VERSION` gehören, dann ablegen.
+  Symbole und Manifest dürfen weiter fehlen.
+* **Geräte mit einem Service Worker bis zur Fassung 43** bekommen die neue Seite
+  noch von dem alten. Das Skript ganz oben in `index.html` merkt das (im Vorrat
+  liegt noch eine ältere Fassung) und zeigt die alte Seite, die zu den alten
+  Modulen gehört, bis der neue übernimmt. Es muss stehen bleiben: Wer die App
+  lange nicht geöffnet hat, kommt mit einem alten Service Worker zurück.
+* **Sicherheitsnetz:** Läuft eine Fassung gar nicht an, lädt die Seite von
+  selbst neu, sobald die nächste da ist. Läuft sie, entscheidet die App, wann.
+* **Aufgeräumt werden nur eigene Vorräte.** Bis zur Fassung 43 löschte jede neue
+  Fassung auch die Vorräte anderer Apps unter derselben Adresse; die gingen
+  danach ohne Netz nicht mehr auf.
+
+Die Nummer steht damit an drei Stellen, die zusammen hochgezählt werden:
+`VERSION` in `sw.js`, `FASSUNG` in `js/neu.js` und oben in `index.html`.
+`tests/test-stand.mjs` vergleicht sie; passt eine nicht, richtet sich die neue
+Fassung auf keinem Gerät ein. Eine Änderung kommt weiterhin auch dann an, wenn
+niemand die Nummer hochzählt – dafür sorgt der Stand.
+
 ### Neue Fassungen kommen von selbst
 
 Eine App auf dem iPhone-Startbildschirm wird selten wirklich beendet; wer
@@ -3444,12 +3480,11 @@ Drei Dinge, die das tragen:
   mit, ohne die Zeile mit dem Stand. Die CI baut neu und wird rot, wenn der
   Stand nicht stimmt.
 * **Alles oder nichts.** Eine neue Fassung wird nur übernommen, wenn Seite,
-  Stile und alle Module vollständig geladen wurden. Bricht das Netz mittendrin
-  ab, bleibt die alte – sonst stünde nach dem Neuladen eine weiße Seite da.
-  Weggeräumt wird dann nur, was diese Installation selbst angelegt hat, nie
-  der Vorrat, mit dem die App gerade läuft.
-  Seitenaufrufe warten höchstens dreieinhalb Sekunden aufs Netz, dann
-  antwortet der Vorrat.
+  Stile und alle Module vollständig geladen wurden und Seite und Module zu
+  dieser Fassung gehören (seit der Fassung 44, siehe oben). Bricht das Netz
+  mittendrin ab, bleibt die alte – sonst stünde nach dem Neuladen eine weiße
+  Seite da. Weggeräumt wird dann nur, was diese Installation selbst angelegt
+  hat, nie der Vorrat, mit dem die App gerade läuft.
 * **Ein Notausgang.** Startet das Skript einmal nicht, erscheint nach vier
   Sekunden „Lädt nicht? Neu laden". Auf dem Startbildschirm gibt es weder
   Adressleiste noch Herunterziehen zum Neuladen.
@@ -3588,7 +3623,7 @@ in einer der Listen, geht genau eine der beiden Fassungen still kaputt.
 
 ### Tests
 
-Vierundachtzig Dateien, über 4650 Prüfungen, alle in einem echten Chromium. Kein
+Siebenundachtzig Dateien, über 4650 Prüfungen, alle in einem echten Chromium. Kein
 Rahmenwerk: Jeder Test ist ein eigenes Programm und meldet sein Ergebnis über
 den Rückgabewert.
 
@@ -3635,6 +3670,7 @@ den Rückgabewert.
 | `test-gewicht.mjs` | fünf Prozent ungewollt sind ein Warnzeichen, dieselben fünf Prozent gewollt keines – und ein Tag, an dem nur gewogen wurde, ist kein Tag ohne Beschwerden |
 | `test-nachschub.mjs` | kommt eine neue Fassung überhaupt an – über einen Server mit `max-age=600`, wie GitHub Pages ihn schickt, und ohne das Tagebuch mitzunehmen |
 | `test-auffrischen.mjs` | die neue Fassung kommt nie unter den Fingern: nicht bei offenem Bogen, nicht bei Text im Feld, nicht ohne Speicher – und eine halb geladene Fassung nimmt der laufenden den Vorrat nicht weg |
+| `test-update.mjs` | Seite und Module immer aus derselben Fassung: von einem Service Worker alter Bauart, auf die nächste Fassung, eine halbe Auslieferung, ein weggeräumter Vorrat, ohne Netz, eine Fassung, die nicht anläuft – und fremde Vorräte bleiben stehen. Der gemeinsame Teil `update-probe.mjs` ist in mehreren Apps dieselbe Datei |
 | `test-umzug.mjs` | von Safari in die App: nichts doppelt, nichts verloren, keine Idee zweimal verschickt – und ein falsches Passwort heißt „falsches Passwort", nicht „Zwischenablage" |
 | `test-geraete.mjs` | elf Geräte, jedes mit seiner Anleitung: das iPad, das sich als Mac meldet, der Mac, der kein iPad ist, und die Sieben-Tage-Regel in Safari, auch wenn Safari zur Speicherfrage nein sagt |
 | `test-anleitung.mjs` | die Anleitung nur auf iPhone und iPad: die Schritte auf den Home-Bildschirm schon in der Begrüßung, die Frage „liegt es schon da?" vor den Schritten, ein Tipp auf „Mehr" führt immer zu „Mehr", „Als Text" gilt erst nach dem Kopieren als gesichert, das Dateifeld hängt beim Einlesen im Dokument – und in der App steht keine Sieben-Tage-Regel |
@@ -3643,7 +3679,7 @@ den Rückgabewert.
 | `test-zeitknoepfe.mjs` | „morgens" und „vor dem Essen" ergeben eine Uhrzeit, die als ungefähr gilt – und eine ungefähre Zeit zählt bei „wie lange nach dem Essen" nicht mit |
 | `test-standardmittel.mjs` | ein Mittel mit Dosis einmal anlegen, dann mit einem Tipp eintragen – ohne Dubletten und höchstens zwölf, zwei nacheinander mit dem Finger auch dann, wenn die Meldung des ersten über dem zweiten liegt; die Form bleibt bei einer neuen Dosis und geht bei einem anderen Mittel oder Namen, auch beim Ändern eines Eintrags |
 | `test-zeit-mittel.mjs` | als iPhone mit 320 Pixeln: „abends" rastet nicht am Frühstück ein – auch ohne gewählte Tageszeit und in jeder Reihenfolge des Nachtragens –, eine Mahlzeit zieht ungefähre Einträge nach, gleiche Minute ergibt keinen Nüchternschmerz, „nach dem Essen" ohne Mahlzeit auch nicht, ein Auslöser im Knopf-Abendessen fällt auf, dasselbe Mittel morgens und abends, „Meine Mittel" unter „Mehr" ohne Einnahme, die Dosis im Bericht – und alte Stände laden weiter |
-| `test-stand.mjs` | jede Datei des Offline-Vorrats zählt mit ihrem Inhalt, `sw.js` selbst auch – und ein vertippter Aufruf des Bauskripts baut nichts; `FASSUNG` in `js/neu.js` ist `VERSION` |
+| `test-stand.mjs` | jede Datei des Offline-Vorrats zählt mit ihrem Inhalt, `sw.js` selbst auch – und ein vertippter Aufruf des Bauskripts baut nichts; `FASSUNG` in `js/neu.js` und die Nummer oben in `index.html` sind `VERSION` |
 | `test-ideen-einzeln.mjs` | jede Idee genau einmal, die älteste zuerst; was während eines Versands dazukommt, geht mit, was gelöscht wird, nicht – und wer gerade tippt, tippt weiter |
 | `test-anfang.mjs` | die Frühphase ist kürzer, sagt aber genauso genau, was fehlt – und die Warnzeichen überleben die Kürzung |
 | `test-kalender.mjs` | CRLF, 75 Oktette, maskierte Kommas: eine `.ics`, die der Kalender nicht annimmt, sieht im Browser aus wie eine, die er annimmt |

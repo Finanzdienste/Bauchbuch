@@ -497,6 +497,10 @@ check(
   const neuJs = readFileSync(path.join(PRUEFLING, 'js/neu.js'), 'utf8');
   const fassung = (/^export const FASSUNG = '([^']+)';$/m.exec(neuJs) || [])[1];
   check(fassung && fassung === f.VERSION, `FASSUNG in js/neu.js ist VERSION aus sw.js (${fassung} / ${f.VERSION})`);
+  // Fassung 44: Sie steht auch oben in index.html. Passt eine der drei nicht,
+  // richtet sich die neue Fassung auf keinem Gerät ein (sw.js, fuellen()).
+  const seite = (/var SEITE = \{ fassung: '([^']+)'/.exec(readFileSync(path.join(PRUEFLING, 'index.html'), 'utf8')) || [])[1];
+  check(seite && seite === f.VERSION, `und die Fassung oben in index.html auch (${seite} / ${f.VERSION})`);
 }
 
 check(
