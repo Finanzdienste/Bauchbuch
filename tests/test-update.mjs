@@ -9,13 +9,13 @@
  * anderer Apps unter derselben Adresse in Ruhe lässt.
  */
 import { chromium } from 'playwright';
-import { ROOT, KEY, HANDY, pruefer } from './umgebung.mjs';
+import { ROOT, KEY, HANDY, pruefer, vorTagen } from './umgebung.mjs';
 import { starte } from './server.mjs';
 import { appKopie, aendern, kopieServer, standNeu, frage, warteBis } from './vorrat.mjs';
-import { updateProbe } from './update-probe.mjs';
+import { OHNE_DRAUSSEN, updateProbe } from './update-probe.mjs';
 
 const { check, ende } = pruefer();
-const browser = await chromium.launch();
+const browser = await chromium.launch(OHNE_DRAUSSEN);
 await updateProbe({
   browser, check, starte, port: 8176, projekt: ROOT,
   teile: ['index.html', 'sw.js', 'manifest.webmanifest', 'js', 'css', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'],
@@ -29,7 +29,8 @@ await updateProbe({
   erneuern: true,
   // Symbole und Manifest dürfen fehlen, die Stile nicht.
   fehlt: 'css/styles.css',
-  eintragen: (s) => s.evaluate((k) => localStorage.setItem(k, JSON.stringify({ begruesst: true, tab: 'heute', ideen: [{ id: 'probe', text: 'bleibt' }] })), KEY),
+  // Ein Eintrag im Tagebuch, keine Idee: Offene Ideen schickt die App bei jedem Start ab.
+  eintragen: (s) => s.evaluate(([k, am]) => localStorage.setItem(k, JSON.stringify({ begruesst: true, tab: 'heute', eintraege: [{ id: 'probe', art: 'essen', am, um: '08:00', was: 'bleibt', portion: 'normal', zutaten: [] }] })), [KEY, vorTagen(0)]),
   nochDa: (s) => s.evaluate((k) => (localStorage.getItem(k) || '').includes('bleibt'), KEY),
 });
 

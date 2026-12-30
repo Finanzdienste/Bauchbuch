@@ -41,7 +41,7 @@
  */
 
 const VERSION = 'v44';
-const STAND = 'd4fb74535c87';
+const STAND = '6f0dd50a71cd';
 const CACHE = `bauchbuch-${VERSION}-${STAND}`;
 
 const SHELL = [
@@ -250,9 +250,10 @@ self.addEventListener('fetch', (event) => {
   // ?neu=essen); wer eine Datei mit ? holt, will sie frisch.
   if (GEHOERT_DAZU.has(stueck) && (seite || !url.search)) {
     event.respondWith(gespeichert(stueck).then((treffer) => treffer || frisch(request).then((res) => {
-      // Der Vorrat ist weg (eine andere App unter derselben Adresse hat ihn
-      // geräumt, oder der Browser brauchte Platz): beim Seitenaufruf neu füllen.
-      if (seite && gut(res)) event.waitUntil(caches.has(CACHE).then((da) => (da ? null : fuellen())).catch(() => null));
+      // Fehlt die Seite, ist der Vorrat weg (eine andere App unter derselben
+      // Adresse hat ihn geräumt, oder der Browser brauchte Platz) oder leer
+      // wieder da: neu füllen.
+      if (seite && gut(res)) event.waitUntil(fuellen().catch(() => null));
       return res;
     })));
     return;

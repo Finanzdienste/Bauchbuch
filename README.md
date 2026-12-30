@@ -3429,6 +3429,8 @@ man sie noch einmal öffnet. Nachgestellt mit einem umbenannten `#view`:
 * **Eingerichtet wird nur eine ganze Fassung** (`fuellen()`): erst alles holen,
   dann prüfen, dass Seite und Module zu `VERSION` gehören, dann ablegen.
   Symbole und Manifest dürfen weiter fehlen.
+* **Fehlt die Seite im Vorrat, füllt er sich neu** – eine andere App unter
+  derselben Adresse hat ihn weggeräumt, oder der Browser brauchte Platz.
 * **Geräte mit einem Service Worker bis zur Fassung 43** bekommen die neue Seite
   noch von dem alten. Das Skript ganz oben in `index.html` merkt das (im Vorrat
   liegt noch eine ältere Fassung) und zeigt die alte Seite, die zu den alten
