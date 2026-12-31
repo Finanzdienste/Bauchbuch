@@ -1465,3 +1465,23 @@ a.anruf:not(.btn-primary) { color: var(--text); }
 .vorschlag-zeile input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
 .vorschlag-zeile .zeile-tags { display: block; }
 .intervall { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* Fassung 45: die kurze Frage der Vertrauensperson – im Overlay von „Neu“.
+   Die Antworten untereinander und groß genug zum Treffen; der Text darunter
+   ist freiwillig, „Lieber nicht antworten“ ein leiser Textknopf. */
+.kurzfrage-dialog .neu-inhalt > p:first-child { margin-top: 10px; }
+.kurzfrage-wahl { gap: 8px; margin: 12px 0 2px; }
+.kurzfrage-wahl .wahl-btn { min-height: 48px; padding: 11px 14px; font-size: 15px; line-height: 1.3; }
+.kurzfrage-wahl .wahl-btn.an { box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.kurzfrage-wahl .wahl-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kurzfrage-wahl .wahl-btn:disabled, .kurzfrage-dialog .feld:disabled { opacity: .6; cursor: default; }
+.kurzfrage-dialog textarea.feld { resize: vertical; min-height: 76px; }
+.kurzfrage-zaehler { text-align: right; margin: 4px 0 0; }
+.kurzfrage-nie {
+  display: block; margin: 6px auto 0; min-height: 40px; padding: 8px 12px;
+  font-size: 13px; color: var(--muted);
+}
+.kurzfrage-nie:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kurzfrage-danke { font-size: 16px; margin: 12px 0 8px; }
+.kurzfrage-weiter { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.kurzfrage-weiter p { margin: 0 0 10px; }

@@ -21,8 +21,14 @@ await updateProbe({
   teile: ['index.html', 'sw.js', 'manifest.webmanifest', 'js', 'css', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'],
   vorrat: 'bauchbuch-v',
   code: 'js/neu.js',
-  // js/neu.js nannte die Fassung schon in der 43, die Seite noch nicht.
-  schonImCode: true,
+  // Worker alter Bauart gab es bis zur Fassung 43. Ihr js/neu.js nannte die
+  // Fassung schon, die Seite noch nicht, und das Skript oben in index.html
+  // liest alles unter 44 als „alt“. Als alte Bauart stellt die Probe die
+  // Fassung davor nach – seit der 45 selbst 44 oder höher, und das läse das
+  // Skript als Code neuer Bauart, den es mit einem Worker alter Bauart nie
+  // gab. Deshalb steht die Fassung dort unlesbar wie in Code, der noch keine
+  // nannte: Für das Skript ist beides „alt“.
+  schonImCode: false,
   // Hier hinein zeichnet der Code jeden Reiter – die Seite bringt nur den Notausgang mit.
   element: { id: 'view', in: ['index.html', 'js/app.js'] },
   // Der Worker bis zur Fassung 43 legte neue Dateien nebenbei einzeln in seinen Vorrat.

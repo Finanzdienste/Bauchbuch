@@ -29,6 +29,24 @@ anderen Grund rot sind. Die gruendlicheren stehen daneben:
 
 Erlaubt bleibt fetch() auf eigene Dateien - der Service Worker lebt davon.
 
+EINE AUSNAHME, UND NUR DIESE (Fassung 45): In js/teilen.js beginnt jede
+Funktion, die etwas schickt, mit teilenAktiv() - ohne Zustimmung zum Teilen
+geht nichts. Nur teilenAntworten() nicht: Sie schickt die Antwort auf eine
+kurze Frage der Vertrauensperson, und gefragt wird gerade dann, wenn auf dem
+Geraet nicht geteilt wird. Dafuer ist sie enger gefasst als jede andere, und
+das prueft diese Datei Zeile fuer Zeile:
+
+    - die Kopplung kommt allein aus ihrem ersten Argument `code`, geprueft von
+      teilenKopplungPruefen; die Helfer dazwischen lesen und schreiben keinen
+      Speicher, nichts wartet danach auf ein Ja, und geteilt wird nichts;
+    - sie ruft genau einmal holen(), und zwar nur rpc/bodycheck_antworten;
+    - ihr Rumpf hat genau sechs Felder: p_kopplung (kp.c), p_geraet
+      (teilenGeraet()), p_frage, p_antwort, p_text, p_fassung - nichts sonst,
+      auch nichts ausgebreitet.
+
+Dass sie erst nach dem Knopfdruck laeuft und kein Wort aus dem Tagebuch
+mitnimmt, pruefen tests/test-frage.mjs und tests/test-schweigen.mjs.
+
 WAS HIER ABSICHTLICH NICHT GEPRUEFT WIRD: tools/
 
 Unter tools/ steht seit dem Rueckkanal auch ein Werkzeug, das ins Netz greift
@@ -129,6 +147,129 @@ else:
                     f'den Speicher nicht kennen, nur den uebergebenen Text'
                 )
 
+# Die eine Ausnahme von "zuerst teilenAktiv()" (Fassung 45, siehe oben):
+# teilenAntworten() schickt die Antwort auf eine kurze Frage. Nur dieser Name,
+# und nur, solange er die folgenden, engeren Regeln erfuellt.
+AUSNAHME = 'teilenAntworten'
+AUSNAHME_ZIEL = "teilenZiel(kp, 'bodycheck_antworten')"
+AUSNAHME_FELDER = {'p_kopplung': 'kp.c', 'p_geraet': 'teilenGeraet()',
+                   'p_frage': None, 'p_antwort': None, 'p_text': None, 'p_fassung': None}
+# Die Kopplung kommt aus dem Code, ueber diese Helfer - und keiner davon darf
+# den Speicher anfassen oder eine Kopplung woanders herholen.
+AUSNAHME_HELFER = ('teilenCodeRoh', 'teilenLinkRoh', 'teilenAlsLink')
+SPEICHER = re.compile(r'\b(localStorage|sessionStorage|indexedDB|teilenLies|teilenSchreib|'
+                      r'teilenAktiv|teilenWartet|teilenWartetCode|TEILEN_\w+)\b')
+
+
+def ohne_kommentare(text):
+    """Quelltext ohne Block- und Zeilenkommentare (fuer diese Datei genuegt das)."""
+    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+    return '\n'.join(re.sub(r'(^|\s)//.*$', '', z) for z in text.splitlines())
+
+
+def klammer_inhalt(text, start):
+    """Was zwischen der Klammer bei text[start] und ihrem Gegenstueck steht."""
+    paare = {'(': ')', '[': ']', '{': '}'}
+    tiefe = []
+    i = start
+    zeichen = None
+    while i < len(text):
+        c = text[i]
+        if zeichen:
+            if c == '\\':
+                i += 2
+                continue
+            if c == zeichen:
+                zeichen = None
+        elif c in '\'"`':
+            zeichen = c
+        elif c in paare:
+            tiefe.append(paare[c])
+        elif tiefe and c == tiefe[-1]:
+            tiefe.pop()
+            if not tiefe:
+                return text[start + 1:i]
+        i += 1
+    return None
+
+
+def oben_trennen(text):
+    """Teilt an Kommas, die auf oberster Ebene stehen (nicht in Klammern oder Text)."""
+    teile, tiefe, zeichen, anfang = [], 0, None, 0
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if zeichen:
+            if c == '\\':
+                i += 2
+                continue
+            if c == zeichen:
+                zeichen = None
+        elif c in '\'"`':
+            zeichen = c
+        elif c in '([{':
+            tiefe += 1
+        elif c in ')]}':
+            tiefe -= 1
+        elif c == ',' and tiefe == 0:
+            teile.append(text[anfang:i])
+            anfang = i + 1
+        i += 1
+    teile.append(text[anfang:])
+    return [t.strip() for t in teile if t.strip()]
+
+
+def ausnahme_pruefen(quelle, rumpf, zeilen):
+    """Die engeren Regeln fuer teilenAntworten(); Verstoesse landen in fehler."""
+    wer = f'{TUER2}: {AUSNAHME}()'
+    kopf = re.search(rf'export async function {AUSNAHME}\(([^,)]*)', quelle)
+    if not kopf or kopf.group(1).strip() != 'code':
+        fehler.append(f'{wer} nimmt die Kopplung nicht aus ihrem ersten Argument `code`')
+    if not zeilen or zeilen[0] != 'const kp = teilenKopplungPruefen(teilenCodeRoh(code));':
+        fehler.append(f'{wer} prueft nicht zuerst den uebergebenen Code mit teilenKopplungPruefen')
+    elif not re.search(r'if \(!kp\) return', rumpf):
+        fehler.append(f'{wer} bricht ohne gueltige Kopplung nicht ab')
+    nackt = ohne_kommentare(rumpf)
+    for nr, zeile in enumerate(nackt.splitlines(), 1):
+        if SPEICHER.search(zeile):
+            fehler.append(f'{wer}: fasst Speicher oder eine gemerkte Kopplung an - {zeile.strip()[:80]}')
+    for helfer in AUSNAHME_HELFER:
+        m = re.search(rf'\nfunction {helfer}\(.*?\n\}}', quelle, re.S)
+        if not m:
+            fehler.append(f'{TUER2}: {helfer}() fehlt - {AUSNAHME}() bekaeme die Kopplung nicht mehr nur aus dem Code')
+        elif SPEICHER.search(ohne_kommentare(m.group(0))):
+            fehler.append(f'{TUER2}: {helfer}() fasst Speicher an - {AUSNAHME}() darf die Kopplung nur aus dem Code nehmen')
+    # Genau ein Versand, und nur an die eine Funktion.
+    if len(re.findall(r'\bholen\b', nackt)) != 1 or f'await holen({AUSNAHME_ZIEL}, {{' not in nackt:
+        fehler.append(f'{wer} darf holen() genau einmal rufen, und nur mit {AUSNAHME_ZIEL}')
+    if re.findall(r'teilenZiel\([^)]*\)', nackt) != [AUSNAHME_ZIEL]:
+        fehler.append(f'{wer} spricht eine andere Funktion an als bodycheck_antworten')
+    if re.search(r'\b(vorschlagRufen|fetch)\b', nackt):
+        fehler.append(f'{wer} schickt auf einem anderen Weg als holen()')
+    # Der Rumpf: genau diese sechs Felder.
+    stellen = [m.end() - 1 for m in re.finditer(r'JSON\.stringify\(', nackt)]
+    if len(stellen) != 1:
+        fehler.append(f'{wer} muss genau einen Rumpf bauen (JSON.stringify), hat {len(stellen)}')
+        return
+    inhalt = klammer_inhalt(nackt, stellen[0])
+    objekt = (inhalt or '').strip()
+    if not (objekt.startswith('{') and objekt.endswith('}')):
+        fehler.append(f'{wer}: der Rumpf ist kein ausgeschriebenes Objekt')
+        return
+    felder = {}
+    for eintrag in oben_trennen(objekt[1:-1]):
+        if eintrag.startswith('...'):
+            fehler.append(f'{wer}: der Rumpf breitet etwas aus ({eintrag[:40]}) - nur die sechs Felder')
+            continue
+        schluessel, _, wert = eintrag.partition(':')
+        felder[schluessel.strip().strip('\'"')] = wert.strip() if _ else schluessel.strip()
+    if set(felder) != set(AUSNAHME_FELDER):
+        fehler.append(f'{wer}: der Rumpf hat {sorted(felder)}, erlaubt sind genau {sorted(AUSNAHME_FELDER)}')
+    for feld, soll in AUSNAHME_FELDER.items():
+        if soll is not None and feld in felder and felder[feld] != soll:
+            fehler.append(f'{wer}: {feld} muss {soll} sein, ist {felder[feld][:40]}')
+
+
 # Die zweite Tuer: kennt den Speicher nicht, hat genau die eine Vorlage, und
 # jeder Versand haengt an aktiv() - der Kopplung, der jemand zugestimmt hat.
 tuer2 = ROOT / TUER2
@@ -156,13 +297,15 @@ else:
         kopf = next((i for i, z in enumerate(teile) if z.rstrip().endswith('{')), 0)
         gefunden[m.group(1)] = '\n'.join(teile[kopf + 1:-1])
     pflicht = ('teilenMelden', 'teilenBeenden', 'teilenVorschlagHolen', 'teilenVorschlagErledigt',
-               'teilenErledigtNachholen')
+               'teilenErledigtNachholen', AUSNAHME)
     for fn in pflicht:
         if fn not in gefunden:
             fehler.append(f'{TUER2}: {fn}() fehlt')
     for fn, rumpf in gefunden.items():
         zeilen = [z.strip() for z in rumpf.splitlines() if z.strip() and not z.strip().startswith('//')]
-        if not zeilen or zeilen[0] != 'const kp = teilenAktiv();':
+        if fn == AUSNAHME:
+            ausnahme_pruefen(q2, rumpf, zeilen)
+        elif not zeilen or zeilen[0] != 'const kp = teilenAktiv();':
             fehler.append(f'{TUER2}: {fn}() fragt nicht zuerst teilenAktiv() - ohne Zustimmung darf nichts gehen')
         elif not re.search(r'if \(!kp\b[^)]*\) return', rumpf):
             fehler.append(f'{TUER2}: {fn}() bricht ohne Kopplung nicht ab')
@@ -204,4 +347,5 @@ if fehler:
     sys.exit(1)
 
 print(f'{len(DATEIEN) + 1} Dateien geprueft: Ideen nur in {TUER} an genau eine Adresse,')
-print(f'Teilen nur in {TUER2} und nur nach Zustimmung. Sonst keine fremde Adresse.')
+print(f'Teilen nur in {TUER2} und nur nach Zustimmung; ohne sie nur {AUSNAHME}() mit sechs Feldern')
+print('an bodycheck_antworten. Sonst keine fremde Adresse.')

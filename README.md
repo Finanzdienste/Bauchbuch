@@ -11,7 +11,10 @@ Konto, keine Anmeldung und keine Zählung von Aufrufen. Die Eintragungen liegen
 im `localStorage` des Browsers, in dem sie gemacht wurden, und gehen dort nicht
 weg. Das Einzige, was diese App je verschickt, sind die Verbesserungsvorschläge
 unter „Ideen" – die gehen von selbst hinaus, kurz nachdem sie eingetragen
-wurden, und in der App steht das auch. Das ist keine Absichtserklärung, sondern
+wurden, und in der App steht das auch. Dazu kommt nur, was man selbst
+ausdrücklich losschickt: das Tagebuch an eine Vertrauensperson, wenn man dem
+Teilen zustimmt, und die Antwort auf eine kurze Frage von ihr – nur die
+Antwort, nie das Tagebuch. Das ist keine Absichtserklärung, sondern
 eine dreifach geprüfte Eigenschaft: siehe [Die Zusage](#die-zusage).
 
 Bis Oktober 2026 hieß die App **Bauchbuch**. Umbenannt ist, was man liest:
@@ -1708,6 +1711,75 @@ bleibt, wie es erzeugt wurde: `tests/test-gleich-v27.mjs` gibt dieser einen
 Zeile vor dem Vergleich ihren zweiten Punkt zurück und prüft für sich, dass
 nur noch einer dasteht.
 
+### Neu in der Fassung 45
+
+**Eine kurze Frage der Vertrauensperson.** Kommt vom geteilten Tagebuch lange
+nichts mehr an – etwa weil ein neues Handy mit leerem Tagebuch im Einsatz
+ist –, kann die Person aus der Einladung einmal kurz fragen, wie es mit Body
+Check läuft. Die veröffentlichte App stellt die Frage beim Öffnen als Pop-up
+„Kurze Frage von …“ (der Name kommt aus der Kopplung der Einladung), einmal je
+Gerät, mit oder ohne Einträge, auch über der Begrüßung: fünf Antworten zum
+Antippen („Neues Handy – die App ist noch nicht richtig eingerichtet“, „Ich
+vergesse das Eintragen oft“, „Eintragen ist mir zu umständlich“, „Mir geht’s
+gerade gut – ich trage nur ein, wenn was ist“, „Etwas anderes“) und ein
+freiwilliges Feld für höchstens 500 Zeichen mit Zählung. „An … schicken“ geht
+erst mit einer Wahl. „Später“ und Escape schicken nichts und fragen beim
+nächsten Öffnen wieder; „Lieber nicht antworten“ schickt nichts und fragt nie
+mehr.
+
+Vor dem Knopf geht nichts weg, auch nicht beim Antippen und Schreiben. Danach
+genau ein POST an `rpc/bodycheck_antworten` des Projekts aus der Einladung,
+mit genau sechs Feldern: Kopplung, Zufallskennung des Geräts, `wie-laeufts`,
+die Kennung der Antwort (`neues-handy`, `vergessen`, `umstaendlich`, `gut`,
+`anderes`), der Satz (getrimmt, leer heißt `null`) und die Fassung – nie das
+Tagebuch. Ohne Netz oder bei einem Fehler sagt das Pop-up „Gerade kein Netz –
+die Antwort geht los, sobald Body Check wieder online ist.“ Die Antwort wartet
+dann im Gerätespeicher (`bodycheck.frage.wie-laeufts.wartet.v1`) und geht beim
+nächsten Öffnen, beim Wiederöffnen und bei „online“ los. Als beantwortet
+gemerkt (`bodycheck.frage.wie-laeufts.v1`) wird sie erst, wenn sie angekommen
+ist. Beide Schlüssel gehören zum Gerät, nicht zum Tagebuch, und ziehen mit
+keiner Sicherung um.
+
+Danach zeigt dasselbe Pop-up, was jetzt helfen kann: bei „Neues Handy“, wie
+ein Tagebuch per Sicherung herüberkommt, und „Sicherung einlesen“ – dasselbe
+Einlesen wie unter „Mehr“ › „Sicherung“, mit demselben Zusammenführen; bei
+„Ich vergesse …“ „Erinnerungen einschalten“, das zur Karte „Erinnerungen“
+unter „Mehr“ springt; und wenn auf diesem Gerät nicht geteilt wird,
+„Tagebuch wieder mit … teilen“. Das öffnet die Einladung der Fassung 39, und
+deren „Ja, teilen“ entscheidet wie immer allein.
+
+Die Frage geht allen anderen Pop-ups vor. Die Einladung zum Teilen, Vorschläge
+für „Meine Mittel“ und „Neu in Body Check“ folgen, wenn sie zu ist – nach
+„Erinnerungen einschalten“ erst beim nächsten Öffnen, damit sich nichts vor
+das Ziel schiebt. Über einem offenen Bogen wartet sie.
+
+**Die eine Ausnahme in `js/teilen.js`.** Bisher begann dort jede Funktion, die
+etwas schickt, mit `const kp = teilenAktiv();`. `teilenAntworten()` kann das
+nicht: Gefragt wird gerade dann, wenn auf dem Gerät nicht geteilt wird.
+`tools/pruefung/keine-leitung.py` lässt deshalb genau diese eine Funktion zu
+und prüft sie enger. Die Kopplung kommt allein aus ihrem ersten Argument, dem
+Code, geprüft mit `teilenKopplungPruefen`, über Helfer, die keinen Speicher
+anfassen – danach wartet nichts auf ein Ja, und geteilt wird nichts. Sie ruft
+genau einmal `holen()`, und nur `rpc/bodycheck_antworten`. Ihr Rumpf hat genau
+die sechs Felder, `p_kopplung` ist `kp.c`, `p_geraet` ist `teilenGeraet()`,
+und nichts wird ausgebreitet. Alle anderen Funktionen dort bleiben an
+`teilenAktiv()` gebunden. Die Datenbankfunktion war schon vor dieser Fassung
+eingerichtet; je Gerät nimmt sie höchstens fünf Antworten am Tag und je
+Antwort höchstens 500 Zeichen an.
+
+**Was weggeht, steht dabei.** Die Begrüßung nennt unter „Bleibt hier.“ jetzt
+auch Antworten auf eine Frage, die man selbst abschickt. Unter „Mehr“ › „Was
+diese App nicht tut“ steht in der veröffentlichten App ein Satz dazu; sonst
+bleibt die Karte, wie sie war, wie es das Gold der Fassung 27 verlangt.
+
+Neuer Test `tests/test-frage.mjs`. Dazu stellt `tests/test-update.mjs` Worker
+alter Bauart jetzt mit Code ohne lesbare Fassung nach (`schonImCode: false`).
+Die Probe nimmt als alte Bauart die Fassung davor, und das ist seit dieser
+Fassung 44 – eine Fassung, die es mit einem Worker alter Bauart nie gab und die
+das Skript oben in `index.html` als Code neuer Bauart liest. Worker alter Bauart
+hatten höchstens Code der Fassung 43, und den liest das Skript wie Code ohne
+Fassung als „alt“.
+
 ### Neu in der Fassung 43
 
 Für alle, die regelmäßig etwas verschrieben bekommen, mehrere Praxen im Blick
@@ -3197,6 +3269,7 @@ sie ist einmal enger gefasst worden:
 | **dann** | Die App sendet nichts außer den Ideen, die du unter „Ideen" einträgst. |
 | **seit Fassung 31** | Dazu, nur wenn du selbst zustimmst: dein Tagebuch an eine Person, die dir einen Teilen-Link geschickt hat (siehe „Neu in der Fassung 31“). |
 | **seit Fassung 41** | Wer so teilt, fragt beim selben Projekt höchstens alle sechs Stunden, ob diese Person Mittel für „Meine Mittel“ vorbereitet hat – mit nichts als der Kopplung und der Zufallskennung des Geräts (siehe „Neu in der Fassung 41“). Ohne Teilen: keine Anfrage. |
+| **seit Fassung 45** | Dazu, nur auf Tastendruck: die Antwort auf eine kurze Frage der Person aus der Einladung – die angetippte Antwort und, wenn geschrieben, ein Satz dazu, mit Kopplung, Zufallskennung des Geräts und Fassung, nie das Tagebuch (siehe „Neu in der Fassung 45“). Ohne Tastendruck: keine Anfrage. |
 
 Der Grund war kein Sinneswandel, sondern eine Sackgasse: Der Reiter „Ideen"
 nahm Verbesserungsvorschläge entgegen, und niemand bekam sie je zu sehen. Wer
@@ -3625,7 +3698,7 @@ in einer der Listen, geht genau eine der beiden Fassungen still kaputt.
 
 ### Tests
 
-Siebenundachtzig Dateien, über 4650 Prüfungen, alle in einem echten Chromium. Kein
+Achtundachtzig Dateien, über 4950 Prüfungen, alle in einem echten Chromium. Kein
 Rahmenwerk: Jeder Test ist ein eigenes Programm und meldet sein Ergebnis über
 den Rückgabewert.
 
@@ -3660,6 +3733,7 @@ den Rückgabewert.
 | `test-schnell.mjs` | ein Tipp legt dieselbe Mahlzeit an, nichts Erfundenes – und die Versuchs-Historie bleibt stehen |
 | `test-still.mjs` | bis zum Tastendruck null Anfragen; danach genau eine, ohne ein Wort aus dem Tagebuch – auch keins aus den Teilen zum Einschalten |
 | `test-teilen.mjs` | Teilen mit einer Vertrauensperson: ohne Link null Anfragen, vor dem Ja nichts, nach dem Ja genau der Stand an genau die gekoppelte Funktion, mit der laufenden Fassung, Unverändertes nicht doppelt, „Teilen beenden“ bittet ums Löschen, fremde Ziele werden abgelehnt, Code in der App einfügen; Vorschläge für „Meine Mittel“: ohne Teilen keine Anfrage, sonst eine mit Kopplung und Gerätekennung, das Pop-up mit vorausgewählten Mitteln und ihren Angaben, „Übernehmen“ legt nur die angehakten an (nichts doppelt, höchstens zwölf), „Nicht übernehmen“ nichts, beide melden erledigt, „Später“ und Escape fragen beim nächsten Öffnen wieder, nach sechs Stunden eine neue Anfrage, fremder Text wird kein Markup |
+| `test-frage.mjs` | die kurze Frage der Vertrauensperson: ohne veröffentlichte App keine Frage, keine Anfrage und unter „Mehr“ kein Satz dazu; mit ihr über der Begrüßung eines leeren wie über einem vollen Tagebuch, fünf Antworten mit festen Kennungen, ein Satz von höchstens 500 Zeichen mit Zählung; vor dem Knopf null Anfragen, auch beim Antippen, Schreiben und bei „online“; danach genau ein POST an `bodycheck_antworten` mit genau sechs Feldern (Kopplung aus der Einladung, Gerätekennung, Frage, Antwort, Satz getrimmt oder `null`, Fassung) und keinem Wort aus dem Tagebuch; „Später“ und Escape fragen beim nächsten Öffnen wieder, „Lieber nicht antworten“ nie mehr; ohne Netz oder bei einem Serverfehler wartet die Antwort, geht bei „online“ oder beim nächsten Öffnen los und gilt erst dann als beantwortet; „Sicherung einlesen“ öffnet das Einlesen und liest ein wie unter „Mehr“, „Erinnerungen einschalten“ führt zur Karte, „Tagebuch wieder mit … teilen“ öffnet die Einladung mit ihrem eigenen Ja; der Fokus bleibt drin; nie zwei Pop-ups zugleich, die anderen folgen danach |
 | `test-schweigen.mjs` | volles Tagebuch, alles angefasst – und trotzdem null Anfragen |
 | `test-unterleib.mjs` | die Fragen bleiben aus, bis jemand sie einschaltet; und Regelschmerz allein ergibt noch kein Muster |
 | `test-vorschlaege.mjs` | fremder Text bricht nicht aus seinem Block aus, und ein Bot-Zweig kommt nicht an die Wächter |

@@ -40,8 +40,8 @@
  * dem Startbildschirm.
  */
 
-const VERSION = 'v44';
-const STAND = '6f0dd50a71cd';
+const VERSION = 'v45';
+const STAND = 'fc465eb6c632';
 const CACHE = `bauchbuch-${VERSION}-${STAND}`;
 
 const SHELL = [

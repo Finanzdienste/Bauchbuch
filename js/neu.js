@@ -124,7 +124,7 @@ export const NEUERUNGEN = [
  * oben in index.html. Passt eine der drei nicht, richtet der Service Worker die
  * neue Fassung nicht ein (Fassung 44, sw.js, fuellen()).
  */
-export const FASSUNG = 'v44';
+export const FASSUNG = 'v45';
 
 /** Unter diesem Schlüssel steht im Gerätespeicher die zuletzt gezeigte Fassung. */
 export const NEU_SCHLUESSEL = 'bodycheck.neu.gezeigt.v1';

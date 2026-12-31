@@ -28,6 +28,16 @@
  * „Vorschläge“) – nur, wenn geteilt wird, und über dieselbe Vorlage der
  * Adresse. Jede Funktion hier, die etwas schickt, fragt zuerst teilenAktiv();
  * tools/pruefung/keine-leitung.py hält das fest.
+ *
+ * Mit genau einer Ausnahme (Fassung 45, unten „Eine kurze Frage“):
+ * teilenAntworten() schickt die Antwort auf eine kurze Frage der
+ * Vertrauensperson – auch ohne Teilen, denn gerade dann wird gefragt. Was
+ * weggeht, ist nur, was dort angetippt und dazugeschrieben und mit dem Knopf
+ * selbst abgeschickt wurde, nie das Tagebuch. Ihre Kopplung kommt allein aus
+ * dem Code, den sie übergeben bekommt (geprüft mit teilenKopplungPruefen,
+ * nichts aus dem Speicher, und danach wartet nichts und wird nichts geteilt),
+ * sie ruft nur bodycheck_antworten, und ihr Rumpf hat genau sechs Felder.
+ * Auch das prüft tools/pruefung/keine-leitung.py.
  */
 
 const TEILEN_SCHLUESSEL = 'bauchbuch.teilen.v1';
@@ -63,26 +73,48 @@ export function teilenKopplungPruefen(roh) {
   return { r, k, c, n };
 }
 
-/** Liest „#teilen=…“ aus der Adresse und merkt die Kopplung als „teilenWartet auf Ja“. */
-export function teilenAusLink(hash) {
+/** Was hinter „teilen=…“ in einem Link steht: { roh, code }, ungeprüft – oder null. Liest nur, merkt nichts. */
+function teilenLinkRoh(hash) {
   const m = /(?:^|[#&])teilen=([A-Za-z0-9_-]+)/.exec(String(hash || ''));
-  if (!m) return false;
-  let roh = null;
+  if (!m) return null;
   try {
     const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
-    roh = JSON.parse(decodeURIComponent(escape(atob(b64))));
-  } catch { return false; }
-  const kp = teilenKopplungPruefen(roh);
+    return { roh: JSON.parse(decodeURIComponent(escape(atob(b64)))), code: m[1] };
+  } catch { return null; }
+}
+
+/** Ein eingefügter Code – der ganze Link oder nur der Teil nach „teilen=“ – als Link. */
+function teilenAlsLink(text) {
+  const t = String(text || '').trim();
+  return t.includes('teilen=') ? t : `#teilen=${t}`;
+}
+
+/** Liest „#teilen=…“ aus der Adresse und merkt die Kopplung als „teilenWartet auf Ja“. */
+export function teilenAusLink(hash) {
+  const g = teilenLinkRoh(hash);
+  const kp = g && teilenKopplungPruefen(g.roh);
   if (!kp) return false;
-  teilenSchreib(TEILEN_WARTET, { ...kp, code: m[1] });
+  teilenSchreib(TEILEN_WARTET, { ...kp, code: g.code });
   return true;
 }
 
 /** Ein eingefügter Code – der ganze Link oder nur der Teil nach „teilen=“. */
 export function teilenAusCode(text) {
-  const t = String(text || '').trim();
-  return teilenAusLink(t.includes('teilen=') ? t : `#teilen=${t}`);
+  return teilenAusLink(teilenAlsLink(text));
 }
+
+/*
+ * Dasselbe nur lesen (Fassung 45): das Rohe hinter einem Code, ungeprüft, und
+ * die geprüfte Kopplung dazu. Danach wartet nichts auf ein Ja, und geteilt
+ * wird nichts – so kann die App den Namen aus der Einladung nennen und eine
+ * Antwort schicken (teilenAntworten), ohne das Teilen anzufassen.
+ */
+function teilenCodeRoh(text) {
+  const g = teilenLinkRoh(teilenAlsLink(text));
+  return g ? g.roh : null;
+}
+/** Die geprüfte Kopplung hinter einem Code, oder null – nur gelesen. */
+export const teilenCodePruefen = (text) => teilenKopplungPruefen(teilenCodeRoh(text));
 
 /** Der Code der wartenden Kopplung zum Weitergeben in die App, oder ''. */
 export function teilenWartetCode() {
@@ -270,6 +302,62 @@ export async function teilenErledigtNachholen({ holen = (...a) => fetch(...a) } 
     await vorschlagRufen(kp, 'bodycheck_vorschlag_erledigt', { p_kopplung: kp.c, p_geraet: teilenGeraet(), p_id: e.id }, holen);
     teilenSchreib(VORSCHLAG_ERLEDIGT, { id: e.id, gemeldet: true });
     return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ---------- Eine kurze Frage (Fassung 45) ---------- */
+
+/*
+ * Die Vertrauensperson kann über die App einmal kurz fragen, wie es läuft –
+ * etwa wenn lange nichts Geteiltes ankam. Die Frage stellt js/app.js; hier
+ * geht nur die Antwort weg, und erst, wenn sie mit dem Knopf abgeschickt
+ * wurde: die Kennung der Frage, die Kennung der angetippten Antwort, auf
+ * Wunsch ein selbst geschriebener Satz (getrimmt, höchstens
+ * ANTWORT_TEXT_MAX Zeichen, leer heißt null) und die laufende Fassung. Dazu
+ * Kopplung und Zufallskennung des Geräts, wie beim Teilen – nie das Tagebuch.
+ *
+ * Die einzige Funktion hier ohne teilenAktiv(): Gefragt wird gerade dann,
+ * wenn auf diesem Gerät nicht geteilt wird (ein neues Handy). Die Kopplung
+ * kommt deshalb nur aus `code` – dem Code der Einladung, den die App
+ * übergibt –, geprüft wie jeder andere, und nichts davon wird gemerkt.
+ * Die Datenbankfunktion bodycheck_antworten nimmt höchstens fünf Antworten
+ * am Tag je Gerät an. Zurück kommt true, wenn sie angekommen ist; sonst
+ * false, ohne zu werfen. Ob und wann es noch einmal versucht wird, regelt
+ * js/app.js.
+ */
+export const ANTWORT_TEXT_MAX = 500;
+const ANTWORT_KENNUNG = /^[a-z0-9-]{1,40}$/;
+
+export async function teilenAntworten(code, antwort, { holen = (...a) => fetch(...a) } = {}) {
+  const kp = teilenKopplungPruefen(teilenCodeRoh(code));
+  if (!kp) return false;
+  const a = antwort && typeof antwort === 'object' ? antwort : {};
+  const frage = String(a.frage || '');
+  const wahl = String(a.antwort || '');
+  if (!ANTWORT_KENNUNG.test(frage) || !ANTWORT_KENNUNG.test(wahl)) return false;
+  // Steuerzeichen außer Zeilenumbruch und Tab fallen weg – ein NUL-Zeichen
+  // nähme die Datenbank nie an, und die Antwort hinge für immer fest.
+  const sauber = String(a.text || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+  const text = Array.from(sauber.trim()).slice(0, ANTWORT_TEXT_MAX).join('').trim();
+  try {
+    const res = await holen(teilenZiel(kp, 'bodycheck_antworten'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: kp.k },
+      body: JSON.stringify({
+        p_kopplung: kp.c,
+        p_geraet: teilenGeraet(),
+        p_frage: frage,
+        p_antwort: wahl,
+        p_text: text || null,
+        p_fassung: String(a.fassung || '').slice(0, 20),
+      }),
+    });
+    if (!res.ok) return false;
+    // Erwartet ist {"ok": true}; ein ausdrückliches ok: false ist keine Ankunft.
+    const j = await res.json().catch(() => null);
+    return !(j && typeof j === 'object' && j.ok === false);
   } catch {
     return false;
   }

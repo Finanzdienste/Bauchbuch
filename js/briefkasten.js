@@ -18,6 +18,9 @@
  * **Gesundheitsdaten verlassen dieses Gerät nie** – außer jemand stimmt dem
  * Teilen mit einer Vertrauensperson selbst zu (js/teilen.js, Fassung 31). Kein Eintrag, kein Tag,
  * keine Auswertung, kein Bericht, keine Kennung, keine Zählung von Aufrufen.
+ * Fragt die Vertrauensperson einmal kurz, wie es läuft (Fassung 45), geht
+ * auf Tastendruck nur die Antwort dorthin – was angetippt und dazugeschrieben
+ * wurde, nie das Tagebuch (js/teilen.js, teilenAntworten).
  *
  * Und das ist keine Absichtserklärung:
  *

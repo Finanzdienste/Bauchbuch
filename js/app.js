@@ -102,7 +102,7 @@ import { wachHalten, wachLoslassen } from './wach.js';
 import { schicken } from './briefkasten.js';
 import {
   teilenAblehnen, teilenAktiv, teilenAusCode, teilenAusLink, teilenBeenden, teilenMelden, teilenWartet, teilenWartetCode, teilenZustimmen,
-  teilenVorschlagErledigt, teilenVorschlagHolen,
+  teilenVorschlagErledigt, teilenVorschlagHolen, ANTWORT_TEXT_MAX, teilenAntworten, teilenCodePruefen,
 } from './teilen.js';
 import {
   ERINNERN_NAMEN, erinnernAus, erinnernEin, erinnernHindernis, erinnernProbe, erinnernStand, erinnernZeiten, erinnernZustand,
@@ -313,6 +313,11 @@ const ui = {
   // weggelegt (teilenSpaeter). Flüchtig: Beim nächsten Öffnen kommt sie
   // wieder, ebenso mit einem neuen Link oder Code.
   teilenSpaeter: false,
+  // Die kurze Frage der Vertrauensperson (Fassung 45, kurzfrageBeimOeffnen),
+  // solange sie dasteht: { schritt: 'fragen' | 'danke' | 'offen', antwort,
+  // text, laeuft }, sonst null. Flüchtig – was angekommen ist, merkt der
+  // Gerätespeicher (KURZFRAGE_MERK).
+  kurzfrage: null,
 };
 
 /*
@@ -6738,6 +6743,10 @@ function mehrAnsicht(s) {
     <p class="klein">Das Einzige, was diese App je verschickt, sind die
     Verbesserungsvorschläge unter „Ideen". Die gehen von selbst raus, kurz
     nachdem du sie eingetragen hast – dort steht das auch. Sonst nichts.</p>
+    ${kurzfrageHier() ? `<p class="klein" id="kurzfrage-zusage">Ausnahme, nur auf deinen Tipp: Fragt
+    ${esc(kurzfrageName())} einmal kurz, wie es mit Body Check läuft, geht deine Antwort an
+    ${esc(kurzfrageName())} – nur, was du dort antippst und dazuschreibst, und erst, wenn du sie
+    selbst abschickst. Dein Tagebuch geht dabei nicht mit.</p>` : ''}
     <p class="klein">Sie stellt auch keine Diagnose und ersetzt keine ärztliche
     Beratung – sie zählt nur mit, was eingetragen wird.</p>
   </div>
@@ -8691,8 +8700,9 @@ function willkommen() {
     <ul class="punkte">
       <li><b>Bleibt hier.</b> Kein Konto, kein Server. Was du über deinen
         Bauch einträgst, liegt auf diesem Gerät und geht nirgendwo hin. Ausnahmen: Verbesserungsvorschläge unter „Ideen" – die
-        gehen an den, der die App gebaut hat –, und das Teilen mit einer Person, dem du
-        selbst ausdrücklich zustimmst. Beides steht dort, wo es passiert.</li>
+        gehen an den, der die App gebaut hat –, das Teilen mit einer Person, dem du
+        selbst ausdrücklich zustimmst, und Antworten auf eine Frage, die du selbst
+        abschickst. Alles steht dort, wo es passiert.</li>
       <li><b>Läuft ohne Netz.</b> Einmal geöffnet, funktioniert die App auch
         im Flugzeug und im Keller.</li>
       <li><b>Sichern nicht vergessen.</b> Was nur auf einem Gerät liegt, ist
@@ -8724,8 +8734,11 @@ function willkommen() {
 /* ==================== Pop-ups beim Öffnen ==================== */
 
 /*
- * Zwei Fragen erscheinen beim Öffnen als Pop-up, nie beide zugleich:
+ * Mehrere Fragen erscheinen beim Öffnen als Pop-up, nie zwei zugleich:
  *
+ * 0. „Kurze Frage von …“ (Fassung 45, unten bei kurzfrageHTML), einmal je
+ *    Gerät in der veröffentlichten App. Sie geht allen anderen vor und darf
+ *    als einzige auch über der Begrüßung stehen – ein neues Handy fängt dort an.
  * 1. „Dein Tagebuch mit … teilen?“ (Fassung 39), solange eine Kopplung auf
  *    ein Ja wartet (js/teilen.js) – aus einem Link, einem eingefügten Code
  *    oder der Einladung (einladen()). „Ja, teilen“ und „Nein“ beantworten
@@ -8734,10 +8747,11 @@ function willkommen() {
  * 2. „Neu in Body Check“ (Fassung 38). Was neu ist, steht als Liste in
  *    js/neu.js; hier wird nur entschieden, wann es erscheint, und gezeichnet.
  *
- * Das Teilen geht vor. „Neu“ wartet, bis es zu ist, und kommt dann gleich
- * danach – sonst hielte ein immer wieder „Später“ es für immer fern.
+ * Die kurze Frage geht vor, dann das Teilen. „Neu“ wartet, bis beide zu
+ * sind, und kommt dann gleich danach – sonst hielte ein immer wieder
+ * „Später“ es für immer fern.
  *
- * Beide nutzen dasselbe Overlay (popMalen): role="dialog", aria-modal, alles
+ * Alle nutzen dasselbe Overlay (popMalen): role="dialog", aria-modal, alles
  * dahinter inert, der Fokus bleibt drin (popTaste) und Escape schließt. Ein
  * Tipp auf den abgedunkelten Hintergrund schließt nichts. Keins steht über
  * einem offenen Bogen oder einer laufenden Übung unter „Ruhe“: Dort warten
@@ -8777,10 +8791,18 @@ function neuSichtbar(s) {
   return popFrei(s) && !!(ui.neu && ui.neu.length);
 }
 
-/** Welches Pop-up jetzt dastehen soll: 'teilen', 'neu' oder null. */
+/*
+ * Die kurze Frage (Fassung 45) braucht kein begrüßtes Tagebuch: Auf einem
+ * neuen Handy steht zuerst die Begrüßung da, und gerade dort soll sie kommen.
+ * Über einem offenen Bogen oder einer laufenden Übung wartet auch sie.
+ */
+const kurzfrageSichtbar = () => !!ui.kurzfrage && !ui.bogen && !ui.atem && !ui.ruhe;
+
+/** Welches Pop-up jetzt dastehen soll: 'doppelt', 'kurzfrage', 'teilen', 'vorschlag', 'neu' oder null. */
 function popWer(s) {
   // Die Frage vor einer zweiten Einnahme kommt aus einem Tipp und geht vor.
   if (ui.doppelt && s.begruesst) return 'doppelt';
+  if (kurzfrageSichtbar()) return 'kurzfrage';
   if (teilenSichtbar(s)) return 'teilen';
   if (vorschlagSichtbar(s)) return 'vorschlag';
   if (neuSichtbar(s)) return 'neu';
@@ -8827,9 +8849,11 @@ function popHintergrund(an) {
 function popMalen(s) {
   const wer = popWer(s);
   // Beim Teilen gehört die Kopplung dazu: Ein neuer Link ersetzt die Frage.
+  // Bei der kurzen Frage ihr Schritt: Nach dem Abschicken steht der Dank da.
   const art = wer === 'teilen' ? `teilen:${teilenWartetCode()}`
     : wer === 'doppelt' ? `doppelt:${ui.doppelt.nr}`
-      : wer === 'vorschlag' ? `vorschlag:${ui.vorschlag.id}` : wer;
+      : wer === 'vorschlag' ? `vorschlag:${ui.vorschlag.id}`
+        : wer === 'kurzfrage' ? `kurzfrage:${ui.kurzfrage.schritt}` : wer;
   const steht = popEl && popEl.isConnected ? popEl.dataset.wer : null;
   if (art === steht) return;
   if (steht) {
@@ -8846,7 +8870,8 @@ function popMalen(s) {
   popEl.dataset.wer = art;
   popEl.innerHTML = wer === 'teilen' ? teilenHTML(teilenWartet())
     : wer === 'doppelt' ? doppeltHTML(ui.doppelt)
-      : wer === 'vorschlag' ? vorschlagHTML(ui.vorschlag) : neuHTML(ui.neu);
+      : wer === 'vorschlag' ? vorschlagHTML(ui.vorschlag)
+        : wer === 'kurzfrage' ? kurzfrageHTML(ui.kurzfrage) : neuHTML(ui.neu);
   document.body.appendChild(popEl);
   // Die Frage erscheint unter dem Finger, der eben getippt hat: Der zweite
   // Tipp eines Doppeltipps soll nicht „Ja, noch eine“ sein. Mit einer Uhr
@@ -8877,15 +8902,28 @@ function berichtZeigen(s, von, bis) {
   ui.berichtZeit = { von, bis };
 }
 
+/*
+ * Wohin ein Knopf in einem Pop-up führt – `aktion` mit reiter und ziel (die
+ * id einer Karte dort): erst auf den Reiter, nach dem Zeichnen zur Karte.
+ * So springen „Neu in Body Check“ und die kurze Frage (Fassung 45).
+ */
+function popReiter(aktion) {
+  if (aktion && REITER.some((r) => r.id === aktion.reiter)) {
+    AKTION.tab({ dataset: { tab: aktion.reiter } });
+    window.scrollTo(0, 0);
+  }
+}
+function popZiel(aktion) {
+  // Nach dem Zeichnen: zum Ziel rollen, der Fokus auf den Inhalt.
+  setTimeout(() => popFokusZurueck(aktion && aktion.ziel ? document.getElementById(aktion.ziel) : null), 0);
+}
+
 function neuSchliessen(aktion = null) {
   if (!ui.neu) return;
   neuGezeigtMerken(neuNeueste());
   ui.neu = null;
   popMalen(store.zustandLesen());
-  if (aktion && REITER.some((r) => r.id === aktion.reiter)) {
-    AKTION.tab({ dataset: { tab: aktion.reiter } });
-    window.scrollTo(0, 0);
-  }
+  popReiter(aktion);
   // Fassung 42: „Zum Bericht“ öffnet ihn gleich, über denselben Zeitraum wie
   // der erste Knopf der Karte – seit dem letzten Termin, sonst 30 Tage.
   if (aktion && aktion.bericht) {
@@ -8893,8 +8931,7 @@ function neuSchliessen(aktion = null) {
     berichtZeigen(store.zustandLesen(), store.letzterTermin(bis) || plusTage(bis, -29), bis);
     zeichne();
   }
-  // Nach dem Zeichnen: zum Ziel rollen, der Fokus auf den Inhalt.
-  setTimeout(() => popFokusZurueck(aktion && aktion.ziel ? document.getElementById(aktion.ziel) : null), 0);
+  popZiel(aktion);
 }
 
 /** Die Frage zum Teilen für dieses Öffnen weglegen – beantwortet ist sie nicht. */
@@ -8902,6 +8939,242 @@ function teilenSpaeter() {
   ui.teilenSpaeter = true;
   popMalen(store.zustandLesen());
   popFokusZurueck();
+}
+
+/* ==================== Eine kurze Frage (Fassung 45) ==================== */
+
+/*
+ * Die Vertrauensperson aus der Einladung (EINLADUNG, ihr Name steht in der
+ * Kopplung) fragt einmal kurz, wie es mit Body Check läuft – etwa weil lange
+ * nichts Geteiltes ankam, vielleicht weil ein neues Handy mit leerem
+ * Tagebuch da ist. Die Frage kommt als Pop-up beim Öffnen, vor allen
+ * anderen, auch über der Begrüßung, ob das Tagebuch Einträge hat oder nicht.
+ * Nur in der veröffentlichten App (wie die Einladung; für die Tests mit
+ * window.__frageProbe) und einmal je Gerät, bis sie beantwortet oder
+ * abgelehnt ist:
+ *
+ *   „An … schicken“           schickt genau die Antwort (js/teilen.js,
+ *                             teilenAntworten): die Kennung der angetippten
+ *                             Wahl und, wenn geschrieben, den Satz dazu – nie
+ *                             das Tagebuch. Ohne Netz wartet sie im
+ *                             Gerätespeicher und geht beim nächsten Öffnen,
+ *                             beim Wiederöffnen und bei „online“ los. Als
+ *                             beantwortet gemerkt wird erst, was angekommen ist.
+ *   „Später“, Escape          schicken nichts; beim nächsten Öffnen kommt sie
+ *                             wieder.
+ *   „Lieber nicht antworten“  schickt nichts; sie kommt nie wieder.
+ *
+ * Vor dem Knopf geht nichts weg. Danach zeigt dasselbe Pop-up, was jetzt
+ * helfen kann: bei einem neuen Handy das Einlesen einer Sicherung
+ * (sicherungLaden, wie unter „Mehr“), beim Vergessen der Weg zu den
+ * Erinnerungen, und wenn hier nicht geteilt wird, die Einladung zum Teilen –
+ * deren Ja fällt wie immer in ihrem eigenen Pop-up.
+ *
+ * Die Merkschlüssel beginnen mit „bodycheck.“: Sie gehören zum Gerät, nicht
+ * zum Tagebuch, ziehen mit keiner Sicherung um und bleiben beim Löschen des
+ * Tagebuchs stehen.
+ */
+const KURZFRAGE = 'wie-laeufts';
+const KURZFRAGE_MERK = 'bodycheck.frage.wie-laeufts.v1';
+const KURZFRAGE_WARTET = 'bodycheck.frage.wie-laeufts.wartet.v1';
+// So lange steht „Wird geschickt …“; danach gilt die Antwort als unterwegs.
+const KURZFRAGE_GEDULD_MS = 15000;
+const KURZFRAGE_WAHL = [
+  { id: 'neues-handy', text: 'Neues Handy – die App ist noch nicht richtig eingerichtet' },
+  { id: 'vergessen', text: 'Ich vergesse das Eintragen oft' },
+  { id: 'umstaendlich', text: 'Eintragen ist mir zu umständlich' },
+  { id: 'gut', text: 'Mir geht’s gerade gut – ich trage nur ein, wenn was ist' },
+  { id: 'anderes', text: 'Etwas anderes' },
+];
+const kurzfrageWahlGibt = (id) => KURZFRAGE_WAHL.some((w) => w.id === id);
+const kurzfrageZaehler = (text) => `${String(text || '').length} von ${ANTWORT_TEXT_MAX} Zeichen`;
+
+/** Der Name aus der Einladung – ohne gültige Einladung '', dann wird nicht gefragt. */
+function kurzfrageName() {
+  const kp = teilenCodePruefen(EINLADUNG);
+  return kp ? kp.n : '';
+}
+
+/** Kann hier überhaupt gefragt werden? Nur in der veröffentlichten App (und in den Tests). */
+function kurzfrageHier() {
+  try {
+    return !!((location.hostname.endsWith('github.io') || window.__frageProbe) && kurzfrageName());
+  } catch { return false; }
+}
+
+// Abgeschickt, aber noch nicht angekommen: im Gerätespeicher – und falls der
+// nicht schreibt, wenigstens für dieses Öffnen hier.
+let kurzfrageGedaechtnis = null;
+function kurzfrageWartet() {
+  try {
+    const w = JSON.parse(localStorage.getItem(KURZFRAGE_WARTET));
+    if (w && typeof w === 'object' && w.frage === KURZFRAGE && kurzfrageWahlGibt(w.antwort)) return w;
+  } catch { /* dann aus dem Gedächtnis */ }
+  return kurzfrageGedaechtnis;
+}
+function kurzfrageMerken(wie) {
+  try {
+    localStorage.setItem(KURZFRAGE_MERK, JSON.stringify({ wie, am: new Date().toISOString() }));
+  } catch { /* dann fragt sie eben noch einmal */ }
+}
+
+/** Beim Öffnen: Ist die Frage hier noch offen, steht sie gleich da. */
+function kurzfrageBeimOeffnen() {
+  try {
+    if (!kurzfrageHier() || !store.kannSpeichern()) return;
+    if (localStorage.getItem(KURZFRAGE_MERK) || kurzfrageWartet()) return;
+    ui.kurzfrage = { schritt: 'fragen', antwort: '', text: '', laeuft: false };
+  } catch { /* dann eben nicht */ }
+}
+
+/** Wer gerade wählt oder schreibt, verliert das nicht an ein Neuladen (inArbeit). */
+const kurzfrageInArbeit = () => !!(ui.kurzfrage
+  && (ui.kurzfrage.laeuft || (ui.kurzfrage.schritt === 'fragen' && (ui.kurzfrage.antwort || ui.kurzfrage.text))));
+
+function kurzfrageHTML(k) {
+  const name = esc(kurzfrageName());
+  const kopf = `<div class="neu-hg"></div>
+    <div class="neu-dialog kurzfrage-dialog" id="kurzfrage-dialog" role="dialog" aria-modal="true"
+         aria-labelledby="kurzfrage-titel" tabindex="-1">
+      <h2 id="kurzfrage-titel">Kurze Frage von ${name}</h2>`;
+  if (k.schritt === 'fragen') {
+    return `${kopf}
+      <div class="neu-inhalt">
+        <p id="kurzfrage-frage">Wie läuft’s mit Body Check? Tipp an, was am ehesten passt.
+        Deine Antwort geht nur an ${name} – dein Tagebuch nicht.</p>
+        <div class="wahl wahl-spalte kurzfrage-wahl" role="group" aria-labelledby="kurzfrage-frage">${KURZFRAGE_WAHL.map((w) => `
+          <button type="button" class="wahl-btn${k.antwort === w.id ? ' an' : ''}" data-act="kurzfrage-wahl"
+                  data-id="${w.id}" aria-pressed="${k.antwort === w.id}">${esc(w.text)}</button>`).join('')}
+        </div>
+        <label class="feld-name" for="kurzfrageText">Magst du noch etwas dazu schreiben? (freiwillig)</label>
+        <textarea class="feld feld-breit" id="kurzfrageText" rows="3" maxlength="${ANTWORT_TEXT_MAX}"
+                  data-act="kurzfrage-text" aria-describedby="kurzfrage-zaehler">${esc(k.text)}</textarea>
+        <p class="klein kurzfrage-zaehler" id="kurzfrage-zaehler">${kurzfrageZaehler(k.text)}</p>
+      </div>
+      <div class="neu-fuss teilen-knoepfe">
+        ${knopf('kurzfrage-schicken', `An ${name} schicken`, 'btn-primary btn-block',
+    `id="kurzfrage-schicken"${kurzfrageWahlGibt(k.antwort) ? '' : ' disabled'}`)}
+        ${knopf('kurzfrage-spaeter', 'Später', 'btn-block', 'id="kurzfrage-spaeter"')}
+        <button type="button" class="link-knopf kurzfrage-nie" data-act="kurzfrage-nie"
+                id="kurzfrage-nie">Lieber nicht antworten</button>
+      </div>
+    </div>`;
+  }
+  // Danach: der Dank – oder, ohne Netz, dass sie noch losgeht – und was jetzt helfen kann.
+  const weiter = [];
+  if (k.antwort === 'neues-handy') {
+    weiter.push(`<p>So holst du dein Tagebuch aufs neue Handy: Auf dem alten Handy in Body Check
+      unter „Mehr“ › „Sicherung“ eine Sicherung erstellen und per AirDrop hierher schicken – oder
+      die Datei nehmen, die ${name} dir schickt. Dann hier:</p>
+      ${knopf('kurzfrage-sicherung', 'Sicherung einlesen', 'btn-primary btn-block', 'id="kurzfrage-sicherung"')}`);
+  }
+  if (k.antwort === 'vergessen') {
+    weiter.push(knopf('kurzfrage-erinnern', 'Erinnerungen einschalten', 'btn-primary btn-block', 'id="kurzfrage-erinnern"'));
+  }
+  if (!teilenAktiv()) {
+    weiter.push(knopf('kurzfrage-teilen', `Tagebuch wieder mit ${name} teilen`, 'btn-block', 'id="kurzfrage-teilen"'));
+  }
+  return `${kopf}
+      <div class="neu-inhalt">
+        <p class="kurzfrage-danke" id="kurzfrage-danke">${k.schritt === 'danke'
+    ? `<b>Danke! ${name} bekommt deine Antwort.</b>`
+    : '<b>Danke!</b> Gerade kein Netz – die Antwort geht los, sobald Body Check wieder online ist.'}</p>
+        ${weiter.length ? `<div class="kurzfrage-weiter teilen-knoepfe">${weiter.join('')}</div>` : ''}
+      </div>
+      <div class="neu-fuss">${knopf('kurzfrage-zu', 'Schließen', weiter.length ? 'btn-block' : 'btn-primary btn-block', 'id="kurzfrage-zu"')}</div>
+    </div>`;
+}
+
+/** Die Wahl im stehenden Pop-up nachziehen – ohne Neuzeichnen, das nähme den Fokus. */
+function kurzfrageWahlZeigen() {
+  const k = ui.kurzfrage;
+  if (!k || !popEl) return;
+  popEl.querySelectorAll('[data-act="kurzfrage-wahl"]').forEach((b) => {
+    const an = b.dataset.id === k.antwort;
+    b.classList.toggle('an', an);
+    b.setAttribute('aria-pressed', String(an));
+  });
+  const los = popEl.querySelector('#kurzfrage-schicken');
+  if (los) los.disabled = !kurzfrageWahlGibt(k.antwort) || k.laeuft;
+}
+
+let kurzfrageUnterwegs = false;
+/**
+ * Eine abgeschickte Antwort, die noch nicht angekommen ist, (noch einmal)
+ * schicken. true: jetzt angekommen; false: nicht; null: nichts wartet oder
+ * ein Versuch läuft schon. Wirft nie. Ohne abgeschickte Antwort keine Anfrage.
+ */
+async function kurzfrageNachholen() {
+  const w = kurzfrageWartet();
+  if (!w || kurzfrageUnterwegs) return null;
+  kurzfrageUnterwegs = true;
+  let ok = false;
+  try {
+    ok = await teilenAntworten(EINLADUNG, w);
+  } catch {
+    ok = false;
+  } finally {
+    kurzfrageUnterwegs = false;
+  }
+  if (!ok) return false;
+  kurzfrageMerken('beantwortet');
+  kurzfrageGedaechtnis = null;
+  try { localStorage.removeItem(KURZFRAGE_WARTET); } catch { /* egal */ }
+  const k = ui.kurzfrage;
+  if (k && k.schritt === 'offen') {
+    k.schritt = 'danke';
+    zeichne();
+  } else if (!k) {
+    melden(`Deine Antwort ist bei ${kurzfrageName()} angekommen.`);
+  }
+  return true;
+}
+
+/** „An … schicken“: erst jetzt geht etwas weg – und es wartet, bis es angekommen ist. */
+async function kurzfrageSchicken() {
+  const k = ui.kurzfrage;
+  if (!k || k.schritt !== 'fragen' || k.laeuft || !kurzfrageWahlGibt(k.antwort)) return;
+  const antwort = { frage: KURZFRAGE, antwort: k.antwort, text: String(k.text || '').trim(), fassung: FASSUNG };
+  kurzfrageGedaechtnis = antwort;
+  try { localStorage.setItem(KURZFRAGE_WARTET, JSON.stringify(antwort)); } catch { /* dann aus dem Gedächtnis */ }
+  k.laeuft = true;
+  if (popEl) {
+    popEl.querySelectorAll('[data-act^="kurzfrage-"]').forEach((el) => { el.disabled = true; });
+    const los = popEl.querySelector('#kurzfrage-schicken');
+    if (los) los.textContent = 'Wird geschickt …';
+  }
+  let uhr = 0;
+  const ok = await Promise.race([
+    kurzfrageNachholen(),
+    new Promise((fertig) => { uhr = setTimeout(() => fertig(false), KURZFRAGE_GEDULD_MS); }),
+  ]);
+  clearTimeout(uhr);
+  k.laeuft = false;
+  if (ui.kurzfrage !== k) return;
+  k.schritt = ok ? 'danke' : 'offen';
+  zeichne();
+}
+
+/**
+ * Die kurze Frage schließen, ohne etwas zu merken – das tun nur die Antwort
+ * und „Lieber nicht antworten“. Mit `aktion` danach dorthin, wohin ihr Knopf
+ * führt (popReiter, popZiel); dann warten die übrigen Pop-ups bis zum
+ * nächsten Öffnen, statt sich vor das Ziel zu schieben. Ohne `aktion` kommen
+ * sie gleich danach, wie sonst auch.
+ */
+function kurzfrageZu(aktion = null) {
+  if (!ui.kurzfrage || ui.kurzfrage.laeuft) return;
+  ui.kurzfrage = null;
+  if (aktion) {
+    // Steht noch die Begrüßung da: wie „Anfangen“.
+    if (!store.zustandLesen().begruesst) AKTION.los();
+    ui.teilenSpaeter = true;
+    ui.vorschlagSpaeter = true;
+    ui.neu = null;
+  }
+  popMalen(store.zustandLesen());
+  popReiter(aktion);
+  popZiel(aktion);
 }
 
 /* ==================== Vorschläge für „Meine Mittel“ (Fassung 41) ==================== */
@@ -9016,13 +9289,14 @@ function popTaste(ev) {
     ev.preventDefault();
     const wer = popEl.dataset.wer;
     if (wer.startsWith('doppelt')) doppeltZu(false);
+    else if (wer.startsWith('kurzfrage')) kurzfrageZu(); // wie „Später“ bzw. „Schließen“
     else if (wer.startsWith('vorschlag')) vorschlagSpaeter();
     else if (wer.startsWith('teilen')) teilenSpaeter();
     else neuSchliessen();
     return true;
   }
   if (ev.key === 'Tab') {
-    const knoepfe = [...popEl.querySelectorAll('button:not([disabled]), input:not([disabled])')];
+    const knoepfe = [...popEl.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled])')];
     const aktiv = document.activeElement;
     const erster = knoepfe[0];
     const letzter = knoepfe[knoepfe.length - 1];
@@ -9063,6 +9337,9 @@ function male() {
   if (!s.begruesst) {
     viewEl.innerHTML = willkommen();
     tabbarEl.hidden = true;
+    // Die kurze Frage (Fassung 45) steht auch über der Begrüßung – ein neues
+    // Handy fängt hier an. Alle anderen Pop-ups warten aufs Tagebuch (popFrei).
+    popMalen(s);
     return;
   }
   tabbarEl.hidden = false;
@@ -11500,6 +11777,36 @@ const AKTION = {
     popFokusZurueck();
   },
   'teilen-spaeter': () => teilenSpaeter(),
+  // Die kurze Frage (Fassung 45) – siehe kurzfrageHTML. Die Wahl zeichnet nicht
+  // neu, sie zieht nur das stehende Pop-up nach.
+  'kurzfrage-wahl': (el) => {
+    const k = ui.kurzfrage;
+    if (!k || k.schritt !== 'fragen' || k.laeuft || !kurzfrageWahlGibt(el.dataset.id)) return;
+    k.antwort = el.dataset.id;
+    kurzfrageWahlZeigen();
+  },
+  'kurzfrage-schicken': () => { kurzfrageSchicken(); },
+  'kurzfrage-spaeter': () => kurzfrageZu(),
+  'kurzfrage-nie': () => {
+    if (!ui.kurzfrage || ui.kurzfrage.schritt !== 'fragen' || ui.kurzfrage.laeuft) return;
+    kurzfrageMerken('abgelehnt');
+    kurzfrageZu();
+  },
+  'kurzfrage-zu': () => kurzfrageZu(),
+  // Dasselbe Einlesen wie unter „Mehr“ › „Sicherung“, mit demselben
+  // Zusammenführen. Das Pop-up bleibt stehen, bis es geschlossen wird.
+  'kurzfrage-sicherung': () => sicherungLaden(),
+  'kurzfrage-erinnern': () => kurzfrageZu({ reiter: 'mehr', ziel: 'erinnern-karte' }),
+  'kurzfrage-teilen': () => {
+    // Dieselbe Einladung wie beim Öffnen (einladen()). Ihr Pop-up tritt gleich
+    // an die Stelle dieser Frage; ob geteilt wird, entscheidet allein ihr Ja.
+    if (!ui.kurzfrage || ui.kurzfrage.laeuft) return;
+    ui.kurzfrage = null;
+    if (!store.zustandLesen().begruesst) AKTION.los();
+    if (!teilenAktiv() && teilenAusCode(EINLADUNG)) ui.teilenSpaeter = false;
+    zeichne();
+    popFokusZurueck();
+  },
   'doppelt-ja': () => doppeltZu(true),
   'vorschlag-ja': () => vorschlagAntwort(true),
   'vorschlag-nein': () => vorschlagAntwort(false),
@@ -11763,6 +12070,15 @@ function eingabe(ev) {
      * schrieb, hätte sie verloren.
      */
     case 'idee-entwurf': ui.ideeEntwurf = wert; break;
+    // Der Satz zur kurzen Frage (Fassung 45): gemerkt bis zum Abschicken, die
+    // Zählung darunter läuft mit.
+    case 'kurzfrage-text': {
+      if (!ui.kurzfrage || ui.kurzfrage.schritt !== 'fragen') break;
+      ui.kurzfrage.text = wert;
+      const zaehler = document.getElementById('kurzfrage-zaehler');
+      if (zaehler) zaehler.textContent = kurzfrageZaehler(wert);
+      break;
+    }
     case 'termin-neu':
       if (/^\d{4}-\d{2}-\d{2}$/.test(wert)) {
         store.terminAnlegen(wert);
@@ -11976,6 +12292,10 @@ teilenAusAdresse();
  * noch einmal. Auch hier geht vor „Ja, teilen“ nichts weg. Ein fremdes
  * Gerät, das zustimmt, bekommt beim Ziel eine eigene Zeile und überschreibt
  * nichts.
+ *
+ * Seit der Fassung 45 nennt dieselbe Kopplung auch den Namen und das Ziel
+ * der kurzen Frage (kurzfrageHTML) – nur gelesen (teilenCodePruefen), ohne
+ * dass dabei etwas auf ein Ja wartet oder geteilt wird.
  */
 const EINLADUNG = 'eyJyIjoidmp5b2hwcG9obXZoaHhnd291dGkiLCJrIjoic2JfcHVibGlzaGFibGVfd1RVTlNoSUtNRmpDT21aelF1dU4tQV92RkhQa0tVSSIsImMiOiIwNjA4YWE3ZWU4N2Q0YmE1YjlkNDE4NWEzNTY2MzQ3MWJkMGMwZTM0Njg2ZjQwM2JiNDViZjdkZWQ0OTZlOGZmIiwibiI6IlRvYmkifQ';
 const EINLADUNG_BEANTWORTET = 'bauchbuch.teilen.eingeladen.v2';
@@ -11994,6 +12314,18 @@ function einladen() {
 }
 einladen();
 window.addEventListener('hashchange', teilenAusAdresse);
+
+/*
+ * Die kurze Frage (Fassung 45, kurzfrageHTML): Eine abgeschickte Antwort, die
+ * ohne Netz liegen blieb, geht beim Öffnen, bei „online“ und beim
+ * Wiederöffnen los, bis sie angekommen ist. Ohne abgeschickte Antwort keine
+ * Anfrage.
+ */
+kurzfrageNachholen();
+window.addEventListener('online', () => { kurzfrageNachholen(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') kurzfrageNachholen();
+});
 let teilenUhr = 0;
 function teilenSenden(sofort = false) {
   if (!teilenAktiv()) return;
@@ -12077,6 +12409,7 @@ if (document.visibilityState === 'hidden') {
   ui.heuteBeimVerlassen = { heute: heuteISO(), standDort: ui.tag === heuteISO() };
 }
 
+kurzfrageBeimOeffnen();
 neuBeimOeffnen();
 male();
 
@@ -12161,7 +12494,7 @@ function fassungFragen() {
  */
 function inArbeit() {
   if (ui.bogen || ui.atem || ui.schloss || ui.sicherung || ui.bericht
-      || ui.einfuegen !== null || ui.ideeEntwurf || beschaeftigt > 0) return true;
+      || ui.einfuegen !== null || ui.ideeEntwurf || beschaeftigt > 0 || kurzfrageInArbeit()) return true;
   const aktiv = document.activeElement;
   if (aktiv && /^(INPUT|TEXTAREA|SELECT)$/.test(aktiv.tagName) && viewEl.contains(aktiv)) return true;
   for (const feld of viewEl.querySelectorAll('input, textarea')) {
