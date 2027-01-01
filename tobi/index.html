@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Body Check – Antworten</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+  body { font: 17px/1.45 system-ui, sans-serif; margin: 0; padding: 1.2rem; max-width: 34rem; margin-inline: auto; color: #222; background: #fff; }
+  h1 { font-size: 1.4rem; margin: .2rem 0 1rem; }
+  label, input, button { display: block; width: 100%; box-sizing: border-box; font: inherit; }
+  input { padding: .7rem; border: 1px solid #bbb; border-radius: .6rem; margin: .3rem 0 .8rem; }
+  button { padding: .8rem; border: 0; border-radius: .6rem; background: #2d6a4f; color: #fff; margin: .4rem 0; }
+  button.zweit { background: #e9ecef; color: #222; }
+  #meldung { min-height: 1.4em; color: #555; }
+  .karte { border: 1px solid #ddd; border-radius: .8rem; padding: .8rem 1rem; margin: .6rem 0; }
+  .klein { color: #666; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>Body Check – Antworten</h1>
+<p class="klein">Diese Seite meldet sich auf deinem Handy, sobald eine Antwort auf deine Frage in Body Check ankommt, und zeigt sie hier.</p>
+<label for="pass">Passwort der Übersicht</label>
+<input id="pass" type="password" autocomplete="current-password">
+<button id="an">Mitteilungen einschalten</button>
+<button id="probe" class="zweit">Probe schicken</button>
+<button id="laden" class="zweit">Antworten anzeigen</button>
+<p id="meldung" role="status"></p>
+<div id="liste"></div>
+<script>
+const SB = 'https://vjyohppohmvhhxgwouti.supabase.co';
+const KEY = 'sb_publishable_wTUNShIKMFjCOmZzQuuN-A_vFHPkKUI';
+const FN = SB + '/functions/v1/bodycheck-tobi';
+const TEXTE = {
+  'neues-handy': 'Neues Handy – die App ist noch nicht richtig eingerichtet',
+  'vergessen': 'Ich vergesse das Eintragen oft',
+  'umstaendlich': 'Eintragen ist mir zu umständlich',
+  'gut': 'Mir geht’s gerade gut – ich trage nur ein, wenn was ist',
+  'anderes': 'Etwas anderes',
+};
+const $ = (id) => document.getElementById(id);
+const sag = (t) => { $('meldung').textContent = t; };
+$('pass').value = localStorage.getItem('tobi.pass') || '';
+const pass = () => { const p = $('pass').value.trim(); if (p) localStorage.setItem('tobi.pass', p); return p; };
+
+async function rpc(name, body) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const t = await r.text();
+  if (!r.ok) throw new Error(/nope|42501/.test(t) ? 'Passwort stimmt nicht.' : `Fehler ${r.status}`);
+  return t ? JSON.parse(t) : null;
+}
+const b64 = (s) => { const t = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(t + '='.repeat((4 - t.length % 4) % 4)), (c) => c.charCodeAt(0)); };
+
+$('an').onclick = async () => {
+  try {
+    const p = pass(); if (!p) return sag('Bitte erst das Passwort eingeben.');
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return sag('Dieser Browser kann keine Mitteilungen. Auf dem iPhone: Seite erst zum Home-Bildschirm hinzufügen und von dort öffnen.');
+    sag('Einen Moment …');
+    if (await Notification.requestPermission() !== 'granted') return sag('Mitteilungen sind nicht erlaubt. Bitte in den Einstellungen des Browsers erlauben.');
+    const reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
+    await navigator.serviceWorker.ready;
+    const { oeffentlich } = await (await fetch(FN)).json();
+    let abo = await reg.pushManager.getSubscription();
+    if (!abo) abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(oeffentlich) });
+    await rpc('bodycheck_tobi_abo_setzen', { pass: p, p_abo: abo.toJSON() });
+    sag('Eingeschaltet. Tipp auf „Probe schicken“, um es zu testen.');
+  } catch (e) { sag(e.message || String(e)); }
+};
+
+$('probe').onclick = async () => {
+  try {
+    const p = pass(); if (!p) return sag('Bitte erst das Passwort eingeben.');
+    const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ art: 'probe', pass: p }) });
+    const d = await r.json();
+    sag(r.status === 403 ? 'Passwort stimmt nicht.' : d.ok ? 'Probe ist unterwegs.' : d.abos ? 'Probe kam nicht an – bitte Mitteilungen noch einmal einschalten.' : 'Noch kein Handy angemeldet – erst „Mitteilungen einschalten“.');
+  } catch (e) { sag(e.message || String(e)); }
+};
+
+async function laden() {
+  const p = pass(); if (!p) return sag('Bitte erst das Passwort eingeben.');
+  try {
+    const liste = await rpc('bodycheck_antworten_lesen', { pass: p });
+    const ziel = $('liste'); ziel.textContent = '';
+    if (!liste.length) { sag('Noch keine Antwort da.'); return; }
+    sag('');
+    for (const a of liste) {
+      const k = document.createElement('div'); k.className = 'karte';
+      const kopf = document.createElement('div'); kopf.className = 'klein';
+      kopf.textContent = `${a.name || ''} · ${new Date(a.am).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`;
+      const was = document.createElement('div'); was.style.fontWeight = '600';
+      was.textContent = TEXTE[a.antwort] || a.antwort;
+      k.append(kopf, was);
+      if (a.text) { const t = document.createElement('div'); t.textContent = `„${a.text}“`; k.append(t); }
+      ziel.append(k);
+    }
+  } catch (e) { sag(e.message || String(e)); }
+}
+$('laden').onclick = laden;
+navigator.serviceWorker?.addEventListener('message', laden);
+if ($('pass').value) laden();
+</script>
+</body>
+</html>
